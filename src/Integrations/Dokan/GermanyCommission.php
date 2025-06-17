@@ -42,7 +42,7 @@ class GermanyCommission {
 	public function init() {
 		$this->plugin = Plugin::init();
 
-		// add_filter( 'dokan_order_line_item_commission_settings_before_save', array( $this, 'addExtraCommissionGorGermany' ), 20, 2 );
+		 add_filter( 'dokan_order_line_item_commission_settings_before_save', array( $this, 'addExtraCommissionGorGermany' ), 20, 2 );
 		// Hook into the template loading process to override the commission-meta-box-html.
 		add_filter( 'dokan_get_template_part', array( $this, 'overrideDokanAdminCommissionTemplates' ), 10, 2 );
 	}
@@ -85,12 +85,16 @@ class GermanyCommission {
 
 		$store_info = $vendor->get_shop_info();
 		// Base commission before increase.
-		$base_commission      = floatval( $setting['percentage'] ?? 0 );
-		$base_flat_commission = floatval( $setting['flat'] ?? 0 );
-		if ( ! empty( $store_info['address']['country'] ) && strtoupper( $store_info['address']['country'] ) === 'DE' ) {
-			$setting['percentage'] = round( $base_commission * 1.19, 2 );
-			$setting['flat']       = round( $base_flat_commission * 1.19, 2 );
+		$base_commission      =  $setting['percentage'] ?? 0;
+		$base_flat_commission =  $setting['flat'] ?? 0;
+		if (
+			! empty( $store_info['address']['country'] ) &&
+			'DE' === strtoupper( $store_info['address']['country'] )
+		) {
+			$setting['percentage'] = wc_format_decimal( (float) $base_commission * 1.19 );
+			$setting['flat']       = wc_format_decimal( (float) $base_flat_commission * 1.19 );
 		}
+
 
 		// Save commission meta.
 		$commission_data = array(
@@ -107,8 +111,11 @@ class GermanyCommission {
 		);
 
 		$new = get_post_meta( $order->get_order_id(), '_germany_vendor_commission', true );
-		if ( ! isset( $new['country'] ) ) {
-			$commission_data['note'] = 'Before commission functionality was applied';
+
+		if ( empty( $new ) ) {
+			$commission_data['note']               = 'Before commission functionality was applied';
+			$commission_data['germany_commission'] = $base_commission;
+			$commission_data['germany_flat']       = $base_flat_commission;
 		}
 
 		$order->update_meta_data( '_santerris_germany_vendor_commission_data', $commission_data );

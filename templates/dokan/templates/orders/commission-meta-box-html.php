@@ -162,7 +162,8 @@ foreach ( $order->get_refunds() as $refund ) {
 								<?php
 
 								if ( isset( $germany_vendor_commission['applied'] ) ) {
-									if ( isset( $germany_vendor_commission['germany_commission'] ) &&
+									if (
+										! empty( $germany_vendor_commission['germany_commission'] ) &&
 										$germany_vendor_commission['commission'] !== $germany_vendor_commission['germany_commission']
 									) {
 										printf(
@@ -175,7 +176,7 @@ foreach ( $order->get_refunds() as $refund ) {
 									}
 
 									if (
-										isset( $germany_vendor_commission['germany_flat'] ) &&
+										! empty( $germany_vendor_commission['germany_flat'] ) &&
 										$germany_vendor_commission['flat'] !== $germany_vendor_commission['germany_flat']
 									) {
 										printf(
