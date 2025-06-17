@@ -7,7 +7,7 @@ on:
   push:
     branches: [master]         # Only trigger on push to master
   pull_request:
-    branches: [main]           # Only trigger on PRs targeting main
+    branches: [main]           # Only trigger on PRs focusing on main
 
 jobs:
   build:
