@@ -42,7 +42,7 @@ class GermanyCommission {
 	public function init() {
 		$this->plugin = Plugin::init();
 
-		 add_filter( 'dokan_order_line_item_commission_settings_before_save', array( $this, 'addExtraCommissionGorGermany' ), 20, 2 );
+		add_filter( 'dokan_order_line_item_commission_settings_before_save', array( $this, 'addExtraCommissionGorGermany' ), 20, 2 );
 		// Hook into the template loading process to override the commission-meta-box-html.
 		add_filter( 'dokan_get_template_part', array( $this, 'overrideDokanAdminCommissionTemplates' ), 10, 2 );
 	}
@@ -61,8 +61,8 @@ class GermanyCommission {
 			return $setting;
 		}
 
-		// Check if commission already applied.
-		$already_applied = $order->get_meta( '_santerris_germany_vendor_commission_applied', true );
+		// Check if the commission already applied.
+		$already_applied = $order->get_meta( '_santerris_germany_vendor_commission_applied' );
 		if ( $already_applied ) {
 			return $setting;
 		}
@@ -87,6 +87,7 @@ class GermanyCommission {
 		// Base commission before increase.
 		$base_commission      =  $setting['percentage'] ?? 0;
 		$base_flat_commission =  $setting['flat'] ?? 0;
+
 		if (
 			! empty( $store_info['address']['country'] ) &&
 			'DE' === strtoupper( $store_info['address']['country'] )
@@ -109,14 +110,6 @@ class GermanyCommission {
 			'germany_flat'       => $setting['flat'],
 			'setting'            => $setting,
 		);
-
-		$new = get_post_meta( $order->get_order_id(), '_germany_vendor_commission', true );
-
-		if ( empty( $new ) ) {
-			$commission_data['note']               = 'Before commission functionality was applied';
-			$commission_data['germany_commission'] = $base_commission;
-			$commission_data['germany_flat']       = $base_flat_commission;
-		}
 
 		$order->update_meta_data( '_santerris_germany_vendor_commission_data', $commission_data );
 		$order->update_meta_data( '_santerris_germany_vendor_commission_applied', true ); // Flag so it doesn't re-run.
