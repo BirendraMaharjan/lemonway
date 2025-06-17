@@ -92,8 +92,6 @@ class GermanyCommission {
 			$setting['flat']       = round( $base_flat_commission * 1.19, 2 );
 		}
 
-		$base_commission      = floatval( $setting['percentage'] ?? 0 );
-		$base_flat_commission = floatval( $setting['flat'] ?? 0 );
 		// Save commission meta.
 		$commission_data = array(
 			'applied'            => true,
