@@ -396,7 +396,7 @@ class Helper {
 	 * @param string $category Optional category label for the log entry.
 	 * @param string $level    Log level: 'emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', or 'debug'.
 	 */
-	public static function log( $message, $category = '', $level = 'debug', $source = 'lemonway' ) {
+	public static function log( $message, $category = '', $level = 'debug', $source = '' ) {
 		// Ensure WooCommerce logging is available.
 		if ( ! function_exists( 'wc_get_logger' ) ) {
 			return;
@@ -417,9 +417,10 @@ class Helper {
 
 		// Set context for log entry.
 		$context = array(
-			'source'    => $source,
-			'backtrace' => true,
+			'source'    => 'lemonway' . (!empty($source) ? '-' . $source : ''),
+			'backtrace' => false, // Corrected
 		);
+
 
 		// Log the message with appropriate level.
 		$logger->log( $level, $formatted_message, $context );

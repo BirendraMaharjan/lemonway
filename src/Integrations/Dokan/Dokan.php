@@ -151,6 +151,11 @@ class Dokan {
 	 * @since 1.0.0
 	 */
 	public function __construct() {
+		if ( ! class_exists( 'WeDevs_Dokan' ) ) {
+			// Dokan plugin is not active
+			return;
+		}
+
 		$this->plugin           = Plugin::init();
 		$this->setting_dokan    = new SettingDokan();
 		$this->lemonway_api     = new Api();

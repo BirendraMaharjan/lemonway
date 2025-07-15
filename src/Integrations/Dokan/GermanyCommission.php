@@ -88,6 +88,35 @@ class GermanyCommission {
 		$base_commission      =  $setting['percentage'] ?? 0;
 		$base_flat_commission =  $setting['flat'] ?? 0;
 
+
+
+		$order_date = $main_order->get_date_created(); // WC_Order object assumed
+		if (
+			$order_date->getTimestamp() < strtotime( '2025-05-21' )
+		) {
+
+			$commission_data = array(
+				'applied'            => true,
+				'seller_id'          => $seller_id,
+				'country'            => $store_info['address']['country'] ?? '', // country at time of order.
+				'order_id'           => $main_order->get_id(),
+				'order_item_id'      => $order->get_id(),
+				'commission'         => $base_commission,
+				'germany_commission' => $setting['percentage'],
+				'flat'               => $base_flat_commission,
+				'germany_flat'       => $setting['flat'],
+				'setting'            => $setting,
+				'note'               => 'Before commission functionality was applied'
+			);
+
+			$order->update_meta_data( '_santerris_germany_vendor_commission_data', $commission_data );
+			$order->update_meta_data( '_santerris_germany_vendor_commission_applied', true ); // Flag so it doesn't re-run.
+			$order->save_meta_data();
+
+			return $setting;
+		}
+
+
 		if (
 			! empty( $store_info['address']['country'] ) &&
 			'DE' === strtoupper( $store_info['address']['country'] )
@@ -110,6 +139,18 @@ class GermanyCommission {
 			'germany_flat'       => $setting['flat'],
 			'setting'            => $setting,
 		);
+
+		$new = get_post_meta( $order->get_order_id(), '_germany_vendor_commission', true );
+
+		if ( empty( $new ) ) {
+			$commission_data['note']               = 'Before commission functionality was applied';
+			$commission_data['germany_commission'] = $base_commission;
+			$commission_data['germany_flat']       = $base_flat_commission;
+
+			$setting['percentage'] = $base_commission;
+			$setting['flat']       = $base_flat_commission;
+		}
+
 
 		$order->update_meta_data( '_santerris_germany_vendor_commission_data', $commission_data );
 		$order->update_meta_data( '_santerris_germany_vendor_commission_applied', true ); // Flag so it doesn't re-run.
