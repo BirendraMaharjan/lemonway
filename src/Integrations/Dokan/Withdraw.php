@@ -24,7 +24,7 @@ use WP_Error;
  */
 class Withdraw extends Dokan {
 
-	//use RESTResponseError;
+	// use RESTResponseError;
 
 	/**
 	 * Withdraw constructor.
@@ -37,7 +37,7 @@ class Withdraw extends Dokan {
 
 		// add_filter( 'dokan_get_formatted_seller_balance', array($this, 'sellerBalance'), PHP_INT_MAX, 1 );
 
-		//add_filter( 'dokan_withdraw_is_valid_request', array( $this, 'processWithdraw_approve' ), PHP_INT_MAX, 2 );
+		// add_filter( 'dokan_withdraw_is_valid_request', array( $this, 'processWithdraw_approve' ), PHP_INT_MAX, 2 );
 		add_filter( 'dokan_withdraw_manual_request_enable', array( $this, 'validWithdraw' ), PHP_INT_MAX, 1 );
 		add_action( 'dokan_withdraw_content_after_balance', array( $this, 'lemonwayBalance' ) );
 
@@ -118,19 +118,17 @@ class Withdraw extends Dokan {
 
 	public function processWithdraw( $user_id, $amount, $method, $withdraw_id ) {
 		$withdraw_manager = dokan()->withdraw;
-		$withdraw = $withdraw_manager->get( $withdraw_id );
+		$withdraw         = $withdraw_manager->get( $withdraw_id );
 
 		$withdraw_charge = $withdraw->get_charge();
 
 		$result = $this->processWithdrawApprove( $user_id, $withdraw_id, $amount, $withdraw_charge, 'Auto withdraw' );
 
-
-		if( is_wp_error( $result ) || $result !== true ) {
+		if ( is_wp_error( $result ) || $result !== true ) {
 			$withdraw->set_status( $withdraw_manager->get_status_code( 'cancelled' ) );
 			$withdraw->save();
 			wp_send_json_error( __( $result->get_error_message(), 'lemonway' ) );
 		}
-
 
 		if ( $user_id ) {
 			$withdraw->set_user_id( $user_id );
@@ -157,7 +155,7 @@ class Withdraw extends Dokan {
 			wp_send_json_error( __( $withdraw->get_error_message(), 'lemonway' ) );
 		}
 
-		wp_send_json_success( __( 'Withdraw has been successful.', 'dokan-lite' ) );
+		wp_send_json_success( __( 'Withdraw has been successful.', 'lemonway' ) );
 	}
 	public function processWithdrawApprove( $seller_id, $withdraw_id, $withdraw_amount, $withdraw_charge, $withdraw_note ) {
 
@@ -165,19 +163,19 @@ class Withdraw extends Dokan {
 		$merchant_id = Helper::getMerchantId( $seller_id );
 
 		if ( ! $merchant_id ) {
-			$message     = esc_html__(
+			$message = esc_html__(
 				'Withdrawal has been canceled. Reason: No Lemonway Merchant id is found',
 				'lemonway'
 			);
 
 			$log_message = array(
-				'Merchant ID' => $merchant_id,
-				'Withdraw ID' => $withdraw_id,
-				'Vendor ID' => $seller_id,
+				'Merchant ID'     => $merchant_id,
+				'Withdraw ID'     => $withdraw_id,
+				'Vendor ID'       => $seller_id,
 				'Withdraw Amount' => $withdraw_amount,
 				'Withdraw Charge' => $withdraw_charge,
-				'Withdraw Note' => $withdraw_note,
-				'Message' => $message
+				'Withdraw Note'   => $withdraw_note,
+				'Message'         => $message,
 			);
 			$this->log( $log_message, '$merchant_id' );
 
@@ -194,14 +192,14 @@ class Withdraw extends Dokan {
 			);
 
 			$log_message = array(
-				'Merchant ID' => $merchant_id,
-				'Withdraw ID' => $withdraw_id,
-				'Vendor ID' => $seller_id,
+				'Merchant ID'     => $merchant_id,
+				'Withdraw ID'     => $withdraw_id,
+				'Vendor ID'       => $seller_id,
 				'Withdraw Amount' => $withdraw_amount,
 				'Withdraw Charge' => $withdraw_charge,
-				'Withdraw Note' => $withdraw_note,
-				'Message' => $message,
-				'API Response' => $iban,
+				'Withdraw Note'   => $withdraw_note,
+				'Message'         => $message,
+				'API Response'    => $iban,
 			);
 			$this->log( $log_message, '$this->iban->retrieve' );
 
@@ -216,14 +214,14 @@ class Withdraw extends Dokan {
 			);
 
 			$log_message = array(
-				'Merchant ID' => $merchant_id,
-				'Withdraw ID' => $withdraw_id,
-				'Vendor ID' => $seller_id,
+				'Merchant ID'     => $merchant_id,
+				'Withdraw ID'     => $withdraw_id,
+				'Vendor ID'       => $seller_id,
 				'Withdraw Amount' => $withdraw_amount,
 				'Withdraw Charge' => $withdraw_charge,
-				'Withdraw Note' => $withdraw_note,
-				'Message' => $message,
-				'API Response' => $iban,
+				'Withdraw Note'   => $withdraw_note,
+				'Message'         => $message,
+				'API Response'    => $iban,
 			);
 			$this->log( $log_message, '$this->iban->retrieve' );
 
@@ -242,19 +240,18 @@ class Withdraw extends Dokan {
 
 		$lemonway_withdraw = $this->iban->withdraw( $data, $merchant_id );
 
-		$message = __( '$this->iban->withdraw API Data', 'lemonway' );
+		$message     = __( '$this->iban->withdraw API Data', 'lemonway' );
 		$log_message = array(
-			'Merchant ID' => $merchant_id,
-			'Withdraw ID' => $withdraw_id,
-			'Vendor ID' => $seller_id,
+			'Merchant ID'     => $merchant_id,
+			'Withdraw ID'     => $withdraw_id,
+			'Vendor ID'       => $seller_id,
 			'Withdraw Amount' => $withdraw_amount,
 			'Withdraw Charge' => $withdraw_charge,
-			'Withdraw Note' => $withdraw_note,
-			'Message' => $message,
-			'API Response' => $lemonway_withdraw,
+			'Withdraw Note'   => $withdraw_note,
+			'Message'         => $message,
+			'API Response'    => $lemonway_withdraw,
 		);
 		$this->log( $log_message, '$this->iban->withdraw', 'info' );
-
 
 		if ( is_wp_error( $lemonway_withdraw ) ) {
 			$message  = esc_html__(
@@ -265,14 +262,14 @@ class Withdraw extends Dokan {
 			$message .= $this->lemonway_api->errorMessage( $lemonway_withdraw->get_error_message() );
 
 			$log_message = array(
-				'Merchant ID' => $merchant_id,
-				'Withdraw ID' => $withdraw_id,
-				'Vendor ID' => $seller_id,
+				'Merchant ID'     => $merchant_id,
+				'Withdraw ID'     => $withdraw_id,
+				'Vendor ID'       => $seller_id,
 				'Withdraw Amount' => $withdraw_amount,
 				'Withdraw Charge' => $withdraw_charge,
-				'Withdraw Note' => $withdraw_note,
-				'Message' => $message,
-				'API Response' => $lemonway_withdraw,
+				'Withdraw Note'   => $withdraw_note,
+				'Message'         => $message,
+				'API Response'    => $lemonway_withdraw,
 			);
 			$this->log( $log_message );
 
@@ -281,8 +278,8 @@ class Withdraw extends Dokan {
 		}
 
 		if (
-			 empty( $lemonway_withdraw['transaction']['id'] ) ||
-			 empty( $lemonway_withdraw['transaction']['status'] ) ||
+			empty( $lemonway_withdraw['transaction']['id'] ) ||
+			empty( $lemonway_withdraw['transaction']['status'] ) ||
 			3 !== $lemonway_withdraw['transaction']['status']
 		) {
 
@@ -295,14 +292,14 @@ class Withdraw extends Dokan {
 			$message .= $lemonway_withdraw['transaction']['status'];
 
 			$log_message = array(
-				'Merchant ID' => $merchant_id,
-				'Withdraw ID' => $withdraw_id,
-				'Vendor ID' => $seller_id,
+				'Merchant ID'     => $merchant_id,
+				'Withdraw ID'     => $withdraw_id,
+				'Vendor ID'       => $seller_id,
 				'Withdraw Amount' => $withdraw_amount,
 				'Withdraw Charge' => $withdraw_charge,
-				'Withdraw Note' => $withdraw_note,
-				'Message' => $message,
-				'API Response' => $lemonway_withdraw,
+				'Withdraw Note'   => $withdraw_note,
+				'Message'         => $message,
+				'API Response'    => $lemonway_withdraw,
 			);
 			$this->log( $log_message );
 
@@ -312,14 +309,14 @@ class Withdraw extends Dokan {
 		$message = __( 'Withdraw has been successful.', 'lemonway' );
 
 		$log_message = array(
-			'Merchant ID' => $merchant_id,
-			'Withdraw ID' => $withdraw_id,
-			'Vendor ID' => $seller_id,
+			'Merchant ID'     => $merchant_id,
+			'Withdraw ID'     => $withdraw_id,
+			'Vendor ID'       => $seller_id,
 			'Withdraw Amount' => $withdraw_amount,
 			'Withdraw Charge' => $withdraw_charge,
-			'Withdraw Note' => $withdraw_note,
-			'Message' => $message,
-			'API Response' => $lemonway_withdraw,
+			'Withdraw Note'   => $withdraw_note,
+			'Message'         => $message,
+			'API Response'    => $lemonway_withdraw,
 		);
 		$this->log( $log_message, 'Withdraw', 'info' );
 
@@ -478,9 +475,9 @@ class Withdraw extends Dokan {
 		$message = __( 'Withdraw has been successful!', 'lemonway' );
 
 		$log_message = array(
-			'Withdraw ID' => $withdraw_id,
-			'Vendor ID' => $seller_id,
-			'Message' => $message,
+			'Withdraw ID'  => $withdraw_id,
+			'Vendor ID'    => $seller_id,
+			'Message'      => $message,
 			'API Response' => $lemonway_withdraw,
 		);
 		Helper::log( $log_message, 'Withdraw', 'info', 'withdraw' );
@@ -506,7 +503,7 @@ class Withdraw extends Dokan {
 		return $result;
 	}
 
-	function log( $log_message, $category = 'Withdraw', $level = 'debug' ) {
+	public function log( $log_message, $category = 'Withdraw', $level = 'debug' ) {
 		Helper::log( $log_message, $category, $level, 'withdraw' );
 	}
 }

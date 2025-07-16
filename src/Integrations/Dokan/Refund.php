@@ -40,9 +40,12 @@ class Refund extends Dokan {
 		add_action( 'dokan_refund_request_created', array( $this, 'processRefund' ) );
 		add_filter( 'dokan_refund_approve_vendor_refund_amount', array( $this, 'vendor_refund_amount' ), 100, 3 );
 
-		add_filter( 'dokan_pro_refund_ajax_refund_request_message', function () {
-			return __( 'Refund has been successful.', 'lemonway' );
-		} );
+		add_filter(
+			'dokan_pro_refund_ajax_refund_request_message',
+			function () {
+				return __( 'Refund has been successful.', 'lemonway' );
+			}
+		);
 	}
 
 
@@ -84,12 +87,12 @@ class Refund extends Dokan {
 			$message .= $this->lemonway_api->errorMessage( $payment_response->get_error_message() );
 
 			$log_message = array(
-				'Merchant ID' => $merchant_id,
-				'Refund ID' => $refund->get_id(),
-				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
-				'Args' => $args,
+				'Merchant ID'  => $merchant_id,
+				'Refund ID'    => $refund->get_id(),
+				'Vendor ID'    => $seller_id,
+				'Order ID'     => $refund->get_order_id(),
+				'Message'      => $message,
+				'Args'         => $args,
 				'API Response' => $payment_response,
 			);
 			$this->log( $log_message, '$this->lemonway_payment->p2p' );
@@ -103,14 +106,13 @@ class Refund extends Dokan {
 			$message .= esc_html__( 'Reason: ', 'lemonway' );
 			$message .= $this->lemonway_api->errorMessage( $payment_response->get_error_message() );
 
-
 			$log_message = array(
-				'Merchant ID' => $merchant_id,
-				'Refund ID' => $refund->get_id(),
-				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
-				'Args' => $args,
+				'Merchant ID'  => $merchant_id,
+				'Refund ID'    => $refund->get_id(),
+				'Vendor ID'    => $seller_id,
+				'Order ID'     => $refund->get_order_id(),
+				'Message'      => $message,
+				'Args'         => $args,
 				'API Response' => $payment_response,
 			);
 			$this->log( $log_message, '$this->lemonway_payment->p2p' );
@@ -119,14 +121,14 @@ class Refund extends Dokan {
 
 		}
 
-		$message = __('Refunded and settlement has been successful.', 'lemonway');
+		$message     = __( 'Refunded and settlement has been successful.', 'lemonway' );
 		$log_message = array(
-			'Merchant ID' => $merchant_id,
-			'Refund ID' => $refund->get_id(),
-			'Vendor ID' => $seller_id,
-			'Order ID' => $refund->get_order_id(),
-			'Message' => $message,
-			'Args' => $args,
+			'Merchant ID'  => $merchant_id,
+			'Refund ID'    => $refund->get_id(),
+			'Vendor ID'    => $seller_id,
+			'Order ID'     => $refund->get_order_id(),
+			'Message'      => $message,
+			'Args'         => $args,
 			'API Response' => $payment_response,
 		);
 		$this->log( $log_message, '$this->lemonway_payment->p2p' );
@@ -194,8 +196,8 @@ class Refund extends Dokan {
 			$log_message = array(
 				'Refund ID' => $refund->get_id(),
 				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
+				'Order ID'  => $refund->get_order_id(),
+				'Message'   => $message,
 			);
 			$this->log( $log_message, 'Seller ID not approvable' );
 
@@ -214,10 +216,10 @@ class Refund extends Dokan {
 
 			$log_message = array(
 				'Transaction ID' => $transaction_id,
-				'Refund ID' => $refund->get_id(),
-				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
+				'Refund ID'      => $refund->get_id(),
+				'Vendor ID'      => $seller_id,
+				'Order ID'       => $refund->get_order_id(),
+				'Message'        => $message,
 			);
 			$this->log( $log_message, 'Transaction ID' );
 
@@ -234,10 +236,10 @@ class Refund extends Dokan {
 
 			$log_message = array(
 				'Merchant ID' => $merchant_id,
-				'Refund ID' => $refund->get_id(),
-				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
+				'Refund ID'   => $refund->get_id(),
+				'Vendor ID'   => $seller_id,
+				'Order ID'    => $refund->get_order_id(),
+				'Message'     => $message,
 			);
 			$this->log( $log_message, 'Merchant ID' );
 
@@ -269,12 +271,12 @@ class Refund extends Dokan {
 
 			$log_message = array(
 				'Transaction ID' => $transaction_id,
-				'Merchant ID' => $merchant_id,
-				'Refund ID' => $refund->get_id(),
-				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
-				'API Response' => $balance,
+				'Merchant ID'    => $merchant_id,
+				'Refund ID'      => $refund->get_id(),
+				'Vendor ID'      => $seller_id,
+				'Order ID'       => $refund->get_order_id(),
+				'Message'        => $message,
+				'API Response'   => $balance,
 			);
 			$this->log( $log_message, '$this->account->getDetails' );
 
@@ -308,12 +310,12 @@ class Refund extends Dokan {
 
 			$log_message = array(
 				'Transaction ID' => $transaction_id,
-				'Merchant ID' => $merchant_id,
-				'Refund ID' => $refund->get_id(),
-				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
-				'API Response' => $lemonway_refund,
+				'Merchant ID'    => $merchant_id,
+				'Refund ID'      => $refund->get_id(),
+				'Vendor ID'      => $seller_id,
+				'Order ID'       => $refund->get_order_id(),
+				'Message'        => $message,
+				'API Response'   => $lemonway_refund,
 			);
 			$this->log( $log_message, '$this->lemonway_refund->refund' );
 
@@ -324,18 +326,18 @@ class Refund extends Dokan {
 
 		if ( 0 !== $lemonway_refund['transaction']['status'] ) {
 
-			$message = esc_html__( 'Refund has been canceled.', 'lemonway' ) . ' ';
+			$message  = esc_html__( 'Refund has been canceled.', 'lemonway' ) . ' ';
 			$message .= esc_html__( 'Reason: ', 'lemonway' );
 			$message .= $this->lemonway_api->errorMessage( $lemonway_refund->get_error_message() );
 
 			$log_message = array(
 				'Transaction ID' => $transaction_id,
-				'Merchant ID' => $merchant_id,
-				'Refund ID' => $refund->get_id(),
-				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
-				'API Response' => $lemonway_refund,
+				'Merchant ID'    => $merchant_id,
+				'Refund ID'      => $refund->get_id(),
+				'Vendor ID'      => $seller_id,
+				'Order ID'       => $refund->get_order_id(),
+				'Message'        => $message,
+				'API Response'   => $lemonway_refund,
 			);
 			$this->log( $log_message, '$this->lemonway_refund->refund' );
 
@@ -354,12 +356,12 @@ class Refund extends Dokan {
 
 		$log_message = array(
 			'Transaction ID' => $transaction_id,
-			'Merchant ID' => $merchant_id,
-			'Refund ID' => $refund->get_id(),
-			'Vendor ID' => $seller_id,
-			'Order ID' => $refund->get_order_id(),
-			'Message' => $message,
-			'API Response' => $lemonway_refund,
+			'Merchant ID'    => $merchant_id,
+			'Refund ID'      => $refund->get_id(),
+			'Vendor ID'      => $seller_id,
+			'Order ID'       => $refund->get_order_id(),
+			'Message'        => $message,
+			'API Response'   => $lemonway_refund,
 		);
 		$this->log( $log_message, '$this->lemonway_refund->refund', 'info' );
 
@@ -399,16 +401,16 @@ class Refund extends Dokan {
 		$refund = $refund->approve( $args );
 
 		if ( is_wp_error( $refund ) ) {
-			$message     = esc_html__( 'Refund has been canceled. Refund Failed', 'lemonway' );
+			$message = esc_html__( 'Refund has been canceled. Refund Failed', 'lemonway' );
 
 			$log_message = array(
 				'Transaction ID' => $transaction_id,
-				'Merchant ID' => $merchant_id,
-				'Refund ID' => $refund->get_id(),
-				'Vendor ID' => $seller_id,
-				'Order ID' => $refund->get_order_id(),
-				'Message' => $message,
-				'API Response' => $refund,
+				'Merchant ID'    => $merchant_id,
+				'Refund ID'      => $refund->get_id(),
+				'Vendor ID'      => $seller_id,
+				'Order ID'       => $refund->get_order_id(),
+				'Message'        => $message,
+				'API Response'   => $refund,
 			);
 			$this->log( $log_message, '$refund->approve' );
 		}
@@ -470,7 +472,7 @@ class Refund extends Dokan {
 			)
 		);
 	}
-	function log( $log_message, $category = 'Refund', $level = 'debug' ) {
+	public function log( $log_message, $category = 'Refund', $level = 'debug' ) {
 		Helper::log( $log_message, $category, $level, 'refund' );
 	}
 }

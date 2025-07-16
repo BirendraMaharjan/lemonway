@@ -181,8 +181,18 @@ class BackgroundProcess {
 			$response = $transaction->retrieve( $lemonway_order_transition_id );
 
 			if ( is_wp_error( $response ) ) {
+
+				$message = __( 'Transition ID retrieve error', 'lemonway' );
+
+				$log_message = array(
+					'Order ID'                      => $order_id,
+					'Lemeonway order transition ID' => $lemonway_order_transition_id,
+					'Message'                       => $message,
+					'API Response'                  => $response,
+				);
+				$this->log( $log_message, '$transaction->retrieve' );
+
 				Errors::writeLogCron( $response );
-				Helper::log( $response, 'settlement p2p', 'debug', 'lemonway-settlement' );
 				continue;
 			}
 
@@ -228,16 +238,19 @@ class BackgroundProcess {
 
 					Errors::writeLogCron( $payment_response );
 
-					$message     = esc_html__( 'P2P transition has been unsuccessful!', 'lemonway' );
-					$log_message = sprintf(
-						'Lemonway settlement transition, Order ID: %s, Vendor ID: %s, Message: %s, API Response: %s, data: %s',
-						absint( $tmp_order_id ),
-						absint( $vendor_id ),
-						wp_strip_all_tags( $message ),
-						wp_json_encode( $payment_response ),
-						wp_json_encode( $data )
+					$message = esc_html__( 'P2P transition has been unsuccessful.', 'lemonway' );
+
+					$log_message = array(
+						'Parent Order ID'               => $order_id,
+						'Order ID'                      => $tmp_order_id,
+						'Vendor ID'                     => $vendor_id,
+						'Lemeonway order transition ID' => $lemonway_order_transition_id,
+						'Message'                       => $message,
+						'Data'                          => $data,
+						'API Response'                  => $payment_response,
 					);
-					Helper::log( $log_message, 'settlement p2p', 'debug', 'lemonway-settlement' );
+					$this->log( $log_message, '$payment->p2p' );
+
 					break;
 				}
 
@@ -245,16 +258,18 @@ class BackgroundProcess {
 
 					Errors::writeLogCron( $payment_response );
 
-					$message     = esc_html__( 'P2P transition failed: status is not 3.', 'lemonway' );
-					$log_message = sprintf(
-						'Lemonway settlement transition, Order ID: %s, Vendor ID: %s, Message: %s, API Response: %s, data: %s',
-						absint( $tmp_order_id ),
-						absint( $vendor_id ),
-						wp_strip_all_tags( $message ),
-						wp_json_encode( $payment_response ),
-						wp_json_encode( $data )
+					$message = esc_html__( 'P2P transition failed: status is not 3.', 'lemonway' );
+
+					$log_message = array(
+						'Parent Order ID'               => $order_id,
+						'Order ID'                      => $tmp_order_id,
+						'Vendor ID'                     => $vendor_id,
+						'Lemeonway order transition ID' => $lemonway_order_transition_id,
+						'Message'                       => $message,
+						'Data'                          => $data,
+						'API Response'                  => $payment_response,
 					);
-					Helper::log( $log_message, 'settlement p2p', 'debug', 'lemonway-settlement' );
+					$this->log( $log_message, '$payment->p2p' );
 
 					continue;
 				}
@@ -268,17 +283,18 @@ class BackgroundProcess {
 					)
 				);
 
-				$message     = esc_html__( 'P2P transition has been successful!', 'lemonway' );
-				$log_message = sprintf(
-					'Lemonway settlement transition ID: %s, Order ID: %s, Vendor ID: %s, Message: %s, API Response: %s, data: %s',
-					absint( $payment_response['transaction']['id'] ),
-					absint( $tmp_order_id ),
-					absint( $vendor_id ),
-					wp_strip_all_tags( $message ),
-					wp_json_encode( $payment_response ),
-					wp_json_encode( $data )
+				$message = esc_html__( 'P2P transition has been successful.', 'lemonway' );
+
+				$log_message = array(
+					'Parent Order ID'               => $order_id,
+					'Order ID'                      => $tmp_order_id,
+					'Vendor ID'                     => $vendor_id,
+					'Lemeonway order transition ID' => $lemonway_order_transition_id,
+					'Message'                       => $message,
+					'Data'                          => $data,
+					'API Response'                  => $payment_response,
 				);
-				Helper::log( $log_message, 'settlement p2p', 'info', 'lemonway-settlement' );
+				$this->log( $log_message, '$payment->p2p', 'info' );
 
 				// Get existing transaction history from order meta.
 				$existing_history = $order->get_meta( 'lemonway_payment_settlement_details' );
@@ -309,5 +325,9 @@ class BackgroundProcess {
 			endif;
 
 		}
+	}
+
+	public function log( $log_message, $category = 'Settlement', $level = 'debug' ) {
+		Helper::log( $log_message, $category, $level, 'settlement' );
 	}
 }

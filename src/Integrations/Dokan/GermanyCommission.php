@@ -85,12 +85,10 @@ class GermanyCommission {
 
 		$store_info = $vendor->get_shop_info();
 		// Base commission before increase.
-		$base_commission      =  $setting['percentage'] ?? 0;
-		$base_flat_commission =  $setting['flat'] ?? 0;
+		$base_commission      = $setting['percentage'] ?? 0;
+		$base_flat_commission = $setting['flat'] ?? 0;
 
-
-
-		$order_date = $main_order->get_date_created(); // WC_Order object assumed
+		$order_date = $main_order->get_date_created(); // WC_Order object assumed.
 		if (
 			$order_date->getTimestamp() < strtotime( '2025-05-21' )
 		) {
@@ -106,7 +104,7 @@ class GermanyCommission {
 				'flat'               => $base_flat_commission,
 				'germany_flat'       => $setting['flat'],
 				'setting'            => $setting,
-				'note'               => 'Before commission functionality was applied'
+				'note'               => 'Before commission functionality was applied',
 			);
 
 			$order->update_meta_data( '_santerris_germany_vendor_commission_data', $commission_data );
@@ -116,7 +114,6 @@ class GermanyCommission {
 			return $setting;
 		}
 
-
 		if (
 			! empty( $store_info['address']['country'] ) &&
 			'DE' === strtoupper( $store_info['address']['country'] )
@@ -124,7 +121,6 @@ class GermanyCommission {
 			$setting['percentage'] = wc_format_decimal( (float) $base_commission * 1.19 );
 			$setting['flat']       = wc_format_decimal( (float) $base_flat_commission * 1.19 );
 		}
-
 
 		// Save commission meta.
 		$commission_data = array(
@@ -150,7 +146,6 @@ class GermanyCommission {
 			$setting['percentage'] = $base_commission;
 			$setting['flat']       = $base_flat_commission;
 		}
-
 
 		$order->update_meta_data( '_santerris_germany_vendor_commission_data', $commission_data );
 		$order->update_meta_data( '_santerris_germany_vendor_commission_applied', true ); // Flag so it doesn't re-run.

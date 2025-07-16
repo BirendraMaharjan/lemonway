@@ -152,7 +152,7 @@ class Dokan {
 	 */
 	public function __construct() {
 		if ( ! class_exists( 'WeDevs_Dokan' ) ) {
-			// Dokan plugin is not active
+			// Dokan plugin is not active.
 			return;
 		}
 

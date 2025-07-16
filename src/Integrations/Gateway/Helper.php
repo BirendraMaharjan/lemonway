@@ -417,10 +417,9 @@ class Helper {
 
 		// Set context for log entry.
 		$context = array(
-			'source'    => 'lemonway' . (!empty($source) ? '-' . $source : ''),
-			'backtrace' => false, // Corrected
+			'source'    => 'lemonway' . ( ! empty( $source ) ? '-' . $source : '' ),
+			'backtrace' => false,
 		);
-
 
 		// Log the message with appropriate level.
 		$logger->log( $level, $formatted_message, $context );
