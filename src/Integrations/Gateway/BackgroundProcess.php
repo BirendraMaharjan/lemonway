@@ -106,8 +106,33 @@ class BackgroundProcess {
 			$transaction_details = $transaction->retrieve( $lemonway_transaction_id );
 
 			if ( is_wp_error( $transaction_details ) ) {
+
+				$log_message = array(
+					'Parent Order ID'               => $order_id,
+					'Order ID'                      => $order->get_id(),
+					'Vendor ID'                     => dokan_get_seller_id_by_order( $order->get_id() ),
+					'Lemeonway order transition ID' => $lemonway_transaction_id,
+					'Message'                       => __( 'Transaction retrieve fail.', 'lemonway' ),
+					'Status'                        => $status,
+					'Data'                          => $args,
+					'API Response'                  => $transaction_details,
+				);
+				Helper::log( $log_message, '$transaction->retrieve', 'debug', 'payment_status' );
+
 				continue;
 			}
+
+			$log_message = array(
+				'Parent Order ID'               => $order_id,
+				'Order ID'                      => $order->get_id(),
+				'Vendor ID'                     => dokan_get_seller_id_by_order( $order->get_id() ),
+				'Lemeonway order transition ID' => $lemonway_transaction_id,
+				'Message'                       => __( 'Transaction retrieve success.', 'lemonway' ),
+				'Status'                        => $status,
+				'Data'                          => $args,
+				'API Response'                  => $transaction_details,
+			);
+			Helper::log( $log_message, '$transaction->retrieve', 'debug', 'payment_status' );
 
 			( new Handler() )->lemonwayPaymentHandle( $order );
 		}
@@ -116,7 +141,7 @@ class BackgroundProcess {
 	/**
 	 * Regenerate all lookup table data.
 	 */
-	public function schedule_p2p_transaction() {
+	public function schedule_p2p_transaction( $order_id = null ) {
 		$i    = 0;
 		$args = array(
 			'post_type'      => 'shop_order',
@@ -149,10 +174,19 @@ class BackgroundProcess {
 			),
 		);
 
-		$query  = new WP_Query( $args );
-		$orders = $query->posts;
+		if ( $order_id ) {
+			$order = wc_get_order( $order_id );
 
-		if ( ! $orders ) {
+			if ( $order && $order instanceof \WC_Order ) {
+				$orders[] = $order;
+			}
+		} else {
+			// Existing logic for fetching all matching orders.
+			$query  = new WP_Query( $args );
+			$orders = array_map( 'wc_get_order', $query->posts );
+		}
+
+		if ( empty( $orders ) ) {
 			return false;
 		}
 

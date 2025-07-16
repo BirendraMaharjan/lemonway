@@ -312,15 +312,17 @@ class Handler {
 			$processor = $this->payment->paypalResume( $lemonway_transaction_id );
 			if ( is_wp_error( $processor ) ) {
 
-				$message     = $this->payment->errorMessage( $processor->get_error_message() );
-				$log_message = sprintf(
-					'Order ID: %s, Transaction ID: %s, Message: %s, API Response: %s',
-					absint( $order->get_id() ),
-					absint( $lemonway_transaction_id ),
-					wp_strip_all_tags( $message ),
-					wp_json_encode( $processor )
+				$message = $this->payment->errorMessage( $processor->get_error_message() );
+
+				$log_message = array(
+					'Order ID'              => $order->get_id(),
+					'Status'                => $status,
+					'Transaction ID'        => $lemonway_transaction_id,
+					'Lemonway Payment Type' => $lemonway_payment_type,
+					'Message'               => $message,
+					'API Response'          => $processor,
 				);
-				Helper::log( $log_message, 'Payment PayPal Resume', 'debug' );
+				$this->log( $log_message, 'Payment Transaction Paypal Resume' );
 
 				return array(
 					'type'    => 'lemonwy_payment_paypal_resume',
@@ -333,15 +335,17 @@ class Handler {
 
 		$transaction_details = $this->transaction->retrieve( $lemonway_transaction_id );
 		if ( is_wp_error( $transaction_details ) ) {
-			$message     = $this->payment->errorMessage( $transaction_details->get_error_message() );
-			$log_message = sprintf(
-				'Order ID: %s, Transaction ID: %s, Message: %s, API Response: %s',
-				absint( $order->get_id() ),
-				absint( $lemonway_transaction_id ),
-				wp_strip_all_tags( $message ),
-				wp_json_encode( $transaction_details )
+			$message = $this->payment->errorMessage( $transaction_details->get_error_message() );
+
+			$log_message = array(
+				'Order ID'              => $order->get_id(),
+				'Status'                => $status,
+				'Transaction ID'        => $lemonway_transaction_id,
+				'Lemonway Payment Type' => $lemonway_payment_type,
+				'Message'               => $message,
+				'API Response'          => $transaction_details,
 			);
-			Helper::log( $log_message, 'Payment Transaction Retrieve', 'debug' );
+			$this->log( $log_message, 'Payment Transaction Retrieve' );
 
 			return array(
 				'type'    => 'lemonwy_payment_transaction_retrieve',
@@ -366,12 +370,13 @@ class Handler {
 			if ( $transaction_status === 0 ) {
 				$status  = 'completed';
 				$message = esc_html__( 'Payment has been successful!', 'lemonway' );
+				/*
 				$order->payment_complete();
 
 				// Schedule event to check payment status later (e.g., in 2 minutes).
 				if ( ! wp_next_scheduled( 'lemonway_payment_p2p_transaction', array( $order->get_id() ) ) ) {
 					wp_schedule_single_event( time() + 10, 'lemonway_payment_p2p_transaction', array( $order->get_id() ) );
-				}
+				}*/
 			} elseif ( $transaction_status === 4 ) {
 				$status  = 'pending';
 				$message = esc_html__( 'Payment has been pending!', 'lemonway' );
@@ -399,14 +404,27 @@ class Handler {
 		$order->update_meta_data( 'lemonway_transaction_lemonway_payment_status', trim( $order->get_meta( 'lemonway_transaction_lemonway_payment_status', true ) . ', ' . sanitize_text_field( $transaction_status ), ', ' ) );
 		$order->save();
 
-		$log_message = sprintf(
-			'Order ID: %s, Transaction ID: %s, Message: %s, API Response: %s',
-			absint( $order->get_id() ),
-			absint( $lemonway_transaction_id ),
-			wp_strip_all_tags( $message ),
-			wp_json_encode( $transaction_details )
+		$log_message = array(
+			'Order ID'              => $order->get_id(),
+			'Status'                => $status,
+			'Transaction ID'        => $transaction_id,
+			'Transaction Status'    => $transaction_status,
+			'Transaction Amount'    => $transaction_amount,
+			'Lemonway Payment Type' => $lemonway_payment_type,
+			'Message'               => $message,
+			'API Response'          => $transaction_details,
 		);
-		Helper::log( $log_message, 'Payment Transaction Retrieve', 'info' );
+		$this->log( $log_message, 'Payment Transaction Retrieve' );
+
+		if ( $status === 'completed' ) {
+			$order->payment_complete();
+			$order->save();
+
+			// Schedule event to check payment status later (e.g., in 2 minutes).
+			if ( ! wp_next_scheduled( 'lemonway_payment_p2p_transaction', array( $order->get_id() ) ) ) {
+				wp_schedule_single_event( time() + 120, 'lemonway_payment_p2p_transaction', array( $order->get_id() ) );
+			}
+		}
 
 		return array(
 			'type'    => 'lemonway_payment_verification',
@@ -470,5 +488,9 @@ class Handler {
 		}
 
 		return $order;
+	}
+
+	public function log( $log_message, $category = 'Payment Handler', $level = 'debug' ) {
+		Helper::log( $log_message, $category, $level, 'payment-handler' );
 	}
 }
