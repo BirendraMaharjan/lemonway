@@ -448,9 +448,9 @@ class Dokan {
 					<h6>
 						<strong><?php esc_html_e( 'Status:', 'lemonway' ); ?></strong> <?php echo esc_attr( $this->lemonway_api->documentStatus( $value['status'] ) ); ?>
 					</h6>
-					<?php if ( ! empty( $lemonway_value['comment'] ) ) : ?>
+					<?php if ( ! empty( $value['comment'] ) ) : ?>
 						<p>
-							<strong><?php esc_html_e( 'Document Comments:', 'lemonway' ); ?></strong> <?php echo wp_kses_post( $lemonway_value['comment'] ); ?>
+							<strong><?php esc_html_e( 'Details:', 'lemonway' ); ?></strong> <?php echo wp_kses_post( $value['comment'] ); ?>
 						</p>
 					<?php endif; ?>
 				</li>

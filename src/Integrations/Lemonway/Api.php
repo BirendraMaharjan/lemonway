@@ -498,9 +498,9 @@ class Api {
 			'Amount higher than your account balance' => esc_html__( 'Amount higher than your account balance', 'lemonway' ),
 		);
 		if ( $key !== null && array_key_exists( (string) $key, $error_types ) ) {
-			return $error_types[ (string) $key ];
+			return $error_types[ $key ];
 		}
 
-		return wp_json_encode( $key );
+		return  $key;
 	}
 }

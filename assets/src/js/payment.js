@@ -434,13 +434,14 @@ jQuery(function ($) {
 					throw new Error('Hosted fields not initialized');
 				}
 				this.hostedFields.config.webkitToken = token;
-				await this.hostedFields.submit();
+
+				const result = await this.hostedFields.submit();
 
 				//console.info(r);
 				//alert('Thanks for testing. Contact Lemonway to make it work on production!');
 
 				// Payment succeeded - redirect to success page
-				if (this.orderSuccessRedirectUrl) {
+				if (this.orderSuccessRedirectUrl && result) {
 					window.location.href = this.orderSuccessRedirectUrl;
 				}
 			} catch (error) {

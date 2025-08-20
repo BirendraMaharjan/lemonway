@@ -423,7 +423,7 @@ jQuery(function ($) {
     submitCardPayment: function submitCardPayment(token) {
       var _this7 = this;
       return _asyncToGenerator( /*#__PURE__*/_regeneratorRuntime().mark(function _callee5() {
-        var r;
+        var result;
         return _regeneratorRuntime().wrap(function _callee5$(_context5) {
           while (1) switch (_context5.prev = _context5.next) {
             case 0:
@@ -438,25 +438,25 @@ jQuery(function ($) {
               _context5.next = 6;
               return _this7.hostedFields.submit();
             case 6:
-              r = _context5.sent;
-              console.info(r);
+              result = _context5.sent;
+              //console.info(r);
               //alert('Thanks for testing. Contact Lemonway to make it work on production!');
 
               // Payment succeeded - redirect to success page
-              if (_this7.orderSuccessRedirectUrl) {
+              if (_this7.orderSuccessRedirectUrl && result) {
                 window.location.href = _this7.orderSuccessRedirectUrl;
               }
-              _context5.next = 14;
+              _context5.next = 13;
               break;
-            case 11:
-              _context5.prev = 11;
+            case 10:
+              _context5.prev = 10;
               _context5.t0 = _context5["catch"](0);
               throw new Error("Card payment failed: ".concat(_context5.t0.message));
-            case 14:
+            case 13:
             case "end":
               return _context5.stop();
           }
-        }, _callee5, null, [[0, 11]]);
+        }, _callee5, null, [[0, 10]]);
       }))();
     },
     /**
