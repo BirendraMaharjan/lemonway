@@ -151,7 +151,16 @@ class Handler {
 		$payment_status   = isset( $_GET['payment'] ) ? sanitize_text_field( wp_unslash( $_GET['payment'] ) ) : '';
 
 		if ( '1' === $lemonway_payment && 'success' === strtolower( $payment_status ) ) {
-			$this->lemonwayPaymentHandle( $order );
+			$result = $this->lemonwayPaymentHandle( $order );
+
+
+			if( $result['status'] !== 'completed' &&  $result['status'] !== 'pending') {
+				wc_add_notice( $result['message'], 'error' );
+
+				wp_safe_redirect( $order->get_checkout_payment_url() );
+				exit;
+			}
+
 		} else {
 			$message = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
 
@@ -385,12 +394,18 @@ class Handler {
 					}
 					break;
 
-				case 4:
 				case 16:
+					$status  = 'failed';
+					$message     = $psp_message
+						? esc_html( $this->payment->errorMessage( $psp_message ) )
+						: esc_html__( 'Payment was unsuccessful: the pre-authorization failed. Ensure your card details are correct and retry.', 'lemonway' );
+					$order->update_status( 'failed' );
+					break;
+				case 4:
 					$status  = 'pending';
 				$message     = $psp_message
 					? esc_html( $this->payment->errorMessage( $psp_message ) )
-					: esc_html__( 'Payment is pending or pre-authorized.', 'lemonway' );
+					: esc_html__( 'Your payment is pending. Please wait for confirmation.', 'lemonway' );
 					$order->update_status( 'on-hold' );
 					break;
 
