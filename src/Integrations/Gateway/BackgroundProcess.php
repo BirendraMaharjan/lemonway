@@ -250,14 +250,15 @@ class BackgroundProcess {
 				$vendor_raw_earning = dokan()->commission->get_earning_by_order( $tmp_order, 'seller' );
 				$total_cost         = Helper::toCents( $tmp_order->get_total() );
 
-				/*
+				/**
 				$store_info = dokan_get_store_info( $vendor_id );
 
 				// 19% extra commission for Germany vendor
 				$store_country = $store_info['address']['country'] ?? '';
 				if ( $store_country === 'DE' ) {
 					$vendor_raw_earning = $vendor_raw_earning + ( $vendor_raw_earning * 19 / 100 );
-				}*/
+				}
+				*/
 
 				$data = array(
 					'debitAccountId'  => Helper::getTechnicalAccountId(),

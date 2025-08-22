@@ -501,6 +501,6 @@ class Api {
 			return $error_types[ $key ];
 		}
 
-		return  $key;
+		return $key;
 	}
 }

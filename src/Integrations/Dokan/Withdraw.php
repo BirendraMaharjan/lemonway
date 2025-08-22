@@ -24,8 +24,6 @@ use WP_Error;
  */
 class Withdraw extends Dokan {
 
-	// use RESTResponseError;
-
 	/**
 	 * Withdraw constructor.
 	 *
@@ -127,7 +125,7 @@ class Withdraw extends Dokan {
 		if ( is_wp_error( $result ) || $result !== true ) {
 			$withdraw->set_status( $withdraw_manager->get_status_code( 'cancelled' ) );
 			$withdraw->save();
-			wp_send_json_error( __( $result->get_error_message(), 'lemonway' ) );
+			wp_send_json_error( $result->get_error_message() );
 		}
 
 		if ( $user_id ) {
@@ -152,7 +150,7 @@ class Withdraw extends Dokan {
 		if ( is_wp_error( $withdraw ) ) {
 			$withdraw->set_status( $withdraw_manager->get_status_code( 'cancelled' ) );
 			$withdraw->save();
-			wp_send_json_error( __( $withdraw->get_error_message(), 'lemonway' ) );
+			wp_send_json_error( $withdraw->get_error_message() );
 		}
 
 		wp_send_json_success( __( 'Withdraw has been successful.', 'lemonway' ) );
