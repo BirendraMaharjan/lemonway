@@ -8,7 +8,7 @@
  * Plugin URI:
  * Description:     A secure, compliant and modular solution to simplify payments for product, service and financial marketplaces in Europe
  * Version:         1.0.0
- * Author:           Ganga Kafle
+ * Author:           Birendra maharjan
  * Author URI:
  * Text Domain:     lemonway
  * Requires Plugins: woocommerce, dokan-lite, dokan-pro

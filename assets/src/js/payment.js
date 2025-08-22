@@ -126,9 +126,9 @@ jQuery(function ($) {
 		},
 
 		/**
-		 * Show loading state on checkout form.
+		 * Show loading state on checkout form
 		 *
-		 * @param removeError
+		 * @param {boolean} [removeError=false] - If true, removes any existing error or success messages from the checkout form.
 		 */
 		showLoadingState(removeError = false) {
 			$(this.loading)
@@ -437,7 +437,7 @@ jQuery(function ($) {
 				}
 				this.hostedFields.config.webkitToken = token;
 
-				const result = await this.hostedFields.submit();
+				await this.hostedFields.submit();
 
 				// Payment succeeded - redirect to success page
 				/*if (this.orderSuccessRedirectUrl && result) {
@@ -463,8 +463,10 @@ jQuery(function ($) {
 						window.paypal
 							.Buttons({
 								createOrder: () => this.createPaypalOrder(),
-								onApprove: (data, actions) =>
-									this.approvePaypalPayment(actions),
+								onApprove: (data, actions) => {
+									this.isProcessing = true;
+									this.approvePaypalPayment(actions);
+								},
 								onCancel: () => this.cancelPaypalPayment(),
 								onError: (error) =>
 									this.handlePaypalError(error),
@@ -692,6 +694,10 @@ jQuery(function ($) {
 					if (error.responseJSON?.reload) {
 						window.location.reload();
 					} else {
+						error.message =
+							error.message ||
+							error.statusText ||
+							'An unknown error occurred.';
 						throw error;
 					}
 				});

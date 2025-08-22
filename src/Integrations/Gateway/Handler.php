@@ -315,7 +315,7 @@ class Handler {
 		$lemonway_payment_type   = $order->get_meta( 'lemonway_payment_type', true );
 
 		$status  = 'cancelled';
-		$message = esc_html__( 'Payment has been unsuccessful2!', 'lemonway' );
+		$message = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
 
 		if ( $lemonway_payment_type === 'paypal' ) :
 			$processor = $this->payment->paypalResume( $lemonway_transaction_id );
