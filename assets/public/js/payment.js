@@ -150,6 +150,8 @@ jQuery(function ($) {
     },
     /**
      * Show loading state on checkout form.
+     *
+     * @param removeError
      */
     showLoadingState: function showLoadingState() {
       var removeError = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : false;
@@ -439,24 +441,17 @@ jQuery(function ($) {
               return _this7.hostedFields.submit();
             case 6:
               result = _context5.sent;
-              //console.info(r);
-              //alert('Thanks for testing. Contact Lemonway to make it work on production!');
-
-              // Payment succeeded - redirect to success page
-              if (_this7.orderSuccessRedirectUrl && result) {
-                window.location.href = _this7.orderSuccessRedirectUrl;
-              }
-              _context5.next = 13;
+              _context5.next = 12;
               break;
-            case 10:
-              _context5.prev = 10;
+            case 9:
+              _context5.prev = 9;
               _context5.t0 = _context5["catch"](0);
               throw new Error("Card payment failed: ".concat(_context5.t0.message));
-            case 13:
+            case 12:
             case "end":
               return _context5.stop();
           }
-        }, _callee5, null, [[0, 10]]);
+        }, _callee5, null, [[0, 9]]);
       }))();
     },
     /**

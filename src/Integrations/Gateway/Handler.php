@@ -149,30 +149,26 @@ class Handler {
 
 		$lemonway_payment = isset( $_GET['lemonway-payment'] ) ? sanitize_text_field( wp_unslash( $_GET['lemonway-payment'] ) ) : '';
 		$payment_status   = isset( $_GET['payment'] ) ? sanitize_text_field( wp_unslash( $_GET['payment'] ) ) : '';
+		$payment_response_wkToken   = isset( $_GET['response_wkToken'] ) ? sanitize_text_field( wp_unslash( $_GET['response_wkToken'] ) ) : '';
+		$message = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
 
-		if ( '1' === $lemonway_payment && 'success' === strtolower( $payment_status ) ) {
-			$result = $this->lemonwayPaymentHandle( $order );
-
-
-			if( $result['status'] !== 'completed' &&  $result['status'] !== 'pending') {
-				wc_add_notice( $result['message'], 'error' );
-
-				wp_safe_redirect( $order->get_checkout_payment_url() );
-				exit;
-			}
-
-		} else {
-			$message = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
-
-			if ( ! empty( $transaction_details['transactions']['value'][0]['PSP']['message'] ) ) {
-				$message .= ' ' . esc_html( $transaction_details['transactions']['value'][0]['PSP']['message'] );
-			}
-
+		if ( empty( $lemonway_payment ) || empty( $payment_status ) || $payment_response_wkToken != $order_id) {
 			wc_add_notice( $message, 'error' );
 
 			wp_safe_redirect( $order->get_checkout_payment_url() );
 			exit;
 		}
+
+		$result = $this->lemonwayPaymentHandle( $order );
+
+		if ( '1' === $lemonway_payment && 'success' === strtolower( $payment_status ) && $result['status'] === 'completed'  ) {
+			return;
+		}
+
+		wc_add_notice( $message . ' ' . $result['message'], 'error' );
+
+		wp_safe_redirect( $order->get_checkout_payment_url() );
+		exit;
 	}
 
 	public static function getCardHostedFieldsSdkUrl() {
@@ -319,7 +315,7 @@ class Handler {
 		$lemonway_payment_type   = $order->get_meta( 'lemonway_payment_type', true );
 
 		$status  = 'cancelled';
-		$message = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
+		$message = esc_html__( 'Payment has been unsuccessful2!', 'lemonway' );
 
 		if ( $lemonway_payment_type === 'paypal' ) :
 			$processor = $this->payment->paypalResume( $lemonway_transaction_id );

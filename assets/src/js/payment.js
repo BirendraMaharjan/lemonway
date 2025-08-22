@@ -127,6 +127,8 @@ jQuery(function ($) {
 
 		/**
 		 * Show loading state on checkout form.
+		 *
+		 * @param removeError
 		 */
 		showLoadingState(removeError = false) {
 			$(this.loading)
@@ -437,13 +439,10 @@ jQuery(function ($) {
 
 				const result = await this.hostedFields.submit();
 
-				//console.info(r);
-				//alert('Thanks for testing. Contact Lemonway to make it work on production!');
-
 				// Payment succeeded - redirect to success page
-				if (this.orderSuccessRedirectUrl && result) {
+				/*if (this.orderSuccessRedirectUrl && result) {
 					window.location.href = this.orderSuccessRedirectUrl;
-				}
+				}*/
 			} catch (error) {
 				throw new Error(`Card payment failed: ${error.message}`);
 			}
