@@ -81,6 +81,7 @@ jQuery(function ($) {
 					}
 				});
 
+				this.onSubmit();
 				this.updatePaymentUI();
 				this.setupPaymentMethodListeners();
 			} catch (error) {
@@ -88,6 +89,26 @@ jQuery(function ($) {
 				// eslint-disable-next-line no-console
 				console.error('Payment initialization failed:', error);
 			}
+		},
+		onSubmit() {
+			// Handle card form submission
+			$(document).on('click', this.checkoutFormButton, (e) => {
+				this.selectPaymentMethod();
+
+				if (
+					(this.paymentType !== 'card' &&
+						this.paymentType !== 'paybybank') ||
+					!this.isLemonwaySelected()
+				) {
+					return;
+				}
+				e.preventDefault();
+				if (this.paymentType === 'card') {
+					this.processCardPayment();
+				} else if (this.paymentType === 'paybybank') {
+					this.processPaybybank();
+				}
+			});
 		},
 		init() {
 			$(() => {
@@ -245,7 +266,7 @@ jQuery(function ($) {
 				$(this.checkoutFormButton).show();
 				return;
 			}
-
+			console.log(this.paymentType);
 			// Show relevant elements based on payment type
 			switch (this.paymentType) {
 				case 'card':
@@ -257,6 +278,11 @@ jQuery(function ($) {
 					$(this.checkoutFormButton).hide();
 					$(this.paypalContainerSelector).show();
 					break;
+				default:
+					$(this.paypalContainerSelector).hide();
+
+					//$(this.cardContainerSelector).hide();
+					$(this.checkoutFormButton).show();
 			}
 		},
 
@@ -364,25 +390,6 @@ jQuery(function ($) {
 						this.hostedFields = new LwHostedFields(config);
 						this.hostedFields.mount();
 
-						// Handle card form submission
-						$(document).on(
-							'click',
-							this.checkoutFormButton,
-							(e) => {
-								this.selectPaymentMethod();
-
-								if (
-									this.paymentType !== 'card' ||
-									!this.isLemonwaySelected()
-								) {
-									return;
-								}
-
-								e.preventDefault();
-								this.processCardPayment();
-							}
-						);
-
 						resolve();
 					} else {
 						retries++;
@@ -417,6 +424,29 @@ jQuery(function ($) {
 
 				if (result && result.token) {
 					await this.submitCardPayment(result.token);
+				}
+			} catch (error) {
+				this.handleError(
+					`${error.message || wc_checkout_params.i18n_checkout_error}`
+				);
+			}
+		},
+		async processPaybybank() {
+			if (this.isProcessing) {
+				return;
+			}
+
+			this.isProcessing = true;
+			this.showLoadingState(true);
+
+			try {
+				const response = await this.submitOrderRequest();
+				const result = this.processPaymentResponse(response);
+
+				console.log(result);
+
+				if (result) {
+					window.location.href = result;
 				}
 			} catch (error) {
 				this.handleError(
@@ -620,6 +650,9 @@ jQuery(function ($) {
 
 					case 'paypal':
 						return response.paypal_order_id;
+
+					case 'paybybank':
+						return response.redirect;
 
 					default:
 						// eslint-disable-next-line no-console

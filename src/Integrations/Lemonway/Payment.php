@@ -49,6 +49,15 @@ class Payment extends Api {
 
 		return $this->makeRequest( $args );
 	}
+	public function paybybankinit( array $data ) {
+		$url  = $this->makeUrl( '/moneyins/paybybank/transfer/init' );
+		$args = array(
+			'url'  => $url,
+			'data' => $data,
+		);
+
+		return $this->makeRequest( $args );
+	}
 
 	public function p2p( array $data ) {
 		$url  = $this->makeUrl( '/p2p' );

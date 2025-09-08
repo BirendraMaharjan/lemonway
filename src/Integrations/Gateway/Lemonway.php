@@ -186,7 +186,10 @@ class Lemonway extends WC_Payment_Gateway {
 			$process_result = $this->paypalProcess( $order_id );
 		} elseif ( $payment_type === 'card' ) {
 			$process_result = $this->cardProcess( $order_id );
-		} elseif ( $payment_type === 'wire-transfer' ) {
+		}elseif ( $payment_type === 'paybybank' ) {
+			$process_result = $this->paybybankProcess( $order_id );
+		}
+		elseif ( $payment_type === 'wire-transfer' ) {
 			$process_result = true;
 		}
 
@@ -229,6 +232,10 @@ class Lemonway extends WC_Payment_Gateway {
 		if ( $payment_type === 'card' ) {
 			$return['token'] = $process_result['webKitToken'];
 		}
+		if ( $payment_type === 'paybybank' ) {
+			$return['redirect'] = $process_result['redirectUrl'];
+		}
+
 
 		return $return;
 	}
@@ -347,6 +354,51 @@ class Lemonway extends WC_Payment_Gateway {
 		);
 
 		return $this->payment->webinit( $data );
+	}
+
+	public function paybybankProcess( $order_id ) {
+		$order_id = absint( $order_id );
+		$order    = wc_get_order( $order_id );
+
+		//  Available country codes for lemonway pay by bank payment.
+		$available_countries  = array(
+			'FR' => 'France',
+			'ES' => 'Spain',
+			'IT' => 'Italy',
+			'DE' => 'Germany',
+			'PT' => 'Portugal',
+		);
+
+		$billing_country = isset($_POST['billing_country']) ? sanitize_text_field($_POST['billing_country']) : 'DE';
+
+		// Check if the country is in the available list.
+		if (!array_key_exists($billing_country, $available_countries)) {
+			$billing_country = 'DE';
+		}
+
+		$data = array(
+			'returnUrl'      => $this->getPaymentReturnUrl( $order_id, 'success' ),
+			'errorUrl'       => $this->getPaymentReturnUrl( $order_id, 'error' ),
+			'cancelUrl'      => $this->getPaymentReturnUrl( $order_id, 'cancel' ),
+			'countryCode'       => $billing_country,
+			'reference'      => $order_id,
+			'accountId'      => Helper::getTechnicalAccountId(),
+			'totalAmount'    => Helper::toCents( $order->get_total() ),
+			'comment'        => sprintf(
+			/* translators: %s: Order ID */
+				esc_html__( 'Order number %s', 'lemonway' ),
+				$order_id
+			),
+			'autoCommission' => false,
+		);
+		/*$response = $this->payment->paybybankinit( $data );
+		echo '<pre>';
+		print_r($data);
+		print_r($response);
+		echo '</pre>';
+		exit;*/
+
+		return $this->payment->paybybankinit( $data );
 	}
 
 	public function process_refund( $order_id, $amount = null, $reason = '' ) {

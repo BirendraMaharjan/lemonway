@@ -129,6 +129,8 @@ class Handler {
 
 	public function lemonwayPaymentResponse() {
 
+
+
 		if ( ! is_checkout() || empty( $_SERVER['REQUEST_URI'] ) || ! isset( $_GET['key'] ) ) {
 			return;
 		}
@@ -161,7 +163,13 @@ class Handler {
 
 		$result = $this->lemonwayPaymentHandle( $order );
 
-		if ( '1' === $lemonway_payment && 'success' === strtolower( $payment_status ) && $result['status'] === 'completed' ) {
+		/*echo "<pre>";
+		print_r( $_REQUEST );
+		print_r( $result );
+		echo "</pre>";
+		exit;*/
+
+		if ( '1' === $lemonway_payment && 'success' === strtolower( $payment_status ) && ( $result['status'] === 'completed' || $result['status'] === 'pending' )) {
 			return;
 		}
 
@@ -343,6 +351,7 @@ class Handler {
 		endif;
 
 		$transaction_details = $this->transaction->retrieve( $lemonway_transaction_id );
+
 		if ( is_wp_error( $transaction_details ) ) {
 			$message = $this->payment->errorMessage( $transaction_details->get_error_message() );
 
@@ -377,6 +386,14 @@ class Handler {
 		$transaction_id     = $transaction_details['transactions']['value'][0]['id'];
 		$psp_message        = stripslashes( $transaction_details['transactions']['value'][0]['PSP']['message'] ?? '' );
 
+		/**
+		 * 0: Success
+		 * 3: Lemonway Error
+		 * 4: Pending
+		 * 6: PSP error
+		 * 7: Cancelled
+		 * 16: Validation pending
+		 */
 		if ( $transaction_amount ) {
 			switch ( $transaction_status ) {
 				case 0:
@@ -389,12 +406,11 @@ class Handler {
 						wp_schedule_single_event( time() + 120, 'lemonway_payment_p2p_transaction', array( $order->get_id() ) );
 					}
 					break;
-
-				case 16:
+				case 3:
 					$status  = 'failed';
 					$message = $psp_message
 						? esc_html( $this->payment->errorMessage( $psp_message ) )
-						: esc_html__( 'Payment was unsuccessful: the pre-authorization failed. Ensure your card details are correct and retry.', 'lemonway' );
+						: esc_html__( 'Payment failed due to a Lemonway error.', 'lemonway' );
 					$order->update_status( 'failed' );
 					break;
 				case 4:
@@ -420,7 +436,13 @@ class Handler {
 						: esc_html__( 'Payment was cancelled by customer.', 'lemonway' );
 					$order->update_status( 'cancelled' );
 					break;
-
+				case 16:
+					$status  = 'pending';
+					$message = $psp_message
+						? esc_html( $this->payment->errorMessage( $psp_message ) )
+						: esc_html__( 'Payment validation is pending. Please wait for confirmation.', 'lemonway' );
+					$order->update_status( 'on-hold' );
+					break;
 				default:
 					$status  = 'failed';
 					$message = $psp_message

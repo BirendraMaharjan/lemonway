@@ -82,6 +82,7 @@ jQuery(function ($) {
                   console.info("\u274C ".concat(method, " failed:"), result.reason);
                 }
               });
+              _this.onSubmit();
               _this.updatePaymentUI();
               _this.setupPaymentMethodListeners();
               _context.n = 3;
@@ -98,11 +99,27 @@ jQuery(function ($) {
         }, _callee, null, [[0, 2]]);
       }))();
     },
-    init: function init() {
+    onSubmit: function onSubmit() {
       var _this2 = this;
-      $(function () {
-        _this2.showLoadingState();
+      // Handle card form submission
+      $(document).on('click', this.checkoutFormButton, function (e) {
         _this2.selectPaymentMethod();
+        if (_this2.paymentType !== 'card' && _this2.paymentType !== 'paybybank' || !_this2.isLemonwaySelected()) {
+          return;
+        }
+        e.preventDefault();
+        if (_this2.paymentType === 'card') {
+          _this2.processCardPayment();
+        } else if (_this2.paymentType === 'paybybank') {
+          _this2.processPaybybank();
+        }
+      });
+    },
+    init: function init() {
+      var _this3 = this;
+      $(function () {
+        _this3.showLoadingState();
+        _this3.selectPaymentMethod();
 
         // Initialize immediately and on updates
         var doInitialize = /*#__PURE__*/function () {
@@ -111,10 +128,10 @@ jQuery(function ($) {
               while (1) switch (_context2.n) {
                 case 0:
                   _context2.n = 1;
-                  return _this2.initialize();
+                  return _this3.initialize();
                 case 1:
                   setTimeout(function () {
-                    _this2.hideLoadingState();
+                    _this3.hideLoadingState();
                   }, 1000);
                 case 2:
                   return _context2.a(2);
@@ -241,7 +258,7 @@ jQuery(function ($) {
         $(this.checkoutFormButton).show();
         return;
       }
-
+      console.log(this.paymentType);
       // Show relevant elements based on payment type
       switch (this.paymentType) {
         case 'card':
@@ -252,6 +269,11 @@ jQuery(function ($) {
           $(this.checkoutFormButton).hide();
           $(this.paypalContainerSelector).show();
           break;
+        default:
+          $(this.paypalContainerSelector).hide();
+
+          //$(this.cardContainerSelector).hide();
+          $(this.checkoutFormButton).show();
       }
     },
     /**
@@ -274,9 +296,9 @@ jQuery(function ($) {
      * Setup listeners for payment method changes
      */
     setupPaymentMethodListeners: function setupPaymentMethodListeners() {
-      var _this3 = this;
+      var _this4 = this;
       $(this.checkoutForm).on('change', 'input[name="payment_method"], input[name="lemonway_payment_type"]', function () {
-        _this3.selectPaymentMethod();
+        _this4.selectPaymentMethod();
       });
 
       // Add country change listener
@@ -285,16 +307,16 @@ jQuery(function ($) {
       });
     },
     handleCountryChange: function handleCountryChange() {
-      var _this4 = this;
+      var _this5 = this;
       return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
         return _regenerator().w(function (_context3) {
           while (1) switch (_context3.n) {
             case 0:
-              _this4.showLoadingState();
+              _this5.showLoadingState();
               _context3.n = 1;
-              return _this4.initialize();
+              return _this5.initialize();
             case 1:
-              _this4.hideLoadingState();
+              _this5.hideLoadingState();
             case 2:
               return _context3.a(2);
           }
@@ -305,7 +327,7 @@ jQuery(function ($) {
      * Initialize Lemonway Hosted Fields for card payments
      */
     initializeCardFields: function initializeCardFields() {
-      var _this5 = this;
+      var _this6 = this;
       return new Promise(function (resolve, reject) {
         var retries = 0;
         var maxRetries = 10;
@@ -313,7 +335,7 @@ jQuery(function ($) {
 
         var _checkCardFieldsReady = function checkCardFieldsReady() {
           if (window.LwHostedFields && typeof window.LwHostedFields.findLabelFor === 'function') {
-            _this5.isCardInitialized = true;
+            _this6.isCardInitialized = true;
             var style = "\n                            #text { color: black; }\n                            #text.invalid { color: red; }\n                            #text.valid { font-weight: bolder; }\n                        ";
             var config = {
               server: {
@@ -342,18 +364,8 @@ jQuery(function ($) {
                 }
               }
             };
-            _this5.hostedFields = new LwHostedFields(config);
-            _this5.hostedFields.mount();
-
-            // Handle card form submission
-            $(document).on('click', _this5.checkoutFormButton, function (e) {
-              _this5.selectPaymentMethod();
-              if (_this5.paymentType !== 'card' || !_this5.isLemonwaySelected()) {
-                return;
-              }
-              e.preventDefault();
-              _this5.processCardPayment();
-            });
+            _this6.hostedFields = new LwHostedFields(config);
+            _this6.hostedFields.mount();
             resolve();
           } else {
             retries++;
@@ -373,43 +385,80 @@ jQuery(function ($) {
      * Process card payment when place order clicked
      */
     processCardPayment: function processCardPayment() {
-      var _this6 = this;
+      var _this7 = this;
       return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4() {
         var response, result, _t2;
         return _regenerator().w(function (_context4) {
           while (1) switch (_context4.p = _context4.n) {
             case 0:
-              if (!_this6.isProcessing) {
+              if (!_this7.isProcessing) {
                 _context4.n = 1;
                 break;
               }
               return _context4.a(2);
             case 1:
-              _this6.isProcessing = true;
-              _this6.showLoadingState(true);
+              _this7.isProcessing = true;
+              _this7.showLoadingState(true);
               _context4.p = 2;
               _context4.n = 3;
-              return _this6.submitOrderRequest();
+              return _this7.submitOrderRequest();
             case 3:
               response = _context4.v;
-              result = _this6.processPaymentResponse(response);
+              result = _this7.processPaymentResponse(response);
               if (!(result && result.token)) {
                 _context4.n = 4;
                 break;
               }
               _context4.n = 4;
-              return _this6.submitCardPayment(result.token);
+              return _this7.submitCardPayment(result.token);
             case 4:
               _context4.n = 6;
               break;
             case 5:
               _context4.p = 5;
               _t2 = _context4.v;
-              _this6.handleError("".concat(_t2.message || wc_checkout_params.i18n_checkout_error));
+              _this7.handleError("".concat(_t2.message || wc_checkout_params.i18n_checkout_error));
             case 6:
               return _context4.a(2);
           }
         }, _callee4, null, [[2, 5]]);
+      }))();
+    },
+    processPaybybank: function processPaybybank() {
+      var _this8 = this;
+      return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5() {
+        var response, result, _t3;
+        return _regenerator().w(function (_context5) {
+          while (1) switch (_context5.p = _context5.n) {
+            case 0:
+              if (!_this8.isProcessing) {
+                _context5.n = 1;
+                break;
+              }
+              return _context5.a(2);
+            case 1:
+              _this8.isProcessing = true;
+              _this8.showLoadingState(true);
+              _context5.p = 2;
+              _context5.n = 3;
+              return _this8.submitOrderRequest();
+            case 3:
+              response = _context5.v;
+              result = _this8.processPaymentResponse(response);
+              console.log(result);
+              if (result) {
+                window.location.href = result;
+              }
+              _context5.n = 5;
+              break;
+            case 4:
+              _context5.p = 4;
+              _t3 = _context5.v;
+              _this8.handleError("".concat(_t3.message || wc_checkout_params.i18n_checkout_error));
+            case 5:
+              return _context5.a(2);
+          }
+        }, _callee5, null, [[2, 4]]);
       }))();
     },
     /**
@@ -418,63 +467,63 @@ jQuery(function ($) {
      * @param {string} token - Payment token from order creation
      */
     submitCardPayment: function submitCardPayment(token) {
-      var _this7 = this;
-      return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5() {
-        var _t3;
-        return _regenerator().w(function (_context5) {
-          while (1) switch (_context5.p = _context5.n) {
+      var _this9 = this;
+      return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6() {
+        var _t4;
+        return _regenerator().w(function (_context6) {
+          while (1) switch (_context6.p = _context6.n) {
             case 0:
-              _context5.p = 0;
-              if (_this7.hostedFields) {
-                _context5.n = 1;
+              _context6.p = 0;
+              if (_this9.hostedFields) {
+                _context6.n = 1;
                 break;
               }
               throw new Error('Hosted fields not initialized');
             case 1:
-              _this7.hostedFields.config.webkitToken = token;
-              _context5.n = 2;
-              return _this7.hostedFields.submit();
+              _this9.hostedFields.config.webkitToken = token;
+              _context6.n = 2;
+              return _this9.hostedFields.submit();
             case 2:
-              _context5.n = 4;
+              _context6.n = 4;
               break;
             case 3:
-              _context5.p = 3;
-              _t3 = _context5.v;
-              throw new Error("Card payment failed: ".concat(_t3.message));
+              _context6.p = 3;
+              _t4 = _context6.v;
+              throw new Error("Card payment failed: ".concat(_t4.message));
             case 4:
-              return _context5.a(2);
+              return _context6.a(2);
           }
-        }, _callee5, null, [[0, 3]]);
+        }, _callee6, null, [[0, 3]]);
       }))();
     },
     /**
      * Initialize PayPal Smart Button
      */
     initializePaypalButton: function initializePaypalButton() {
-      var _this8 = this;
+      var _this0 = this;
       return new Promise(function (resolve, reject) {
         var retries = 0;
         var maxRetries = 10;
         var retryInterval = 500;
         var _checkPaypalReady = function checkPaypalReady() {
           if (window.paypal && window.paypal.Buttons) {
-            _this8.isPaypalInitialized = true;
+            _this0.isPaypalInitialized = true;
             window.paypal.Buttons({
               createOrder: function createOrder() {
-                return _this8.createPaypalOrder();
+                return _this0.createPaypalOrder();
               },
               onApprove: function onApprove(data, actions) {
-                _this8.isProcessing = true;
-                _this8.approvePaypalPayment(actions);
+                _this0.isProcessing = true;
+                _this0.approvePaypalPayment(actions);
               },
               onCancel: function onCancel() {
-                return _this8.cancelPaypalPayment();
+                return _this0.cancelPaypalPayment();
               },
               onError: function onError(error) {
-                return _this8.handlePaypalError(error);
+                return _this0.handlePaypalError(error);
               },
               fundingSource: window.paypal.FUNDING.PAYPAL
-            }).render(_this8.paypalContainerSelector).catch(function (error) {
+            }).render(_this0.paypalContainerSelector).catch(function (error) {
               // eslint-disable-next-line no-console
               console.error('PayPal button render failed:', error);
             });
@@ -482,7 +531,7 @@ jQuery(function ($) {
           } else {
             retries++;
             if (retries >= maxRetries) {
-              $(_this8.paypalContainerSelector).hide();
+              $(_this0.paypalContainerSelector).hide();
               reject(new Error('PayPal SDK not available.'));
             } else {
               setTimeout(_checkPaypalReady, retryInterval);
@@ -496,34 +545,34 @@ jQuery(function ($) {
      * Create PayPal order when button clicked
      */
     createPaypalOrder: function createPaypalOrder() {
-      var _this9 = this;
-      return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6() {
-        var response, _t4;
-        return _regenerator().w(function (_context6) {
-          while (1) switch (_context6.p = _context6.n) {
+      var _this1 = this;
+      return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7() {
+        var response, _t5;
+        return _regenerator().w(function (_context7) {
+          while (1) switch (_context7.p = _context7.n) {
             case 0:
-              if (_this9.isLemonwaySelected()) {
-                _context6.n = 1;
+              if (_this1.isLemonwaySelected()) {
+                _context7.n = 1;
                 break;
               }
               throw new Error('Lemonway payment method not selected');
             case 1:
-              _this9.showLoadingState(true);
-              _context6.p = 2;
-              _context6.n = 3;
-              return _this9.submitOrderRequest();
+              _this1.showLoadingState(true);
+              _context7.p = 2;
+              _context7.n = 3;
+              return _this1.submitOrderRequest();
             case 3:
-              response = _context6.v;
-              return _context6.a(2, _this9.processPaymentResponse(response));
+              response = _context7.v;
+              return _context7.a(2, _this1.processPaymentResponse(response));
             case 4:
-              _context6.p = 4;
-              _t4 = _context6.v;
-              _this9.handleError("".concat(_t4.message));
-              throw _t4;
+              _context7.p = 4;
+              _t5 = _context7.v;
+              _this1.handleError("".concat(_t5.message));
+              throw _t5;
             case 5:
-              return _context6.a(2);
+              return _context7.a(2);
           }
-        }, _callee6, null, [[2, 4]]);
+        }, _callee7, null, [[2, 4]]);
       }))();
     },
     /**
@@ -532,10 +581,10 @@ jQuery(function ($) {
      * @param {Object} actions - The PayPal actions object used to capture payment.
      */
     approvePaypalPayment: function approvePaypalPayment(actions) {
-      var _this0 = this;
+      var _this10 = this;
       return new Promise(function (resolve) {
-        _this0.capturePayment(_this0.currentOrderId, _this0.orderSuccessRedirectUrl, actions).then(resolve).catch(function (error) {
-          _this0.handleError("".concat(error.message));
+        _this10.capturePayment(_this10.currentOrderId, _this10.orderSuccessRedirectUrl, actions).then(resolve).catch(function (error) {
+          _this10.handleError("".concat(error.message));
           resolve();
         });
       });
@@ -564,7 +613,7 @@ jQuery(function ($) {
      * Submit order to WooCommerce
      */
     submitOrderRequest: function submitOrderRequest() {
-      var _this1 = this;
+      var _this11 = this;
       var isPayPage = lemonway_payment.is_checkout_pay_page;
       var requestData = isPayPage ? {
         order_id: lemonway_payment.order_id,
@@ -578,8 +627,8 @@ jQuery(function ($) {
         data: requestData,
         dataType: 'json'
       }).fail(function (response, status, error) {
-        _this1.hideLoadingState();
-        _this1.handleError("".concat(error));
+        _this11.hideLoadingState();
+        _this11.handleError("".concat(error));
       });
     },
     /**
@@ -609,6 +658,8 @@ jQuery(function ($) {
             };
           case 'paypal':
             return response.paypal_order_id;
+          case 'paybybank':
+            return response.redirect;
           default:
             // eslint-disable-next-line no-console
             console.warn('Unknown payment type:', response);
