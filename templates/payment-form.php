@@ -77,7 +77,7 @@
 				<li>
 					<div
 						style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/payment-method-bank-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
-						title="<?php esc_html_e( 'Pay by Bank', 'lemonway' );  ?>"></div>
+						title="<?php esc_html_e( 'Pay by Bank', 'lemonway' ); ?>"></div>
 				</li>
 			</ul>
 		</label>

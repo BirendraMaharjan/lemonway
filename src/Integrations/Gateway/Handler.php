@@ -129,8 +129,6 @@ class Handler {
 
 	public function lemonwayPaymentResponse() {
 
-
-
 		if ( ! is_checkout() || empty( $_SERVER['REQUEST_URI'] ) || ! isset( $_GET['key'] ) ) {
 			return;
 		}
@@ -163,13 +161,7 @@ class Handler {
 
 		$result = $this->lemonwayPaymentHandle( $order );
 
-		/*echo "<pre>";
-		print_r( $_REQUEST );
-		print_r( $result );
-		echo "</pre>";
-		exit;*/
-
-		if ( '1' === $lemonway_payment && 'success' === strtolower( $payment_status ) && ( $result['status'] === 'completed' || $result['status'] === 'pending' )) {
+		if ( '1' === $lemonway_payment && 'success' === strtolower( $payment_status ) && ( $result['status'] === 'completed' || $result['status'] === 'pending' ) ) {
 			return;
 		}
 

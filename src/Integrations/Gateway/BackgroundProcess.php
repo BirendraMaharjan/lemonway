@@ -49,8 +49,8 @@ class BackgroundProcess {
 		add_action( 'lemonway_payment_p2p_transaction', array( $this, 'schedule_p2p_transaction' ) );
 		add_action( 'lemonway_payment_status_checking', array( $this, 'payment_status_checking' ) );
 
-		 add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
-		 add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
+		add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
+		add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
 	}
 
 
@@ -151,14 +151,14 @@ class BackgroundProcess {
 	public function schedule_p2p_transaction( $order_id = 9332 ) {
 		$orders = array();
 
-		// Load specific order if ID provided
+		// Load specific order if ID provided.
 		if ( $order_id ) {
 			$order = wc_get_order( $order_id );
 			if ( $order instanceof \WC_Order ) {
 				$orders[] = $order;
 			}
 		} else {
-			// Fetch all eligible orders
+			// Fetch all eligible orders.
 			$args = array(
 				'post_type'      => 'shop_order',
 				'post_status'    => array( 'wc-processing', 'wc-on-hold', 'wc-completed' ),
@@ -252,17 +252,17 @@ class BackgroundProcess {
 					continue;
 				}
 
-				// Retry logic: if we set a "retry after" meta, skip until that time
+				// Retry logic: if we set a "retry after" meta, skip until that time.
 				$retry_after = (int) $sub_order->get_meta( 'lemonway_p2p_retry_after', true );
-				if ( $retry_after && $retry_after > current_time( 'timestamp' ) ) {
-					continue; // skip for now
+				if ( $retry_after && $retry_after > current_datetime()->getTimestamp() ) {
+					continue; // skip for now.
 				}
 
-				$vendor_id      = dokan_get_seller_id_by_order( $sub_order_id );
-				$vendor_earning = dokan()->commission->get_earning_by_order( $sub_order, 'seller' );
+				$vendor_id          = dokan_get_seller_id_by_order( $sub_order_id );
+				$vendor_earning     = dokan()->commission->get_earning_by_order( $sub_order, 'seller' );
 				$vendor_merchant_id = Helper::getMerchantId( $vendor_id );
 
-				//$iban = $payment_api->ibanStatus($vendor_merchant_id);
+				// $iban = $payment_api->ibanStatus($vendor_merchant_id);
 
 				$data = array(
 					'debitAccountId'  => Helper::getTechnicalAccountId(),
@@ -279,7 +279,7 @@ class BackgroundProcess {
 
 				if ( is_wp_error( $payment_response ) || ( $payment_response['transaction']['status'] ?? null ) !== 3 ) {
 					$all_success = false;
-					$sub_order->update_meta_data( 'lemonway_p2p_retry_after', current_time( 'timestamp' ) + DAY_IN_SECONDS  );
+					$sub_order->update_meta_data( 'lemonway_p2p_retry_after', current_datetime()->getTimestamp() + DAY_IN_SECONDS );
 					$sub_order->save();
 
 					$this->log(
@@ -297,7 +297,7 @@ class BackgroundProcess {
 					continue;
 				}
 
-				// Success: update sub-order
+				// Success: update sub-order.
 				$sub_order->add_order_note(
 					sprintf(
 						'Lemonway settlement transition ID: %s',
@@ -313,7 +313,7 @@ class BackgroundProcess {
 				$transaction_history[] = $payment_response;
 			}
 
-			// Update parent order meta
+			// Update parent order meta.
 			if ( ! empty( $transaction_history ) ) {
 				$order->update_meta_data( 'lemonway_payment_settlement_details', $transaction_history );
 
