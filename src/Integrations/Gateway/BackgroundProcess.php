@@ -49,8 +49,8 @@ class BackgroundProcess {
 		add_action( 'lemonway_payment_p2p_transaction', array( $this, 'schedule_p2p_transaction' ) );
 		add_action( 'lemonway_payment_status_checking', array( $this, 'payment_status_checking' ) );
 
-		// add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
-		// add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
+		 add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
+		 add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
 	}
 
 
@@ -139,14 +139,205 @@ class BackgroundProcess {
 	}
 
 	/**
+	 * Schedule P2P transactions for Lemonway.
+	 *
+	 * Processes either a specific order or all eligible orders with completed payments
+	 * but not yet completed P2P transactions.
+	 *
+	 * @param int|null $order_id Optional. Specific order ID to process. Default null.
+	 *
+	 * @return bool True if processed at least one order, false otherwise.
+	 */
+	public function schedule_p2p_transaction( $order_id = 9332 ) {
+		$orders = array();
+
+		// Load specific order if ID provided
+		if ( $order_id ) {
+			$order = wc_get_order( $order_id );
+			if ( $order instanceof \WC_Order ) {
+				$orders[] = $order;
+			}
+		} else {
+			// Fetch all eligible orders
+			$args = array(
+				'post_type'      => 'shop_order',
+				'post_status'    => array( 'wc-processing', 'wc-on-hold', 'wc-completed' ),
+				'posts_per_page' => - 1,
+				'post_parent'    => 0,
+				'meta_query'     => array(
+					'relation' => 'AND',
+					array(
+						'key'     => 'lemonway_transaction_payment_status',
+						'value'   => 'completed',
+						'compare' => '=',
+					),
+					array(
+						'key'     => 'lemonway_payment_type',
+						'compare' => 'EXISTS',
+					),
+					array(
+						'relation' => 'OR',
+						array(
+							'key'     => 'lemonway_p2p_transaction_status',
+							'value'   => 'completed',
+							'compare' => '!=',
+						),
+						array(
+							'key'     => 'lemonway_p2p_transaction_status',
+							'compare' => 'NOT EXISTS',
+						),
+					),
+				),
+			);
+
+			$query = new WP_Query( $args );
+			if ( ! empty( $query->posts ) ) {
+				$orders = array_map( 'wc_get_order', $query->posts );
+			}
+		}
+
+		if ( empty( $orders ) ) {
+			return false;
+		}
+
+		$transaction_api = new Transaction();
+		$payment_api     = new Payment();
+
+		foreach ( $orders as $order ) {
+
+			if ( $order->get_meta( 'lemonway_p2p_transaction_status' ) === 'completed' ) {
+				continue;
+			}
+
+			$order_id      = $order->get_id();
+			$transition_id = Helper::getOrderTransactionID( $order_id );
+
+			if ( ! $transition_id ) {
+				continue;
+			}
+
+			$response = $transaction_api->retrieve( $transition_id );
+
+			if ( is_wp_error( $response ) ) {
+				$this->log(
+					array(
+						'Order ID'      => $order_id,
+						'Transition ID' => $transition_id,
+						'Message'       => __( 'Transition ID retrieve error', 'lemonway' ),
+						'API Response'  => $response,
+					),
+					'$transaction_api->retrieve'
+				);
+				continue;
+			}
+
+			$transaction_status = $response['transactions']['value'][0]['status'] ?? null;
+			if ( $transaction_status !== 0 ) {
+				continue;
+			}
+
+			$sub_orders          = Helper::getAllOrdersToProcessed( $order );
+			$transaction_history = $order->get_meta( 'lemonway_payment_settlement_details', true );
+			$transaction_history = ! empty( $transaction_history ) ? $transaction_history : array();
+			$all_success         = true;
+
+			foreach ( $sub_orders as $sub_order ) {
+
+				$sub_order_id = $sub_order->get_id();
+
+				if (
+					$sub_order->get_meta( 'lemonway_p2p_transaction_id', true ) ||
+					$sub_order->get_meta( 'completed', true )
+				) {
+					continue;
+				}
+
+				// Retry logic: if we set a "retry after" meta, skip until that time
+				$retry_after = (int) $sub_order->get_meta( 'lemonway_p2p_retry_after', true );
+				if ( $retry_after && $retry_after > current_time( 'timestamp' ) ) {
+					continue; // skip for now
+				}
+
+				$vendor_id      = dokan_get_seller_id_by_order( $sub_order_id );
+				$vendor_earning = dokan()->commission->get_earning_by_order( $sub_order, 'seller' );
+				$vendor_merchant_id = Helper::getMerchantId( $vendor_id );
+
+				//$iban = $payment_api->ibanStatus($vendor_merchant_id);
+
+				$data = array(
+					'debitAccountId'  => Helper::getTechnicalAccountId(),
+					'creditAccountId' => $vendor_merchant_id,
+					'amount'          => Helper::toCents( $vendor_earning ),
+					'comment'         => sprintf(
+						'Settlement order_id %d and sub_order_id %d',
+						$order_id,
+						$sub_order_id
+					),
+				);
+
+				$payment_response = $payment_api->p2p( $data );
+
+				if ( is_wp_error( $payment_response ) || ( $payment_response['transaction']['status'] ?? null ) !== 3 ) {
+					$all_success = false;
+					$sub_order->update_meta_data( 'lemonway_p2p_retry_after', current_time( 'timestamp' ) + DAY_IN_SECONDS  );
+					$sub_order->save();
+
+					$this->log(
+						array(
+							'Parent Order ID' => $order_id,
+							'Order ID'        => $sub_order_id,
+							'Vendor ID'       => $vendor_id,
+							'Transition ID'   => $transition_id,
+							'Message'         => __( 'P2P transition failed & P2P skipped – vendor not found. Will retry after 24h.', 'lemonway' ),
+							'Data'            => $data,
+							'API Response'    => $payment_response,
+						),
+						'$payment_api->p2p'
+					);
+					continue;
+				}
+
+				// Success: update sub-order
+				$sub_order->add_order_note(
+					sprintf(
+						'Lemonway settlement transition ID: %s',
+						esc_html( $payment_response['transaction']['id'] )
+					)
+				);
+
+				$sub_order->update_meta_data( 'lemonway_p2p_transaction_id', $payment_response['transaction']['id'] );
+				$sub_order->update_meta_data( 'lemonway_p2p_transaction_status', 'completed' );
+				$sub_order->update_meta_data( 'lemonway_p2p_transaction_details', $payment_response );
+				$sub_order->save();
+
+				$transaction_history[] = $payment_response;
+			}
+
+			// Update parent order meta
+			if ( ! empty( $transaction_history ) ) {
+				$order->update_meta_data( 'lemonway_payment_settlement_details', $transaction_history );
+
+				if ( $all_success ) {
+					$order->update_meta_data( 'lemonway_p2p_transaction_status', 'completed' );
+				}
+
+				$order->save();
+			}
+		}
+
+		return true;
+	}
+
+
+	/**
 	 * Regenerate all lookup table data.
 	 */
-	public function schedule_p2p_transaction( $order_id = null ) {
+	public function schedule_p2p_transaction1( $order_id = null ) {
 		$i    = 0;
 		$args = array(
 			'post_type'      => 'shop_order',
 			'post_status'    => array( 'wc-processing', 'wc-on-hold', 'wc-completed' ),
-			'posts_per_page' => -1,
+			'posts_per_page' => - 1,
 			'post_parent'    => 0,
 			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				'relation' => 'AND',
@@ -251,14 +442,14 @@ class BackgroundProcess {
 				$total_cost         = Helper::toCents( $tmp_order->get_total() );
 
 				/**
-				$store_info = dokan_get_store_info( $vendor_id );
-
-				// 19% extra commission for Germany vendor
-				$store_country = $store_info['address']['country'] ?? '';
-				if ( $store_country === 'DE' ) {
-					$vendor_raw_earning = $vendor_raw_earning + ( $vendor_raw_earning * 19 / 100 );
-				}
-				*/
+				 * $store_info = dokan_get_store_info( $vendor_id );
+				 *
+				 * // 19% extra commission for Germany vendor
+				 * $store_country = $store_info['address']['country'] ?? '';
+				 * if ( $store_country === 'DE' ) {
+				 * $vendor_raw_earning = $vendor_raw_earning + ( $vendor_raw_earning * 19 / 100 );
+				 * }
+				 */
 
 				$data = array(
 					'debitAccountId'  => Helper::getTechnicalAccountId(),
