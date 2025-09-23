@@ -211,6 +211,11 @@ class Lemonway extends WC_Payment_Gateway {
 
 		$order->update_meta_data( 'lemonway_payment_return_data', $process_result );
 		$order->update_meta_data( Helper::getOrderTransactionIdKey(), $process_result['id'] );
+		$order->add_order_note( sprintf(
+			/* translators: %s is the Lemonway transition ID */
+			__('Lemonway transition id: %s', 'lemonway'),
+			$process_result['id']
+		) );
 		$order->update_meta_data( 'lemonway_payment_type', $payment_type );
 		$order->update_meta_data( 'lemonway_payment_mode', Helper::getPaymentMode() );
 		$order->save();
