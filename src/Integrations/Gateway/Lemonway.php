@@ -210,12 +210,9 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 
 		$order->update_meta_data( 'lemonway_payment_return_data', $process_result );
-		$order->update_meta_data( Helper::getOrderTransactionIdKey(), $process_result['id'] );
-		$order->add_order_note( sprintf(
-			/* translators: %s is the Lemonway transition ID */
-			__('Lemonway transition id: %s', 'lemonway'),
-			$process_result['id']
-		) );
+		$order->update_meta_data( Helper::getOrderTransactionIdKey(), esc_html( $process_result['id'] ) );
+		$this->add_lemonway_transaction_note(
+			$order, $process_result['id'] );
 		$order->update_meta_data( 'lemonway_payment_type', $payment_type );
 		$order->update_meta_data( 'lemonway_payment_mode', Helper::getPaymentMode() );
 		$order->save();
@@ -406,5 +403,26 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Add Lemonway transaction note to WooCommerce order.
+	 * Admin sees link, customer sees plain text.
+	 *
+	 * @param WC_Order $order
+	 * @param string $transaction_id
+	 */
+	function add_lemonway_transaction_note( $order, $transaction_id ) {
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+
+		$order->add_order_note(
+			sprintf(
+				__('Lemonway transaction ID: %s', 'lemonway'),
+				esc_html( $transaction_id )
+			),
+			false // admin-only
+		);
 	}
 }

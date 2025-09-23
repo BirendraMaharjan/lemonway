@@ -82,6 +82,14 @@ class Settings {
 			'advanced',
 			'default'
 		);
+		add_meta_box(
+			'lemonway_details',
+			esc_html__( 'Lemonway Details:', 'lemonway' ),
+			array( $this, 'lemonwayDetails' ),
+			$screen,
+			'side',
+			'default'
+		);
 	}
 
 	public function transactionsDetails( $post ) {
@@ -279,4 +287,67 @@ class Settings {
 			),
 		);
 	}
+
+	/**
+	 * Display Lemonway transaction link in WooCommerce admin order page.
+	 *
+	 * @param WC_Order $order WooCommerce order object.
+	 */
+	public function lemonwayDetails( $post ) {
+
+		// Only show to WooCommerce admins
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
+			return;
+		}
+
+		// Get the order object
+		$order = wc_get_order( $post->ID );
+		if ( ! $order ) {
+			echo '<p>' . esc_html__( 'Order not found.', 'lemonway' ) . '</p>';
+			return;
+		}
+
+		// Base URL depending on test mode
+		$base_url = Helper::isTestMode() ? 'https://sb-bo.lemonway.com' : 'https://dashboard.lemonway.com';
+
+		// Get transaction and settlement IDs
+		$transaction_id = Helper::getOrderTransactionID( $order );
+		$settlement_id  = $order->get_meta( 'lemonway_p2p_transaction_id', true );
+
+		// Transaction URL
+		if ( $transaction_id ) {
+			$transaction_url = sprintf(
+				'%s/santerris/transactions/%s/details',
+				esc_url( $base_url ),
+				esc_attr( $transaction_id )
+			);
+
+			echo '<p>' . sprintf(
+				/* translators: %1$s: Transaction label, %2$s: Transaction link, %3$s: Transaction ID */
+					__( '%1$s: <a href="%2$s" target="_blank">%3$s</a>', 'lemonway' ),
+					esc_html__( 'Transaction Details', 'lemonway' ),
+					$transaction_url,
+					esc_html( $transaction_id )
+				) . '</p>';
+		}
+
+		// Settlement URL
+		if ( $settlement_id ) {
+			$settlement_url = sprintf(
+				'%s/santerris/transactions/p2p/%s/details',
+				esc_url( $base_url ),
+				esc_attr( $settlement_id )
+			);
+
+			echo '<p>' . sprintf(
+				/* translators: %1$s: Settlement label, %2$s: Settlement link, %3$s: Settlement ID */
+					__( '%1$s: <a href="%2$s" target="_blank">%3$s</a>', 'lemonway' ),
+					esc_html__( 'Settlement Details', 'lemonway' ),
+					$settlement_url,
+					esc_html( $settlement_id )
+				) . '</p>';
+		}
+	}
+
 }
