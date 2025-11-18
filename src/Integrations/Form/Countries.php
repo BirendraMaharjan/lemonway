@@ -2351,16 +2351,20 @@ class Countries {
 	 * @param string $name Name of the country to find.
 	 * @return false Country data if not found, null otherwise.
 	 */
-	public function getCountryByAlpha3( string $name ) {
-		$value = mb_strtolower( $name );
+	public function getCountryByAlpha( string $name ) {
+		$value  = mb_strtolower( $name );
+		$length = strlen( $name );
+
+		$country_code = ( $length === 2 ) ? 'alpha2' : 'alpha3';
 
 		foreach ( $this->countries as $country ) {
-			$comparison = mb_strtolower( $country['alpha3'] );
+			$comparison = mb_strtolower( $country[ $country_code ] );
 
 			if ( $value === $comparison ) {
 				return $country;
 			}
 		}
+
 		return false;
 	}
 
@@ -2369,11 +2373,13 @@ class Countries {
 	 *
 	 * @return array List of countries with alpha-3 codes as keys and names as values.
 	 */
-	public function listCountries(): array {
+	public function listCountries( $alpha = 2 ): array {
 		$list = array();
+		$country_code = $alpha === 2 ? 'alpha2' : 'alpha3';
 		foreach ( $this->countries as $country ) {
-			$list[ $country['alpha3'] ] = $country['name'];
+			$list[ $country[ $country_code ] ] = $country['name'];
 		}
+
 		return $list;
 	}
 }

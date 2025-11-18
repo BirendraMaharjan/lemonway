@@ -158,13 +158,6 @@
   border-color: var(--lemonway-light-border-color);
 }
 
-.dokan-lemonway-settings-template {
-  /*.form-check-input {
-      position: absolute;
-      margin-top: .3rem;
-      margin-left: -1.25rem;
-  }*/
-}
 .dokan-lemonway-settings-template input[type=checkbox], .dokan-lemonway-settings-template input[type=radio] {
   box-sizing: border-box;
   padding: 0;
@@ -197,6 +190,13 @@
 }
 .dokan-lemonway-settings-template .form-check label, .dokan-lemonway-settings-template .form-check input {
   cursor: pointer;
+}
+.dokan-lemonway-settings-template {
+  /*.form-check-input {
+      position: absolute;
+      margin-top: .3rem;
+      margin-left: -1.25rem;
+  }*/
 }
 
 .field-required label:after {
@@ -257,7 +257,7 @@
 }
 
 .lemonway-settings-company-fields {
-  border: 1px solid var(--lemonway-color-border);
+  border: 1px solid var(--lemonway-border-color);
   padding: 0 15px;
   border-radius: 5px;
   margin-bottom: 25px;

@@ -114,7 +114,7 @@ class Fields {
 	private function formGroup( string $type, string $name, array $field, string $input_html ): string {
 		$class       = ! empty( $field['class'] ) ? esc_attr( $field['class'] ) : '';
 		$class      .= ! empty( $field['required'] ) ? ' field-required' : '';
-		$label       = ! empty( $field['label'] ) ? '<label for="form-input-' . esc_attr( $name ) . '">' . esc_html( $field['label'] ) . '</label>' : '';
+		$label       = ! empty( $field['label'] ) ? '<label for="form-' . esc_attr( $type ) . '-' . esc_attr( $name ) . '">' . esc_html( $field['label'] ) . '</label>' : '';
 		$description = ! empty( $field['description'] ) ? '<small><br>' . wp_kses_post( $field['description'] ) . '</small>' : '';
 
 		return '<div class="form-group ' . $class . ' field-type-' . esc_attr( $type ) . '">' . $label . $input_html . $description . '</div>';

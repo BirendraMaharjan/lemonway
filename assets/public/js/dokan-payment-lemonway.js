@@ -56,9 +56,9 @@ __webpack_require__.r(__webpack_exports__);
 var __webpack_exports__ = {};
 // This entry needs to be wrapped in an IIFE because it needs to be isolated against other modules in the chunk.
 (() => {
-/*!***********************************!*\
-  !*** ./assets/src/js/frontend.js ***!
-  \***********************************/
+/*!*************************************************!*\
+  !*** ./assets/src/js/dokan-payment-lemonway.js ***!
+  \*************************************************/
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _sass_frontend_scss__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../sass/frontend.scss */ "./assets/src/sass/frontend.scss");
 /**
@@ -267,6 +267,13 @@ jQuery(function ($) {
                   window.location.href = response.data.redirect_url;
                 }, 1000);
               }
+            } else if (response.data.form_step === 'onboarding') {
+              form.attr('lemonway-action', 'onboarding');
+              if (response.data.redirect_url) {
+                setTimeout(function () {
+                  window.location.href = response.data.redirect_url;
+                }, 1000);
+              }
             } else if (response.data.form_step === 'bank_link') {
               form.attr('lemonway-action', 'bank_link');
               if (response.data.redirect_url) {
@@ -307,4 +314,4 @@ jQuery(function ($) {
 
 /******/ })()
 ;
-//# sourceMappingURL=frontend.js.map
+//# sourceMappingURL=dokan-payment-lemonway.js.map

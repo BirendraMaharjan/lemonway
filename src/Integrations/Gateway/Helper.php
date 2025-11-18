@@ -148,6 +148,17 @@ class Helper {
 		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : '';
 	}
 
+	/**
+	 * Get API Onboarding Endpoint based on test mode.
+	 *
+	 *  https://documentation.lemonway.com/reference/online-onboarding-api-reference
+	 *
+	 * @return string API Endpoint.
+	 */
+	public static function getOnboardingApiEndpoint() {
+		return self::isTestMode() ? 'https://onboarding-api.sandbox.lemonway.com' : 'https://onboarding-api.lemonway.com';
+	}
+
 	public static function isSellerEnableForReceivePayment( $seller_id ) {
 		return self::getMerchantId( $seller_id ) && self::getMerchantKey( $seller_id );
 	}
@@ -166,6 +177,8 @@ class Helper {
 	/**
 	 * Get the seller merchant key based on test mode.
 	 *
+	 * Merchant id equal to wallet id
+	 *
 	 * @param bool|null $test_mode Optional. Whether test mode is enabled. Defaults to null (auto-detect).
 	 * @return string Seller merchant key.
 	 */
@@ -178,7 +191,7 @@ class Helper {
 
 	/**
 	 * Get the seller merchant ID based on test mode.
-	 *
+	 * Merchant id equal to wallet id
 	 * @return string Seller merchant ID.
 	 */
 	public static function getMerchantId( $seller_id = null, $test_mode = null ) {
@@ -192,11 +205,11 @@ class Helper {
 	 * @param bool|null $test_mode Optional. Whether test mode is enabled. Defaults to null (auto-detect).
 	 * @return string Seller merchant key.
 	 */
-	public static function getMerchantInternalKey( $test_mode = null ) {
+	public static function getMerchantAccountIdKey( $test_mode = null ) {
 		if ( null === $test_mode ) {
 			$test_mode = self::isTestMode();
 		}
-		return $test_mode ? 'lemonway_test_merchant_internal_id' : 'lemonway_merchant_internal_id';
+		return $test_mode ? 'lemonway_test_merchant_account_id' : 'lemonway_merchant_account_id';
 	}
 
 	/**
@@ -204,9 +217,9 @@ class Helper {
 	 *
 	 * @return string Seller merchant ID.
 	 */
-	public static function getMerchantInternalId( $seller_id = null, $test_mode = null ) {
+	public static function getMerchantAccountId( $seller_id = null, $test_mode = null ) {
 		$seller_id = $seller_id ?? get_current_user_id();
-		return get_user_meta( $seller_id, self::getMerchantInternalKey( $test_mode ), true );
+		return get_user_meta( $seller_id, self::getMerchantAccountIdKey( $test_mode ), true );
 	}
 
 	/**

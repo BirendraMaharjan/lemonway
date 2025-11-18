@@ -42,39 +42,39 @@ $lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_i
 		</div><!-- #lemonway-link-bank-list -->
 	<?php else : ?>
 
-	<div id="lemonway-link-bank" class="<?php echo $lemonway_linked_iban ? 'hide' : ''; ?>">
-		<h2><?php esc_html_e( 'Add New Account', 'lemonway' ); ?></h2>
-		<?php $lemonway_dokan->setting_dokan->formStep( $args, 'iban' ); ?>
-		<h5>
-			<?php
-			printf(
-			/* translators: %s: Upload Document link */
-				esc_html__(
-					'Note: Please upload your proof of IBAN from %s',
-					'lemonway'
-				),
-				'<a href="' . esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?upload-document' ) . '">' . esc_html__( 'Upload Document', 'lemonway' ) . '</a>'
-			);
-			?>
-		</h5>
+		<div id="lemonway-link-bank" class="<?php echo $lemonway_linked_iban ? 'hide' : ''; ?>">
+			<h2><?php esc_html_e( 'Add New Account', 'lemonway' ); ?></h2>
+			<?php $lemonway_dokan->setting_dokan->formStep( $args, 'iban' ); ?>
+			<h5>
+				<?php
+				printf(
+				/* translators: %s: Upload Document link */
+					esc_html__(
+						'Note: Please upload your proof of IBAN from %s',
+						'lemonway'
+					),
+					'<a href="' . esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?upload-document' ) . '">' . esc_html__( 'Upload Document', 'lemonway' ) . '</a>'
+				);
+				?>
+			</h5>
 
-		<div class="bottom-actions">
+			<div class="bottom-actions">
 
-			<button class="ajax_prev save dokan-btn dokan-btn-theme lemonway-save-dokan-btn" type="submit"
-					name="dokan_update_payment_settings" data-action="<?php echo esc_attr( 'bank_link' ); ?>">
-				<?php esc_html_e( 'Add New Bank', 'lemonway' ); ?>
-			</button>
+				<button class="ajax_prev save dokan-btn dokan-btn-theme lemonway-save-dokan-btn" type="submit"
+				        name="dokan_update_payment_settings" data-action="<?php echo esc_attr( 'bank_link' ); ?>">
+					<?php esc_html_e( 'Add New Bank', 'lemonway' ); ?>
+				</button>
 
-			<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment' ) ); ?>">
-				<?php esc_html_e( 'Cancel', 'lemonway' ); ?>
-			</a>
-			<input type="hidden" name="dokan_update_payment_settings">
-			<?php if ( $lemonway_account_id ) : ?>
-				<input type="hidden" name="merchant_id" value="<?php echo esc_attr( $lemonway_account_id ); ?>">
-			<?php endif; ?>
+				<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment' ) ); ?>">
+					<?php esc_html_e( 'Cancel', 'lemonway' ); ?>
+				</a>
+				<input type="hidden" name="dokan_update_payment_settings">
+				<?php if ( $lemonway_account_id ) : ?>
+					<input type="hidden" name="merchant_id" value="<?php echo esc_attr( $lemonway_account_id ); ?>">
+				<?php endif; ?>
 
-		</div>
-	</div><!-- #lemonway-link-bank -->
+			</div>
+		</div><!-- #lemonway-link-bank -->
 	<?php endif; ?>
 </div><!-- #lemonway-link-bank-section -->
 

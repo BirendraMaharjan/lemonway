@@ -81,7 +81,7 @@ class UserProfile extends Dokan {
 				<th><?php esc_html_e( 'Nationality', 'lemonway' ); ?>
 				</th>
 				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha3( $lemonway_args['nationality'] )['name'] ); ?>">
+					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha( $lemonway_args['nationality'] )['name'] ); ?>">
 				</td>
 			</tr>
 			<tr>
@@ -93,7 +93,7 @@ class UserProfile extends Dokan {
 			<tr>
 				<th><?php esc_html_e( 'Address Country', 'lemonway' ); ?></th>
 				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha3( $lemonway_args['country'] )['name'] ); ?>">
+					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha( $lemonway_args['country'] )['name'] ); ?>">
 				</td>
 			</tr>
 			<tr>

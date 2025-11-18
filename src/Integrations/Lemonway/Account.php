@@ -183,6 +183,125 @@ class Account extends Api {
 	}
 
 	/**
+	 * Creates or updates a user account for a merchant.
+	 *
+	 * @param array    $data User account details including email, name, address, birth info, and company details.
+	 * @param int|null $merchant_id Merchant ID for updating an existing account (optional).
+	 */
+	public function createLegalAccount( array $data, $account_id = null ) {
+		$url    = $this->makeUrl( $this->type . '/legal-entity', 'onboarding' );
+		$method = 'post';
+
+		$args = array(
+			'method' => $method,
+			'url'    => $url,
+			'data'   => array(
+				'legalEntity' => array(
+					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
+					'type'               => sanitize_text_field( 'COMPANY' ),
+					'registrationNumber' => sanitize_text_field( $data['company_registrationNumber'] ?? '' ),
+					'registrationDate'   =>sanitize_text_field( date('Y-m-d', strtotime($data['company_registrationDate'])) ?? '' ),
+					'address'            => array( 'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ) )
+				),
+				'legalRepresentative' => array(
+					'email'        => sanitize_email( $data['email'] ?? '' ),
+					'firstName'    => sanitize_text_field( $data['firstname'] ?? '' ),
+					'lastName'     => sanitize_text_field( $data['lastname'] ?? '' ),
+					'birthDate'    => sanitize_text_field( date('Y-m-d', strtotime($data['birth_date'])) ?? '' ),
+					'nationalities'  => array(
+						sanitize_text_field( $data['nationality'] ?? '' )
+					),
+					'birthCountry' => sanitize_text_field( $data['birth_country'] ?? '' ),
+					'address'      => array(
+						'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ),
+					),
+				),
+				'profile'            => sanitize_text_field( 'MERCHANT' ),
+			)
+		);
+
+		/*if ( ! $merchant_id ) :
+			$args['data']['walletId'] = $this->generateSellerUniqueAccountId( sanitize_text_field( $data['vendor_id'] ?? '' ) . '-user-' );
+		endif; */
+//var_dump($account_id);
+		if( empty( $account_id ) ) {
+			return $this->makeRequest( $args );
+		}
+
+
+		/*print_r( $result ); exit;
+		$existing_id = false;
+		if ( is_wp_error( $result ) ) {
+
+			$errors = $result->get_error_messages('lemonway_request_error');
+
+			foreach ( $errors as $err ) {
+
+				// Convert array to string if needed
+				$msg = is_array($err['message']) ? implode(' ', $err['message']) : $err['message'];
+
+				// Check if "already exists" appears
+				if ( strpos($msg, 'legal entity account with same identity already exists') !== false ) {
+
+					// Extract ID using regex
+					if ( preg_match('/id:\s*([a-f0-9\-]+)/i', $msg, $matches ) ) {
+						$existing_id = $matches[1];
+					}
+				}
+			}
+		}*/
+
+		$result = $this->retriveLegalAccount( $account_id ); //36f1fa1c-cf30-4bbd-bbb6-fa999ae64eb7
+
+		// AWAITING_INFORMATION INFORMATION_COLLECTION_IN_PROGRESS AWAITING_ACCOUNT_VERIFIED
+		$account_status = $result['profiles'][0]['status']['type'];
+
+		$onboarding = false;
+		if ( $account_status === 'AWAITING_INFORMATION' ) {
+			$args              = $args['data'];
+			$args['accountId'] = $account_id;
+			$args['redirectUrl'] = esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) );
+			$onboarding        = $this->onboarding( $account_id, null, $args );
+		} elseif ( $account_status === 'INFORMATION_COLLECTION_IN_PROGRESS' ) {
+			$onboarding = $this->onboarding( $account_id, $result['onboardingId'] );
+		}
+
+		return $onboarding;
+	}
+
+	public function onboarding( $account_id, $onboarding_id = null, $data = [] ) {
+		$url    = $this->makeUrl( 'onboardings/company', 'onboarding' );
+		$method = 'post';
+
+		if ( $onboarding_id ) {
+			$url    = $this->makeUrl( "onboardings/$onboarding_id/resume", 'onboarding' );
+			$method = 'get';
+		}
+		$args = array(
+			'method' => $method,
+			'url'    => $url
+		);
+		if(!empty($args)){
+			$args['data'] = $data;
+		}
+
+
+		return $this->makeRequest( $args );
+	}
+
+	public function retriveLegalAccount( $account_id ) {
+		$url    = $this->makeUrl( $this->type . '/' . $account_id, 'onboarding' );
+		$method = 'get';
+
+		$args = array(
+			'method' => $method,
+			'url'    => $url
+		);
+
+		return $this->makeRequest( $args );
+	}
+
+	/**
 	 * Uploads a document to a Lemonway account.
 	 *
 	 * @param string $account_id The ID of the account to upload the document to.
