@@ -50,6 +50,13 @@ jobs:
           git config --global user.email "birendra8917@gmail.com"
           git remote set-url origin https://BirendraMaharjan:${{ secrets.GH_TOKEN }}@github.com/${{ github.repository }}.git
 
+      - name: 📄 Allow vendor folder for main branch
+        run: |
+          echo "Removing vendor/ from .gitignore for main branch..."
+          sed -i '/^vendor\//d' .gitignore
+          echo "Updated .gitignore:"
+          cat .gitignore 
+
       - name: 🚀 Force push build files to main
         run: |
           # Check if 'main' branch exists on remote
