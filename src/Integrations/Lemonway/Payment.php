@@ -49,6 +49,26 @@ class Payment extends Api {
 
 		return $this->makeRequest( $args );
 	}
+
+	public function applepayInit( array $data ) {
+		$webinit = $this->webinit( $data );
+		print_r( $webinit );
+		$data = array(
+			'webkitToken' => $webinit['webKitToken'],
+			'displayName' => 'Santerris market',
+			"domainName"    => 'santerris.market'
+		);
+print_r( $data );
+		$url  = $this->makeUrl( 'xpay/apple/session' );
+		$args = array(
+			'url'  => $url,
+			'data' => $data,
+		);
+		print_r( $args );
+
+		$result = $this->makeRequest( $args );
+		print_r( $result ); exit;
+	}
 	public function paybybankinit( array $data ) {
 		$url  = $this->makeUrl( '/moneyins/paybybank/transfer/init' );
 		$args = array(

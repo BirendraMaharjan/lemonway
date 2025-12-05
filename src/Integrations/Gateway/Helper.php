@@ -163,6 +163,10 @@ class Helper {
 		return self::getMerchantId( $seller_id ) && self::getMerchantKey( $seller_id );
 	}
 
+	public static function isSellerEnableForSelling( $seller_id ) {
+		return self::getMerchantAccountIdKey( $seller_id ) && self::getMerchantAccountId( $seller_id );
+	}
+
 	/**
 	 * Check if debug mode is enabled in settings.
 	 *

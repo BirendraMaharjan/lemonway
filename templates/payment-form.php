@@ -14,6 +14,13 @@
 
 ?>
 <div id="lemonway-payment-container">
+
+	<div class="lemonway-payment-method-item lemonway-payment-methods">
+		<input type="radio" id="lemonway-payment-type-applepay" name="lemonway_payment_type"
+		       class="lemonway-payment-type applepay" value="applepay"/>
+		<label for="lemonway-payment-type-applepay">
+			<apple-pay-button id="lemonway-applepay-button" buttonstyle="black" type="order" locale="en-US"></apple-pay-button></label>
+	</div>
 	<div class="lemonway-payment-method-item lemonway-payment-method-card">
 
 		<input type="radio" id="lemonway-payment-type-card" name="lemonway_payment_type"
@@ -84,6 +91,38 @@
 	</div>
 </div>
 <style>
+	/* Critical fix: Apply Apple's required styles */
+	apple-pay-button {
+		display: -webkit-inline-box !important; /* Force Safari to render properly */
+		-webkit-appearance: -apple-pay-button;
+		width: 200px;
+		height: 44px;
+		margin: 20px auto;
+	}
+
+	#apple-pay-container {
+		text-align: center;
+		min-height: 50px;
+		border: 1px dashed #ccc; /* Visual indicator of container */
+	}
+	#apple-pay-button {
+		display: none;
+		width: 200px;
+		height: 44px;
+		background: #000;
+		color: white;
+		border-radius: 5px;
+		font-weight: bold;
+		cursor: pointer;
+	}
+	apple-pay-button {
+		--apple-pay-button-width: 150px;
+		--apple-pay-button-height: 30px;
+		--apple-pay-button-border-radius: 3px;
+		--apple-pay-button-padding: 0px 0px;
+		--apple-pay-button-box-sizing: border-box;
+		pointer-events: auto !important;
+	}
 	.cross-line {
 		position: relative;
 		display: inline-block;

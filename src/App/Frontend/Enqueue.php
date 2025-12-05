@@ -78,6 +78,14 @@ class Enqueue extends Base {
 				array(
 					'type'      => 'register',
 					'deps'      => array(),
+					'handle'    => 'lemonway-applepay-sdk',
+					'in_footer' => true,
+					'source'    => 'https://applepay.cdn-apple.com/jsapi/1.latest/apple-pay-sdk.js',
+					'version'   => null,
+				),
+				array(
+					'type'      => 'register',
+					'deps'      => array(),
 					'handle'    => 'lemonway-paypal-sdk',
 					'in_footer' => true,
 					'source'    => Handler::getPaypalSdkUrl(),
@@ -134,6 +142,7 @@ class Enqueue extends Base {
 			$order_id = isset( $wp->query_vars['order-pay'] ) ? $wp->query_vars['order-pay'] : null;
 
 			wp_enqueue_script( 'lemonway-card-sdk' );
+			wp_enqueue_script( 'lemonway-applepay-sdk' );
 			wp_enqueue_script( 'lemonway-paypal-sdk' );
 			wp_enqueue_script( 'lemonway-payment-js' );
 

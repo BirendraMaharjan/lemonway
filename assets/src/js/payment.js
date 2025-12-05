@@ -18,6 +18,67 @@
 
 // Import the necessary functions from wp-i18n
 const { __ } = wp.i18n;
+
+
+/*jQuery(document.body).on('updated_checkout', function() {
+	console.log("Document ready - checking Apple Pay availability...");
+
+	if (!window.ApplePaySession) {
+		console.error("❌ ApplePaySession API missing");
+		$('#apple-pay-container').text('Requires Safari on iOS/macOS');
+		return;
+	}
+
+	if (ApplePaySession.canMakePayments()) {
+		console.log("✅ Apple Pay available - creating button...");
+
+		try {
+			const container = document.getElementById('apple-pay-container');
+			container.innerHTML = ''; // Clear previous content
+
+			// Create the native button
+			const applePayButton = document.createElement('apple-pay-button');
+			applePayButton.setAttribute('buttonstyle', 'black');
+			applePayButton.setAttribute('type', 'buy');
+			applePayButton.setAttribute('locale', 'en-US');
+
+			// Add click handler
+			applePayButton.addEventListener('click', function(e) {
+				console.log("🍎 Apple Pay button clicked!");
+				e.preventDefault();
+
+				// Test payment sheet (will abort immediately)
+				const paymentRequest = {
+					countryCode: 'FR',
+					currencyCode: 'EUR',
+					merchantCapabilities: ['supports3DS'],
+					supportedNetworks: ['visa','masterCard','amex'],
+					total: { label: 'Test Store', amount: '19.99' }
+				};
+
+				const session = new ApplePaySession(3, paymentRequest);
+				session.onvalidatemerchant = () => {
+					console.warn("⚠️ Validation skipped - no backend yet");
+					session.abort();
+				};
+				session.begin();
+			});
+
+			// Append with visibility debugging
+			container.appendChild(applePayButton);
+			console.log("✅ Button appended to DOM");
+			console.log("Button HTML:", container.innerHTML);
+			console.log("Computed display:", getComputedStyle(applePayButton).display);
+
+		} catch (e) {
+			console.error("❌ Creation error:", e);
+			container.innerHTML = `<button class="fallback-btn">Pay with Card</button>`;
+		}
+	} else {
+		console.warn("⚠️ Apple Pay not enabled");
+		$('#apple-pay-container').html(`<p style="color:red">Enable Apple Pay in Wallet settings</p>`);
+	}
+});*/
 jQuery(function ($) {
 	('use strict');
 
@@ -43,7 +104,7 @@ jQuery(function ($) {
 		cardContainerSelector: '#lemonway-payment-method-card-fields',
 
 		// Payment state.
-		paymentType: 'card',
+		paymentType: 'card', //'card' | 'paypal' | 'paybybank' | applepay
 		paymentMethod: '',
 		orderSuccessRedirectUrl: '',
 		orderCancelRedirectUrl: '',
@@ -67,6 +128,7 @@ jQuery(function ($) {
 				const results = await Promise.allSettled([
 					this.initializePaypalButton(),
 					this.initializeCardFields(),
+					this.initializeApplePay(),
 				]);
 
 				// Log each result
@@ -266,7 +328,6 @@ jQuery(function ($) {
 				$(this.checkoutFormButton).show();
 				return;
 			}
-			console.log(this.paymentType);
 			// Show relevant elements based on payment type
 			switch (this.paymentType) {
 				case 'card':
@@ -278,9 +339,14 @@ jQuery(function ($) {
 					$(this.checkoutFormButton).hide();
 					$(this.paypalContainerSelector).show();
 					break;
+
+				case 'applepay':
+					$('#lemonway-applepay-button').show();
+					$(this.checkoutFormButton).hide();
+					break;
+
 				default:
 					$(this.paypalContainerSelector).hide();
-
 					//$(this.cardContainerSelector).hide();
 					$(this.checkoutFormButton).show();
 			}
@@ -394,8 +460,8 @@ jQuery(function ($) {
 					} else {
 						retries++;
 						if (retries >= maxRetries) {
-							$('.lemonway-payment-method-card').hide(); // disable the input
-							$('#lemonway-payment-type-paypal').trigger('click');
+							/*$('.lemonway-payment-method-card').hide(); // disable the input
+							$('#lemonway-payment-type-paypal').trigger('click');*/
 							reject(new Error('LwHostedFields not available.'));
 						} else {
 							setTimeout(checkCardFieldsReady, retryInterval);
@@ -425,6 +491,32 @@ jQuery(function ($) {
 				if (result && result.token) {
 					await this.submitCardPayment(result.token);
 				}
+			} catch (error) {
+				this.handleError(
+					`${error.message || wc_checkout_params.i18n_checkout_error}`
+				);
+			}
+		},
+		/**
+		 * Process card payment when place order clicked
+		 */
+		async processApplePayPayment() {
+			if (this.isProcessing) {
+				return;
+			}
+
+			this.isProcessing = true;
+			this.showLoadingState(true);
+
+			try {
+				this.paymentType = 'applepay';
+				const response = await this.submitOrderRequest();
+				const result = this.processPaymentResponse(response);
+				//console.log(result);
+
+				/*if (result && result.token) {
+					console.log(result.token);
+				}*/
 			} catch (error) {
 				this.handleError(
 					`${error.message || wc_checkout_params.i18n_checkout_error}`
@@ -524,6 +616,16 @@ jQuery(function ($) {
 				};
 
 				checkPaypalReady();
+			});
+		},
+
+		initializeApplePay() {
+			const applePayButton = document.getElementById('lemonway-applepay-button');
+			console.log('here applepay');
+
+			applePayButton.addEventListener('click', () => {
+				this.processApplePayPayment();
+				console.log( "🍎 Apple Pay button clicked!" );
 			});
 		},
 
@@ -740,3 +842,6 @@ jQuery(function ($) {
 	// Call it at the end.
 	lemonwayHandler.init();
 });
+
+
+

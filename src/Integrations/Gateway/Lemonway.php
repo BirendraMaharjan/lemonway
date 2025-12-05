@@ -186,6 +186,9 @@ class Lemonway extends WC_Payment_Gateway {
 			$process_result = $this->paypalProcess( $order_id );
 		} elseif ( $payment_type === 'card' ) {
 			$process_result = $this->cardProcess( $order_id );
+		}
+		elseif ( $payment_type === 'applepay' ) {
+			$process_result = $this->applepayProcess( $order_id );
 		} elseif ( $payment_type === 'paybybank' ) {
 			$process_result = $this->paybybankProcess( $order_id );
 		} elseif ( $payment_type === 'wire-transfer' ) {
@@ -354,6 +357,29 @@ class Lemonway extends WC_Payment_Gateway {
 		);
 
 		return $this->payment->webinit( $data );
+	}
+
+	public function applepayProcess( $order_id ) {
+		$order_id = absint( $order_id );
+		$order    = wc_get_order( $order_id );
+
+		$data = array(
+			'returnUrl'      => $this->getPaymentReturnUrl( $order_id, 'success' ),
+			'errorUrl'       => $this->getPaymentReturnUrl( $order_id, 'error' ),
+			'cancelUrl'      => $this->getPaymentReturnUrl( $order_id, 'cancel' ),
+			'registerCard'   => false,
+			'reference'      => $order_id,
+			'accountId'      => Helper::getTechnicalAccountId(),
+			'totalAmount'    => Helper::toCents( $order->get_total() ),
+			'comment'        => sprintf(
+			/* translators: %s: Order ID */
+				esc_html__( 'Order number %s', 'lemonway' ),
+				$order_id
+			),
+			'autoCommission' => false,
+		);
+
+		return $this->payment->applepayInit( $data );
 	}
 
 	public function paybybankProcess( $order_id ) {
