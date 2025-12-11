@@ -226,7 +226,7 @@ class SettingDokan {
 				'class'         => 'dokan-form-group',
 			),
 		);
-		$fields['step3'] = array(
+		$fields['upload'] = array(
 			'upload_document_type' => array(
 				'name'          => 'settings[lemonway][upload_document_type]',
 				'type'          => 'select',
@@ -494,7 +494,7 @@ class SettingDokan {
 	 */
 	public function template( $args ): void {
 		lemonway()->templates()->get(
-			'dokan/settings/payment/payment',
+			'dokan/vendor-dashboard/settings/payment/payment',
 			null,
 			$args
 		);

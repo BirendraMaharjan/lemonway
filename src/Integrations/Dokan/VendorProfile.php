@@ -58,15 +58,15 @@ class VendorProfile extends Dokan {
 				break;
 			case 'step2':
 				$result = $this->information( $post_data, $merchant_id );
-				break;
-			case 'step3':
+				break;*/
+			case 'upload_document':
 				if ( isset( $_FILES['upload_document'] ) && ! empty( $_FILES['upload_document']['name'] ) ) {
 					$post_data['upload_document'] = array_map( 'sanitize_text_field', $_FILES['upload_document'] );
 				} else {
 					$post_data['upload_document'] = '';
 				}
 				$result = $this->uploadDocument( $post_data );
-				break;*/
+				break;
 			case 'bank_link':
 				$result = $this->bankLink( $post_data );
 				break;
@@ -262,147 +262,103 @@ class VendorProfile extends Dokan {
 
 		$vendor_id = $this->vendor_id;
 
-		if ( ! $this->vendor_id ) {
+		// Vendor must exist.
+		if ( ! $vendor_id ) {
 			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
 		}
 
 		$dokan_settings = $this->getDokanSettings();
 
-		$new_data['email']        = sanitize_email( $data['email'] );
-		$new_data['account_type'] = sanitize_text_field( $data['account_type'] );
-		$new_data['vendor_id']    = $vendor_id;
+		// Basic sanitization.
+		$new_data = array(
+			'email'        => sanitize_email( $data['email'] ?? '' ),
+			'account_type' => sanitize_text_field( $data['account_type'] ?? '' ),
+			'vendor_id'    => $vendor_id,
+		);
 
 		if ( ! is_email( $new_data['email']  ) ) {
 			wp_send_json_error( esc_html__( 'Invalid email address.', 'lemonway' ) );
 		}
 
-		foreach ( $this->setting_dokan->fields()['information'] as $key => $value ) {
-			$message = empty( $value['error_message'] ) ? esc_html__( 'Invalid', 'lemonway' ) : $value['error_message'];
+		/**
+		 * Validate and sanitize dynamic fields based on Dokan settings.
+		 */
+		$info_fields = $this->setting_dokan->fields()['information'] ?? array();
 
+		foreach ( $info_fields as $key => $value ) {
+
+			$label   = $value['label'] ?? ucfirst( $key );
+			$message = empty( $value['error_message'] ) ?
+				esc_html__( 'Invalid', 'lemonway' ) :
+				$value['error_message'];
+
+			// Required field missing?
 			if ( ! empty( $value['required'] ) && empty( $data[ $key ] ) ) {
-				wp_send_json_error( $value['label'] . ': ' . $message );
+				wp_send_json_error( $label . ': ' . $message );
 			}
-			$new_data[ $key ] = sanitize_text_field( $data[ $key ] );
+
+			$new_data[ $key ] = sanitize_text_field( $data[ $key ] ?? '' );
 		}
 
-		$account_id = '';
+		//$account_id = '';
 		$account_id = get_user_meta( $vendor_id, Helper::getMerchantAccountIdKey(), true );
 		//$account_id = '36f1fa1c-cf30-4bbd-bbb6-fa999ae64eb7';
 		$account = $this->account->createLegalAccount( $new_data, $account_id);
 
+
 		//print_r($account->get_error_message()['message'][0]);
 		if ( is_wp_error( $account ) ) {
-			wp_send_json_error( $account->get_error_message()['message'][0] ?? $account->get_error_message() );
+			$error_message = $account->get_error_message();
+
+			if ( is_array( $error_message ) ) {
+				$error_message = $error_message['message'][0] ?? __( 'Unknown error.', 'lemonway' );
+			}
+
+			wp_send_json_error( $error_message );
 		}
 
+		/**
+		 * STEP 2: Account creation success → store account ID.
+		 */
+		if ( ! empty( $account['status'] ) && $account['status'] === 'CREATED' ) {
 
-		if ( isset( $account['url'] ) ) {
-			return array(
-				'form_step' => 'onboarding',
-				'msg'       => esc_html__( 'Account has been created. Redirect to onboarding...', 'lemonway' ),
-				'redirect_url'       => esc_url( $account['url'] ),
-				'btn_text'  => esc_html__( 'Onboarding...', 'lemonway' ),
-			);
-		}
+			$account_id = sanitize_text_field( $account['id'] );
 
-		if ( isset( $account['status'] ) && $account['status'] === "CREATED" ) {
-			$account_id          = $account['id'];
-			$new_data[Helper::getMerchantAccountIdKey()]          = sanitize_text_field( $account_id );
-			$new_data['connected']                    = true;
+			$new_data[ Helper::getMerchantAccountIdKey() ] = $account_id;
+			$new_data['connected'] = true;
 
+			// Store inside Dokan settings.
 			$lemonway_setting[ $this->slug ][ Helper::getPaymentMode() ] = $new_data;
 
-			$dokan_settings['payment'] = array_merge( $dokan_settings['payment'], $lemonway_setting );
+			$dokan_settings['payment'] = array_merge(
+				$dokan_settings['payment'],
+				$lemonway_setting
+			);
 
 			update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
-			update_user_meta( $vendor_id, Helper::getMerchantAccountIdKey(), sanitize_text_field( $account_id ) );
+			update_user_meta( $vendor_id, Helper::getMerchantAccountIdKey(), $account_id );
 
-			return $this->information( $data);
+			// Continue process.
+			return $this->information( $data );
 		}
 
+		/**
+		 * STEP 1: Redirect to onboarding link if provided.
+		 */
+		if ( ! empty( $account['url'] ) ) {
+			return array(
+				'form_step'    => 'onboarding',
+				'msg'          => esc_html__( 'Account has been created. Redirecting...', 'lemonway' ),
+				'redirect_url' => esc_url( $account['url'] ),
+				'btn_text'     => esc_html__( 'Onboarding...', 'lemonway' ),
+			);
+		}
+
+		/**
+		 * Fallback error.
+		 */
 		wp_send_json_error( esc_html__( 'Lemonway account processing error.', 'lemonway' ) );
 
-	}
-
-	public function information1( $data, $merchant_id = null ) {
-
-		$vendor_id = $this->vendor_id;
-
-		if ( ! $this->vendor_id ) {
-			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
-		}
-
-		$dokan_settings = $this->getDokanSettings();
-
-		$new_data['email']        = sanitize_email( $data['email'] );
-		$new_data['account_type'] = sanitize_text_field( $data['account_type'] );
-		$new_data['vendor_id']    = $vendor_id;
-
-		foreach ( $this->setting_dokan->fields()['step2'] as $key => $value ) {
-			$message = empty( $value['error_message'] ) ? esc_html__( 'Invalid', 'lemonway' ) : $value['error_message'];
-
-			if ( ! empty( $value['required'] ) && empty( $data[ $key ] ) ) {
-				wp_send_json_error( $value['label'] . ': ' . $message );
-			}
-			$new_data[ $key ] = sanitize_text_field( $data[ $key ] );
-		}
-
-		if ( $merchant_id ) {
-			if ( $merchant_id !== Helper::getMerchantId() ) {
-				wp_send_json_error( esc_html__( 'Are you cheating?', 'lemonway' ) );
-			}
-
-			$account = $this->account->userAccount( $new_data, $merchant_id );
-			$result  = array(
-				'form_step'    => 'completed',
-				'msg'          => esc_html__( 'Account has been updated.', 'lemonway' ),
-				'redirect_url' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
-				'btn_text'     => esc_html__( 'Redirecting...', 'lemonway' ),
-			);
-		} else {
-			$account = $this->account->userAccount( $new_data );
-
-			$result = array(
-				'form_step' => 'step3',
-				'msg'       => esc_html__( 'Account has been created. Please upload document for KYC verification.', 'lemonway' ),
-				'btn_text'  => esc_html__( 'Upload Document', 'lemonway' ),
-			);
-		}
-
-		if ( is_wp_error( $account ) ) {
-			wp_send_json_error( $account->get_error_message() );
-		}
-
-		$account_id          = false;
-		$account_internal_id = false;
-
-		if ( isset( $account['legalAccount'] ) ) {
-			$account_id          = $account['legalAccount']['id'];
-			$account_internal_id = $account['legalAccount']['internalId'];
-		} elseif ( isset( $account['account'] ) ) {
-			$account_id          = $account['account']['id'];
-			$account_internal_id = $account['account']['internalId'];
-		} else {
-			wp_send_json_error( esc_html__( 'Lemonway account processing error.', 'lemonway' ) );
-		}
-
-		if ( ! $vendor_id && ! $account_id && ! $account_internal_id ) {
-			wp_send_json_error( esc_html__( 'Lemonway account error.', 'lemonway' ) );
-		}
-
-		$new_data['lemonway_account_id']          = sanitize_text_field( $account_id );
-		$new_data['lemonway_account_internal_id'] = sanitize_text_field( $account_internal_id );
-		$new_data['connected']                    = true;
-
-		$lemonway_setting[ $this->slug ][ Helper::getPaymentMode() ] = $new_data;
-
-		$dokan_settings['payment'] = array_merge( $dokan_settings['payment'], $lemonway_setting );
-
-		update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
-		update_user_meta( $vendor_id, Helper::getMerchantKey(), sanitize_text_field( $account_id ) );
-		update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $account_internal_id ) );
-
-		return $result;
 	}
 
 	public function uploadDocument( $data ) {
@@ -413,11 +369,17 @@ class VendorProfile extends Dokan {
 			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
 		}
 
+		$merchant_id = Helper::getMerchantId( $vendor_id );
+
+		if ( ! $merchant_id ) {
+			wp_send_json_error( esc_html__( 'Merchant not found.', 'lemonway' ) );
+		}
+
 		$document = $this->getLemonwayDocumentSetting();
 
 		$upload_document = array();
 
-		foreach ( $this->setting_dokan->fields()['step3'] as $key => $value ) {
+		foreach ( $this->setting_dokan->fields()['upload'] as $key => $value ) {
 			$message = empty( $value['error_message'] ) ? esc_html__( 'Invalid', 'lemonway' ) : $value['error_message'];
 
 			if ( ! empty( $value['required'] ) && ( $data[ $key ] !== '0' && empty( $data[ $key ] ) ) ) {
@@ -432,7 +394,12 @@ class VendorProfile extends Dokan {
 
 				if ( ! empty( $data[ $key ]['tmp_name'] ) ) {
 
-					$upload = $this->validateAndUploadFile( $data[ $key ], $value, $data['upload_document_type'] );
+					$upload = $this->validateAndUploadFile(
+						$data[ $key ],
+						$value,
+						$data['upload_document_type'],
+						$merchant_id
+					);
 
 					if ( is_wp_error( $upload ) ) {
 						wp_send_json_error( $upload->get_error_message() );
@@ -458,7 +425,7 @@ class VendorProfile extends Dokan {
 		);
 	}
 
-	private function validateAndUploadFile( $file, $value, $document_type ) {
+	private function validateAndUploadFile( $file, $value, $document_type, $merchant_id ) {
 		$file_type     = strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
 		$allowed_types = array( 'jpg', 'png', 'jpeg', 'pdf' );
 		$max_file_size = 4 * 1024 * 1024; // 4 MB
@@ -481,7 +448,7 @@ class VendorProfile extends Dokan {
 		if ( is_wp_error( $upload_id ) ) {
 			return $upload_id;
 		}
-		$upload_document = $this->account->uploadDocument( Helper::getMerchantId(), $upload_id, $document_type );
+		$upload_document = $this->account->uploadDocument( $merchant_id, $upload_id, $document_type );
 
 		if ( is_wp_error( $upload_document ) ) {
 			$this->deleteAttachment( $upload_id );
@@ -508,6 +475,7 @@ class VendorProfile extends Dokan {
 		}
 
 		add_filter( 'upload_dir', array( $this, 'customUploadFolder' ) );
+		print_r($file);
 		$upload_file = wp_handle_upload( $file, array( 'test_form' => false ) );
 		remove_filter( 'upload_dir', array( $this, 'customUploadFolder' ) );
 
@@ -652,15 +620,20 @@ class VendorProfile extends Dokan {
 		wp_send_json_error( array( 'message' => esc_html__( 'Merchant not found.', 'lemonway' ) ) );
 	}
 
-	public function customUploadFolder( $dir_data ) {
-		$custom_dir = 'lemonway';
+	public function customUploadFolder( $uploads ) {
+		$subdir = '/lemonway/' . date('Y') . '/' . date('m');
 
-		return array(
-			'path'    => $dir_data['basedir'] . '/' . $custom_dir,
-			'url'     => $dir_data['url'] . '/' . $custom_dir,
-			'subdir'  => '/' . $custom_dir,
-			'basedir' => $dir_data['error'],
-			'error'   => $dir_data['error'],
-		);
+		// Ensure folder exists
+		$full_path = $uploads['basedir'] . $subdir;
+		if ( ! file_exists( $full_path ) ) {
+			wp_mkdir_p( $full_path ); // creates nested folders
+		}
+
+		$uploads['path']    = $full_path;
+		$uploads['url']     = $uploads['baseurl'] . $subdir;
+		$uploads['subdir']  = $subdir;
+		$uploads['error']   = false;
+
+		return $uploads;
 	}
 }

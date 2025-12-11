@@ -56,7 +56,7 @@ class Dokan {
 	 *
 	 * @var Account Instance of Lemonway account handler.
 	 */
-	protected $account;
+	public $account;
 
 	/**
 	 * Instance of Iban.
@@ -125,24 +125,6 @@ class Dokan {
 		add_filter( 'dokan_get_dashboard_nav', array( $this, 'dokanNav' ) );
 	}
 
-
-	/**
-	 * Dokan Nav function.
-	 *
-	 * @param array $urls Vendor dashboard URLs.
-	 *
-	 * @return array
-	 */
-	public function dokanNav( $urls ) {
-		$user_id = get_current_user_id();
-
-		if ( ! dokan_is_seller_enabled( $user_id ) ) {
-			unset( $urls['settings']['submenu']['payment'] );
-		}
-
-		return $urls;
-	}
-
 	/**
 	 * Constructor.
 	 *
@@ -167,6 +149,23 @@ class Dokan {
 
 		$this->title = $this->plugin->title();
 		$this->slug  = $this->plugin->slug();
+	}
+
+	/**
+	 * Dokan Nav function.
+	 *
+	 * @param array $urls Vendor dashboard URLs.
+	 *
+	 * @return array
+	 */
+	public function dokanNav( $urls ) {
+		$user_id = get_current_user_id();
+
+		if ( ! dokan_is_seller_enabled( $user_id ) ) {
+			unset( $urls['settings']['submenu']['payment'] );
+		}
+
+		return $urls;
 	}
 
 	public function includeMethodInWithdrawMethodSection( $methods ) {

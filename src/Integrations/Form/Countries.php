@@ -2360,8 +2360,10 @@ class Countries {
 		foreach ( $this->countries as $country ) {
 			$comparison = mb_strtolower( $country[ $country_code ] );
 
+
 			if ( $value === $comparison ) {
-				return $country;
+				//var_dump( $country );
+				return $country['name'];
 			}
 		}
 

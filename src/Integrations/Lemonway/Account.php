@@ -62,6 +62,7 @@ class Account extends Api {
 
 	public function getDetails( string $account_id, $key = null ) {
 		$url  = $this->makeUrl( $this->type . '/' . $account_id );
+
 		$args = array(
 			'url'    => $url,
 			'method' => 'get',
@@ -192,6 +193,11 @@ class Account extends Api {
 		$url    = $this->makeUrl( $this->type . '/legal-entity', 'onboarding' );
 		$method = 'post';
 
+		// Helper: safe date conversion.
+		$parse_date = function( $date ) {
+			return ! empty( $date ) ? sanitize_text_field( date( 'Y-m-d', strtotime( $date ) ) ) : '';
+		};
+
 		$args = array(
 			'method' => $method,
 			'url'    => $url,
@@ -200,14 +206,14 @@ class Account extends Api {
 					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
 					'type'               => sanitize_text_field( 'COMPANY' ),
 					'registrationNumber' => sanitize_text_field( $data['company_registrationNumber'] ?? '' ),
-					'registrationDate'   =>sanitize_text_field( date('Y-m-d', strtotime($data['company_registrationDate'])) ?? '' ),
+					'registrationDate'   =>$parse_date( $data['company_registrationDate'] ?? '' ),
 					'address'            => array( 'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ) )
 				),
 				'legalRepresentative' => array(
 					'email'        => sanitize_email( $data['email'] ?? '' ),
 					'firstName'    => sanitize_text_field( $data['firstname'] ?? '' ),
 					'lastName'     => sanitize_text_field( $data['lastname'] ?? '' ),
-					'birthDate'    => sanitize_text_field( date('Y-m-d', strtotime($data['birth_date'])) ?? '' ),
+					'birthDate'    => $parse_date( $data['birth_date'] ?? '' ),
 					'nationalities'  => array(
 						sanitize_text_field( $data['nationality'] ?? '' )
 					),
@@ -223,73 +229,79 @@ class Account extends Api {
 		/*if ( ! $merchant_id ) :
 			$args['data']['walletId'] = $this->generateSellerUniqueAccountId( sanitize_text_field( $data['vendor_id'] ?? '' ) . '-user-' );
 		endif; */
-//var_dump($account_id);
-		if( empty( $account_id ) ) {
+
+		/**
+		 * New legal entity account creation (no existing account)
+		 */
+		if ( empty( $account_id ) ) {
 			return $this->makeRequest( $args );
 		}
 
+		/**
+		 * Existing account flow
+		 */
+		$result = $this->getLegalAccount( $account_id );
 
-		/*print_r( $result ); exit;
-		$existing_id = false;
-		if ( is_wp_error( $result ) ) {
+		// Safety check.
+		if (
+			empty( $result['profiles'][0]['status']['type'] )
+		) {
+			return new WP_Error(
+				'account_data_missing',
+				__( 'Unable to retrieve valid legal account status.', 'lemonway' )
+			);
+		}
 
-			$errors = $result->get_error_messages('lemonway_request_error');
-
-			foreach ( $errors as $err ) {
-
-				// Convert array to string if needed
-				$msg = is_array($err['message']) ? implode(' ', $err['message']) : $err['message'];
-
-				// Check if "already exists" appears
-				if ( strpos($msg, 'legal entity account with same identity already exists') !== false ) {
-
-					// Extract ID using regex
-					if ( preg_match('/id:\s*([a-f0-9\-]+)/i', $msg, $matches ) ) {
-						$existing_id = $matches[1];
-					}
-				}
-			}
-		}*/
-
-		$result = $this->retriveLegalAccount( $account_id ); //36f1fa1c-cf30-4bbd-bbb6-fa999ae64eb7
-
-		// AWAITING_INFORMATION INFORMATION_COLLECTION_IN_PROGRESS AWAITING_ACCOUNT_VERIFIED
 		$account_status = $result['profiles'][0]['status']['type'];
+		$onboarding     = false;
 
-		$onboarding = false;
-		if ( $account_status === 'AWAITING_INFORMATION' ) {
-			$args              = $args['data'];
-			$args['accountId'] = $account_id;
-			$args['redirectUrl'] = esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) );
-			$onboarding        = $this->onboarding( $account_id, null, $args );
-		} elseif ( $account_status === 'INFORMATION_COLLECTION_IN_PROGRESS' ) {
-			$onboarding = $this->onboarding( $account_id, $result['onboardingId'] );
+		/**
+		 * 1. Need to resend required info
+		 */
+		if ( 'AWAITING_INFORMATION' === $account_status ) {
+
+			$payload = $args['data'];
+			$payload['accountId']   = sanitize_text_field( $account_id );
+			$payload['redirectUrl'] = esc_url(
+				dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' )
+			);
+
+			$onboarding = $this->onboarding( null, $payload );
+		}
+
+		/**
+		 * 2. Information already submitted, process continues
+		 */
+		elseif ( 'INFORMATION_COLLECTION_IN_PROGRESS' === $account_status || 'IDENTITY_VERIFICATION_IN_PROGRESS' === $account_status ) {
+			$onboarding = $this->onboarding( $result['onboardingId'] );
 		}
 
 		return $onboarding;
 	}
 
-	public function onboarding( $account_id, $onboarding_id = null, $data = [] ) {
-		$url    = $this->makeUrl( 'onboardings/company', 'onboarding' );
-		$method = 'post';
+	public function onboarding( $onboarding_id = null, $data = [] ) {
 
 		if ( $onboarding_id ) {
-			$url    = $this->makeUrl( "onboardings/$onboarding_id/resume", 'onboarding' );
+			$url    = $this->makeUrl( "onboardings/{$onboarding_id}/resume", 'onboarding' );
 			$method = 'get';
-		}
-		$args = array(
-			'method' => $method,
-			'url'    => $url
-		);
-		if(!empty($args)){
-			$args['data'] = $data;
+		} else {
+			$url    = $this->makeUrl( 'onboardings/company', 'onboarding' );
+			$method = 'post';
 		}
 
+		$args = [
+			'method' => $method,
+			'url'    => $url,
+		];
+
+		if ( ! empty( $data ) ) {
+			$args['data'] = $data;
+		}
 
 		return $this->makeRequest( $args );
 	}
 
-	public function retriveLegalAccount( $account_id ) {
+	public function getLegalAccount( $account_id ) {
 		$url    = $this->makeUrl( $this->type . '/' . $account_id, 'onboarding' );
 		$method = 'get';
 
@@ -301,6 +313,24 @@ class Account extends Api {
 		return $this->makeRequest( $args );
 	}
 
+	public function getAccountStatus( $account_id ) {
+		$response = $this->getLegalAccount( $account_id );
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		// Validate structure to avoid PHP notices.
+		if ( empty( $response['profiles'][0]['status']['type'] ) ) {
+			return new WP_Error(
+				'account_status_missing',
+				__( 'Unable to retrieve account status from the response.', 'lemonway' )
+			);
+		}
+
+		return $response['profiles'][0]['status']['type'];
+	}
+
 	/**
 	 * Uploads a document to a Lemonway account.
 	 *
@@ -309,7 +339,7 @@ class Account extends Api {
 	 * @param string $upload_type The type of the document being uploaded.
 	 * @return array|WP_Error Uploaded document information on success, WP_Error on failure.
 	 */
-	public function uploadDocument( string $account_id, int $upload_id, string $upload_type ) {
+	public function uploadDocument( $wallet_id, $upload_id, $upload_type ) {
 		$document_url  = wp_get_attachment_url( $upload_id );
 		$document_name = basename( get_attached_file( $upload_id ) );
 
@@ -320,7 +350,7 @@ class Account extends Api {
 		}
 
 		$base64_encoded = base64_encode( $file_content ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
-		$url            = $this->makeUrl( $this->type . '/' . $account_id . '/documents/upload' );
+		$url            = $this->makeUrl( $this->type . '/' . $wallet_id . '/documents/upload' );
 
 		$args = array(
 			'url'  => $url,
@@ -330,6 +360,8 @@ class Account extends Api {
 				'name'   => sanitize_text_field( $document_name ),
 			),
 		);
+
+		print_r( $args ); exit;
 
 		return $this->makeRequest( $args );
 	}

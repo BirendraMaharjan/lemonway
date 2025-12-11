@@ -27,6 +27,14 @@ echo $account_id = get_user_meta( get_current_user_id(), Helper::getMerchantAcco
 	<div class="dokan-lemonway-settings-template">
 		<div>
 			<div class="navigation">
+				<p><?php echo "Wallet ID:" . esc_html( Helper::getMerchantId() ); ?></p>
+				<p><?php echo "Account ID:" . esc_html( Helper::getMerchantAccountId() ); ?></p>
+				<?php
+				/*$result = $lemonway_dokan->account->getLegalAccount(Helper::getMerchantAccountId());
+				echo "<pre>";
+				print_r($result);
+				echo "</pre>";*/
+				?>
 				<ul>
 					<?php if ( ! $lemonway_is_seller_connected ) : ?>
 						<li>
@@ -37,17 +45,21 @@ echo $account_id = get_user_meta( get_current_user_id(), Helper::getMerchantAcco
 						<li>
 							<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ); ?>"><?php esc_html_e( 'Information', 'lemonway' ); ?></a>
 						</li>
-						<li><a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?link-bank' ); ?>"><?php esc_html_e( 'Link Bank', 'lemonway' ); ?></a></li>
+						<li>
+							<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?lemonway-page=upload-document' ); ?>"><?php esc_html_e( 'Upload Document', 'lemonway' ); ?></a>
+						</li>
+						<li><a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?lemonway-page=bank-link' ); ?>"><?php esc_html_e( 'Link Bank', 'lemonway' ); ?></a></li>
 					<?php endif; ?>
 				</ul>
 			</div>
 			<div>
 				<?php
 				//phpcs:ignore WordPress.Security.NonceVerification.Recommended
-				$lw_template = isset( $_GET['link-bank'] ) ? 'dokan/settings/payment/lemonway-bank-link' : 'dokan/settings/payment/lemonway-connect';
+				$lw_page = isset( $_GET['lemonway-page'] ) ? sanitize_text_field( wp_unslash( $_GET['lemonway-page'] ) ) : 'connect';
+
 				lemonway()->templates()->get(
-					esc_attr( $lw_template ),
-					null,
+					'dokan/vendor-dashboard/settings/payment/lemonway',
+					$lw_page,
 					$lemonway_args
 				);
 				?>

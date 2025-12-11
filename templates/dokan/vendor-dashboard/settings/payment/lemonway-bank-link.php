@@ -36,7 +36,7 @@ $lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_i
 		<div id="lemonway-link-bank-list">
 			<?php
 			lemonway()->templates()->get(
-				'dokan/linked-banks'
+				'dokan/settings/payment/linked-banks'
 			);
 			?>
 		</div><!-- #lemonway-link-bank-list -->
@@ -68,10 +68,6 @@ $lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_i
 				<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment' ) ); ?>">
 					<?php esc_html_e( 'Cancel', 'lemonway' ); ?>
 				</a>
-				<input type="hidden" name="dokan_update_payment_settings">
-				<?php if ( $lemonway_account_id ) : ?>
-					<input type="hidden" name="merchant_id" value="<?php echo esc_attr( $lemonway_account_id ); ?>">
-				<?php endif; ?>
 
 			</div>
 		</div><!-- #lemonway-link-bank -->

@@ -29,6 +29,9 @@ class UserProfile extends Dokan {
 	public function init() {
 		add_action( 'show_user_profile', array( $this, 'addMetaFields' ), 30 );
 		add_action( 'edit_user_profile', array( $this, 'addMetaFields' ), 30 );
+
+		add_action( 'personal_options_update', array( $this, 'saveMetaFields' ) );
+		add_action( 'edit_user_profile_update', array( $this, 'saveMetaFields' ) );
 	}
 
 	/**
@@ -81,7 +84,7 @@ class UserProfile extends Dokan {
 				<th><?php esc_html_e( 'Nationality', 'lemonway' ); ?>
 				</th>
 				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha( $lemonway_args['nationality'] )['name'] ); ?>">
+					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha( $lemonway_args['nationality'] ) ); ?>">
 				</td>
 			</tr>
 			<tr>
@@ -93,29 +96,37 @@ class UserProfile extends Dokan {
 			<tr>
 				<th><?php esc_html_e( 'Address Country', 'lemonway' ); ?></th>
 				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha( $lemonway_args['country'] )['name'] ); ?>">
+					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha( $lemonway_args['birth_country'] ) ); ?>">
 				</td>
 			</tr>
 			<tr>
-				<th><?php esc_html_e( 'Account/Merchant ID', 'lemonway' ); ?></th>
+				<th><?php esc_html_e( 'Wallet/Merchant ID', 'lemonway' ); ?></th>
 				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantId() ); ?>">
+					<label>
+						<input type="text" name="lemonway_wallet_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantId() ); ?>">
+					</label>
 				</td>
 			</tr>
 			<tr>
-				<th><?php esc_html_e( 'Account Internal ID', 'lemonway' ); ?></th>
+				<th><?php esc_html_e( 'Account ID', 'lemonway' ); ?></th>
 				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantInternalId() ); ?>">
+					<label>
+						<input type="text" name="lemonway_account_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantAccountId() ); ?>">
+					</label>
 				</td>
 			</tr><tr>
 				<th><?php esc_html_e( 'Terms and Conditions', 'lemonway' ); ?></th>
 				<td>
-					<input disabled type="checkbox" value="<?php echo esc_attr( $lemonway_args['agree_term_condition'] ); ?>" <?php checked( $lemonway_args['agree_term_condition'] ); ?>>
+					<label>
+						<input disabled type="checkbox" value="<?php echo esc_attr( $lemonway_args['agree_term_condition'] ); ?>" <?php checked( $lemonway_args['agree_term_condition'] ); ?>>
+					</label>
 				</td>
 			</tr><tr>
 				<th><?php esc_html_e( 'Terms & Policies', 'lemonway' ); ?></th>
 				<td>
-					<input disabled type="checkbox" value="<?php echo esc_attr( $lemonway_args['agree_term_condition_lemonway'] ); ?>" <?php checked( $lemonway_args['agree_term_condition_lemonway'] ); ?>>
+					<label>
+						<input disabled type="checkbox" value="<?php echo esc_attr( $lemonway_args['agree_term_condition_lemonway'] ); ?>" <?php checked( $lemonway_args['agree_term_condition_lemonway'] ); ?>>
+					</label>
 				</td>
 			</tr>
 			<tr>
@@ -126,5 +137,33 @@ class UserProfile extends Dokan {
 			</tbody>
 		</table>
 		<?php
+	}
+
+	public function saveMetaFields( $user_id ) {
+
+		// Security check.
+		if ( ! current_user_can( 'edit_user', $user_id ) ) {
+			return false;
+		}
+
+		// Only process if fields exist.
+		if (
+			isset( $_POST['lemonway_wallet_id'] ) ||
+			isset( $_POST['lemonway_account_id'] )
+		) {
+
+			$wallet_id  = isset( $_POST['lemonway_wallet_id'] )
+				? sanitize_text_field( wp_unslash( $_POST['lemonway_wallet_id'] ) )
+				: '';
+
+			$account_id = isset( $_POST['lemonway_account_id'] )
+				? sanitize_text_field( wp_unslash( $_POST['lemonway_account_id'] ) )
+				: '';
+
+			Helper::updateMerchantAccountId( $user_id, $account_id );
+			Helper::updateMerchantId( $user_id, $wallet_id );
+		}
+
+		return true;
 	}
 }
