@@ -10,8 +10,6 @@ declare( strict_types=1 );
 namespace Lemonway\Integrations\Gateway;
 
 use Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController;
-use Lemonway\Config\Plugin;
-use function WooCommerce\PayPalCommerce\OrderTracking\tr;
 
 /**
  * Class Settings

@@ -100,8 +100,10 @@ class Lemonway extends WC_Payment_Gateway {
 		);
 
 		// Load the settings.
-		$this->init_form_fields();
-		$this->init_settings();
+		if ( did_action( 'init' ) ) {
+			$this->init_form_fields();
+			$this->init_settings();
+		}
 
 		// Define user set variables.
 		$this->title       = $this->get_option( 'title' );

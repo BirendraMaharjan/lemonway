@@ -45,7 +45,7 @@ final class Plugin {
 				),
 				'plugin_template_folder' => 'templates',
 				'slug'                   => 'lemonway',
-				'title'                  => esc_html__( 'Lemonway', 'lemonway' ),
+				'title'                  => 'Lemonway',
 				'ext_template_folder'    => 'lemonway-templates',
 			)
 		);
