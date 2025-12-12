@@ -1,57 +1,81 @@
 <?php
 /**
- * Lemonway
+ * Dokan Payment connect to Lemonway Account
  *
  * @package   lemonway
- */
-
-/**
- * Template for dokan payment form.
- *
- * @see \Lemonway\App\Frontend\Templates
- * @var $args
+ * @version   1.0.0
  */
 
 use Lemonway\Integrations\Dokan\Dokan;
 use Lemonway\Integrations\Dokan\SettingDokan;
 use Lemonway\Integrations\Gateway\Helper;
 
-$lemonway_dokan_setting = new SettingDokan();
-$lemonway_dokan         = new Dokan();
+// Initialize Lemonway Dokan integration classes.
+$lw_dokan         = new Dokan();
+$lw_dokan_setting = new SettingDokan();
 
-$lemonway_is_seller_connected = $lemonway_dokan->isSellerConnected();
-
-$lemonway_btn_text   = esc_html__( 'Continue', 'lemonway' );
+// Get merchant account details
+$merchant_id         = Helper::getMerchantId();
+$merchant_account_id = Helper::getMerchantAccountId();
+$account_status      = $lw_dokan->account->getAccountStatus( $merchant_account_id );
+$is_connected        = isset( $args['connected1'] ) && $args['connected1'];
 
 ?>
 
-	<fieldset>
-		<div class="dokan-lemonway-settings-form">
-			<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
-			<?php $lemonway_dokan_setting->formStep( $args, 'information' ); ?>
+<?php if ( $account_status === 'ACCEPTED' ) : ?>
+	<!-- Account Status Section -->
+	<div class="lemonway-account-info">
+		<div class="lemonway-status-badge lemonway-status-accepted">
+			<span class="dashicons dashicons-yes-alt"></span>
+			<?php esc_html_e( 'Account Connected', 'lemonway' ); ?>
 		</div>
-	</fieldset>
 
-<?php
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-if ( ! isset( $_GET['page'] ) || 'dokan-seller-setup' !== sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) :
-	?>
+		<div class="lemonway-account-details">
+			<div class="lemonway-detail-item">
+				<strong><?php esc_html_e( 'Wallet ID:', 'lemonway' ); ?></strong>
+				<span><?php echo esc_html( $merchant_id ); ?></span>
+			</div>
+			<div class="lemonway-detail-item">
+				<strong><?php esc_html_e( 'Account ID:', 'lemonway' ); ?></strong>
+				<span><?php echo esc_html( $merchant_account_id ); ?></span>
+			</div>
+		</div>
+	</div>
+<?php else: ?>
+
+	<div class="lemonway-connecct-form">
+		<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
+		<?php $lw_dokan_setting->formStep( $args, 'information' ); ?>
+	</div>
+
 	<div class="bottom-actions">
 
-		<button class="ajax_prev save dokan-btn dokan-btn-theme lemonway-save-dokan-btn" type="submit"
-				name="dokan_update_payment_settings" data-action="information">
-			<?php echo esc_html( $lemonway_btn_text ); ?>
+		<!-- Connect Button -->
+		<button
+			class="ajax_prev save dokan-btn dokan-btn-theme lemonway-save-dokan-btn"
+			type="submit"
+			name="dokan_update_payment_settings"
+			data-action="information"
+		>
+			<?php esc_html_e( 'Connect', 'lemonway' ); ?>
 		</button>
-		<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment' ) ); ?>">
+
+		<!-- Cancel Link -->
+		<a
+			href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment' ) ); ?>"
+		>
 			<?php esc_html_e( 'Cancel', 'lemonway' ); ?>
 		</a>
-		<input type="hidden" name="dokan_update_payment_settings">
+
+		<!-- Disconnect Button -->
 		<?php if ( isset( $args['connected1'] ) ) : ?>
-			<button class="ajax_prev disconnect lemonway-disconnect-dokan-btn dokan-btn dokan-btn-danger"
-					type="button" name="settings[lemonway][disconnect]">
+			<button
+				class="ajax_prev disconnect lemonway-disconnect-dokan-btn dokan-btn dokan-btn-danger"
+				type="button"
+				name="settings[lemonway][disconnect]"
+			>
 				<?php esc_html_e( 'Disconnect', 'lemonway' ); ?>
 			</button>
 		<?php endif; ?>
 	</div>
-	<?php
-endif;
+<?php endif; ?>

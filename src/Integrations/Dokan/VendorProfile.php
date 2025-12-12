@@ -318,7 +318,7 @@ class VendorProfile extends Dokan {
 		}
 
 		/**
-		 * STEP 2: Account creation success → store account ID.
+		 * STEP 1: Account creation success → store account ID.
 		 */
 		if ( ! empty( $account['status'] ) && $account['status'] === 'CREATED' ) {
 
@@ -343,7 +343,7 @@ class VendorProfile extends Dokan {
 		}
 
 		/**
-		 * STEP 1: Redirect to onboarding link if provided.
+		 * STEP 2: Redirect to onboarding link if provided.
 		 */
 		if ( ! empty( $account['url'] ) ) {
 			return array(

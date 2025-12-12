@@ -1,38 +1,25 @@
 <?php
 /**
- * Lemonway
+ * Lemonway Account link to Bank
  *
  * @package   lemonway
- */
-
-/**
- * Template for dokan payment form.
- *
- * @see \Lemonway\App\Frontend\Templates
- * @var $args
+ * @version   1.0.0
  */
 
 use Lemonway\Integrations\Dokan\Dokan;
 use Lemonway\Integrations\Gateway\Helper;
 
-$lemonway_dokan       = new Dokan();
-$lemonway_account_id  = Helper::getMerchantId();
-$lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_id );
+// Initialize Lemonway Dokan integration classes.
+$lw_dokan         = new Dokan();
+$lw_account_id  = Helper::getMerchantId();
+$lw_linked_bank = $lw_dokan->iban->isLinkedIban( $lw_account_id );
 
 
 ?>
 <div id="lemonway-link-bank-section">
 
-	<?php
-	$lemonway_data = $lemonway_dokan->lemonway_api->apiErrorMessage();
-	if ( $lemonway_data ) {
-		esc_html_e( 'Please reload.', 'lemonway' );
-		echo '</div>';
-		return;
-	}
-	?>
 
-	<?php if ( $lemonway_linked_iban ) : ?>
+	<?php if ( $lw_linked_bank ) : ?>
 		<div id="lemonway-link-bank-list">
 			<?php
 			lemonway()->templates()->get(
@@ -42,9 +29,9 @@ $lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_i
 		</div><!-- #lemonway-link-bank-list -->
 	<?php else : ?>
 
-		<div id="lemonway-link-bank" class="<?php echo $lemonway_linked_iban ? 'hide' : ''; ?>">
+		<div id="lemonway-link-bank" class="<?php echo $lw_linked_bank ? 'hide' : ''; ?>">
 			<h2><?php esc_html_e( 'Add New Account', 'lemonway' ); ?></h2>
-			<?php $lemonway_dokan->setting_dokan->formStep( $args, 'iban' ); ?>
+			<?php $lw_dokan->setting_dokan->formStep( $args, 'iban' ); ?>
 			<h5>
 				<?php
 				printf(
@@ -60,6 +47,7 @@ $lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_i
 
 			<div class="bottom-actions">
 
+				<!-- Connect Button -->
 				<button
 					class="ajax_prev save dokan-btn dokan-btn-theme lemonway-save-dokan-btn"
 					type="submit"
@@ -69,7 +57,10 @@ $lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_i
 					<?php esc_html_e( 'Add New Bank', 'lemonway' ); ?>
 				</button>
 
-				<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment' ) ); ?>">
+				<!-- Cancel Link -->
+				<a
+					href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment' ) ); ?>"
+				>
 					<?php esc_html_e( 'Cancel', 'lemonway' ); ?>
 				</a>
 
