@@ -340,13 +340,20 @@ class Account extends Api {
 	 * @return array|WP_Error Uploaded document information on success, WP_Error on failure.
 	 */
 	public function uploadDocument( $wallet_id, $upload_id, $upload_type ) {
-		$document_url  = wp_get_attachment_url( $upload_id );
-		$document_name = basename( get_attached_file( $upload_id ) );
+		// Get the actual file path instead of URL
+		$file_path = get_attached_file( $upload_id );
 
-		$file_content = file_get_contents( esc_url( $document_url ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		if ( ! $file_path || ! file_exists( $file_path ) ) {
+			return new WP_Error( 'lemonway_document_error', 'File not found.' );
+		}
+
+		$document_name = basename( $file_path );
+
+		// Read directly from file path (more reliable)
+		$file_content = file_get_contents( $file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
 		if ( $file_content === false ) {
-			return new WP_Error( 'lemonway_document_error', 'Failed to get the file content.' );
+			return new WP_Error( 'lemonway_document_error', 'Failed to read the file content.' );
 		}
 
 		$base64_encoded = base64_encode( $file_content ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
@@ -360,8 +367,6 @@ class Account extends Api {
 				'name'   => sanitize_text_field( $document_name ),
 			),
 		);
-
-		print_r( $args ); exit;
 
 		return $this->makeRequest( $args );
 	}

@@ -425,7 +425,7 @@ class VendorProfile extends Dokan {
 		);
 	}
 
-	private function validateAndUploadFile( $file, $value, $document_type, $merchant_id ) {
+	private function validateAndUploadFile( $file, $value, $document_type, $wallet_id ) {
 		$file_type     = strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
 		$allowed_types = array( 'jpg', 'png', 'jpeg', 'pdf' );
 		$max_file_size = 4 * 1024 * 1024; // 4 MB
@@ -448,7 +448,8 @@ class VendorProfile extends Dokan {
 		if ( is_wp_error( $upload_id ) ) {
 			return $upload_id;
 		}
-		$upload_document = $this->account->uploadDocument( $merchant_id, $upload_id, $document_type );
+
+		$upload_document = $this->account->uploadDocument( $wallet_id, $upload_id, $document_type );
 
 		if ( is_wp_error( $upload_document ) ) {
 			$this->deleteAttachment( $upload_id );
@@ -475,26 +476,29 @@ class VendorProfile extends Dokan {
 		}
 
 		add_filter( 'upload_dir', array( $this, 'customUploadFolder' ) );
-		print_r($file);
 		$upload_file = wp_handle_upload( $file, array( 'test_form' => false ) );
 		remove_filter( 'upload_dir', array( $this, 'customUploadFolder' ) );
+
 
 		if ( $upload_file && ! isset( $upload_file['error'] ) ) {
 			// File uploaded successfully.
 			$filename      = $upload_file['file'];
 			$filetype      = wp_check_filetype( $filename, null );
-			$wp_upload_dir = wp_upload_dir();
 
 			$attachment = array(
-				'guid'           => $wp_upload_dir['url'] . '/' . basename( $filename ),
+				'guid'           => $upload_file['url'],
 				'post_mime_type' => $filetype['type'],
-				'post_title'     => sanitize_file_name( basename( $filename ) ),
+				'post_title'     => sanitize_file_name( pathinfo( $filename, PATHINFO_FILENAME ) ),
 				'post_content'   => '',
 				'post_status'    => 'inherit',
 			);
 
 			// Insert the attachment into the WordPress media library.
 			$attach_id = wp_insert_attachment( $attachment, $filename );
+
+			require_once( ABSPATH . 'wp-admin/includes/image.php' );
+			$attach_data = wp_generate_attachment_metadata( $attach_id, $filename );
+			wp_update_attachment_metadata( $attach_id, $attach_data );
 
 			return $attach_id;
 		} else {
@@ -625,8 +629,21 @@ class VendorProfile extends Dokan {
 
 		// Ensure folder exists
 		$full_path = $uploads['basedir'] . $subdir;
+
 		if ( ! file_exists( $full_path ) ) {
-			wp_mkdir_p( $full_path ); // creates nested folders
+			$created = wp_mkdir_p( $full_path );
+			if ( ! $created ) {
+				error_log('Failed to create directory: ' . $full_path);
+				$uploads['error'] = 'Could not create upload directory';
+				return $uploads;
+			}
+		}
+
+		// Check if writable
+		if ( ! is_writable( $full_path ) ) {
+			error_log('Directory not writable: ' . $full_path);
+			$uploads['error'] = 'Upload directory is not writable';
+			return $uploads;
 		}
 
 		$uploads['path']    = $full_path;
