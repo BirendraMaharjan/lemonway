@@ -36,7 +36,7 @@ $lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_i
 		<div id="lemonway-link-bank-list">
 			<?php
 			lemonway()->templates()->get(
-				'dokan/settings/payment/linked-banks'
+				'dokan/vendor-dashboard/settings/payment/linked-banks'
 			);
 			?>
 		</div><!-- #lemonway-link-bank-list -->
@@ -60,8 +60,12 @@ $lemonway_linked_iban = $lemonway_dokan->iban->isLinkedIban( $lemonway_account_i
 
 			<div class="bottom-actions">
 
-				<button class="ajax_prev save dokan-btn dokan-btn-theme lemonway-save-dokan-btn" type="submit"
-				        name="dokan_update_payment_settings" data-action="<?php echo esc_attr( 'bank_link' ); ?>">
+				<button
+					class="ajax_prev save dokan-btn dokan-btn-theme lemonway-save-dokan-btn"
+					type="submit"
+					name="dokan_update_payment_settings"
+					data-action="<?php echo esc_attr( 'bank_link' ); ?>"
+				>
 					<?php esc_html_e( 'Add New Bank', 'lemonway' ); ?>
 				</button>
 
