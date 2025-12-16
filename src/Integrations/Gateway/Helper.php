@@ -199,7 +199,7 @@ class Helper {
 	 * @return string Seller merchant ID.
 	 */
 	public static function getMerchantId( $seller_id = null, $test_mode = null ) {
-		$seller_id = $seller_id ?? get_current_user_id();
+		//$seller_id = $seller_id ?? get_current_user_id();
 		return get_user_meta( $seller_id, self::getMerchantKey( $test_mode ), true );
 	}
 
@@ -231,7 +231,7 @@ class Helper {
 	 * @return string Seller merchant ID.
 	 */
 	public static function getMerchantAccountId( $seller_id = null, $test_mode = null ) {
-		$seller_id = $seller_id ?? get_current_user_id();
+		//$seller_id = $seller_id ?? get_current_user_id();
 		return get_user_meta( $seller_id, self::getMerchantAccountIdKey( $test_mode ), true );
 	}
 

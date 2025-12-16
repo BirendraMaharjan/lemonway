@@ -49,7 +49,7 @@ class Withdraw extends Dokan {
 
 	public function lemonwayBalance() {
 
-		$merchant_id = Helper::getMerchantId();
+		$merchant_id = Helper::getMerchantId( $this->vendor_id );
 		$balance     = $this->account->getDetails( $merchant_id, 'balance' );
 		if ( is_wp_error( $balance ) ) {
 			esc_html_e( 'Please reload and try later.', 'lemonway' );
@@ -67,7 +67,7 @@ class Withdraw extends Dokan {
 
 	public function validWithdraw( $result ) {
 
-		$merchant_id = Helper::getMerchantId();
+		$merchant_id = Helper::getMerchantId( $this->vendor_id );
 
 		$iban = $this->iban->retrieve( $merchant_id );
 

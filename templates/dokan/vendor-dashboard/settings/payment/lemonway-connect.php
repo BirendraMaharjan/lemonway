@@ -2,6 +2,9 @@
 /**
  * Dokan Payment connect to Lemonway Account
  *
+ * @see \Lemonway\App\Frontend\Templates
+ * @var $args
+ *
  * @package   lemonway
  * @version   1.0.0
  */
@@ -12,17 +15,25 @@ use Lemonway\Integrations\Gateway\Helper;
 
 // Initialize Lemonway Dokan integration classes.
 $lw_dokan         = new Dokan();
-$lw_dokan_setting = new SettingDokan();
+$lw_dokan_setting = $lw_dokan->setting_dokan;
+
+// Normalize args first
+$args = is_array( $args )
+        && isset( $args['payment']['lemonway'][ Helper::getPaymentMode() ] )
+	? $args['payment']['lemonway'][ Helper::getPaymentMode() ]
+	: array();
 
 // Get merchant account details
-$merchant_id         = Helper::getMerchantId();
-$merchant_account_id = Helper::getMerchantAccountId();
-$account_status      = $lw_dokan->account->getAccountStatus( $merchant_account_id );
+$lw_wallet_id  = $lw_dokan->lemonway_wallet_id;
+$lw_account_id  = $lw_dokan->lemonway_account_id;
+$lw_account_status      = $lw_dokan->account->getAccountStatus( $lw_account_id );
 $is_connected        = isset( $args['connected1'] ) && $args['connected1'];
 
 ?>
 
-<?php if ( $account_status === 'ACCEPTED' ) : ?>
+<?php
+if ( $lw_account_status === 'ACCEPTED1' ) :
+	?>
 	<!-- Account Status Section -->
 	<div class="lemonway-account-info">
 		<div class="lemonway-status-badge lemonway-status-accepted">
@@ -33,11 +44,11 @@ $is_connected        = isset( $args['connected1'] ) && $args['connected1'];
 		<div class="lemonway-account-details">
 			<div class="lemonway-detail-item">
 				<strong><?php esc_html_e( 'Wallet ID:', 'lemonway' ); ?></strong>
-				<span><?php echo esc_html( $merchant_id ); ?></span>
+				<span><?php echo esc_html( $lw_wallet_id ); ?></span>
 			</div>
 			<div class="lemonway-detail-item">
 				<strong><?php esc_html_e( 'Account ID:', 'lemonway' ); ?></strong>
-				<span><?php echo esc_html( $merchant_account_id ); ?></span>
+				<span><?php echo esc_html( $lw_account_id ); ?></span>
 			</div>
 		</div>
 	</div>
@@ -79,3 +90,7 @@ $is_connected        = isset( $args['connected1'] ) && $args['connected1'];
 		<?php endif; ?>
 	</div>
 <?php endif; ?>
+
+<?php
+$lw_dokan->getDocumentsHtml( $lw_dokan->vendor_id );
+?>

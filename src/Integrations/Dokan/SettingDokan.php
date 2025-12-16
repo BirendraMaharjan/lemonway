@@ -443,12 +443,12 @@ class SettingDokan {
 	 * @param array  $args Arguments to pass to the form.
 	 * @param string $step The form step to render.
 	 */
-	public function formStep( $args, $step = 'step1' ) {
+	public function formStep( $args, $step = 'step1', $html_type = 'div' ) {
 		$fields = $this->fields()[ $step ];
 		$fields = $this->replaceDefaultValue( $fields, $args );
 		$fields = $this->modifyKeys( $fields );
 
-		$fields = new Fields( $fields );
+		$fields = new Fields( $fields, $html_type );
 		$fields->render();
 	}
 

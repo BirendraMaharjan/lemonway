@@ -31,6 +31,13 @@ class Fields {
 	public $fields = array();
 
 	/**
+	 * Layout type: 'div' or 'tr'
+	 *
+	 * @var string
+	 */
+	protected string $layout = 'div';
+
+	/**
 	 * Initialize the class.
 	 *
 	 * @since 1.0.0
@@ -43,8 +50,11 @@ class Fields {
 	 *
 	 * @param array $fields Array of field configurations.
 	 */
-	public function __construct( array $fields = array() ) {
+	public function __construct( array $fields = array(), string $layout = 'div' ) {
 		$this->fields = $fields;
+
+		$this->layout = in_array( $layout, array( 'div', 'tr' ), true ) ? $layout : 'div';
+
 		if ( ! empty( $fields ) ) {
 			$this->generateFields( $fields );
 		}
@@ -114,10 +124,42 @@ class Fields {
 	private function formGroup( string $type, string $name, array $field, string $input_html ): string {
 		$class       = ! empty( $field['class'] ) ? esc_attr( $field['class'] ) : '';
 		$class      .= ! empty( $field['required'] ) ? ' field-required' : '';
-		$label       = ! empty( $field['label'] ) ? '<label for="form-' . esc_attr( $type ) . '-' . esc_attr( $name ) . '">' . esc_html( $field['label'] ) . '</label>' : '';
-		$description = ! empty( $field['description'] ) ? '<small><br>' . wp_kses_post( $field['description'] ) . '</small>' : '';
+		$label_text  = ! empty( $field['label'] ) ? esc_html( $field['label'] ) : '';
+		$description = ! empty( $field['description'] )
+			? '<small>' . wp_kses_post( $field['description'] ) . '</small>'
+			: '';
 
-		return '<div class="form-group ' . $class . ' field-type-' . esc_attr( $type ) . '">' . $label . $input_html . $description . '</div>';
+		// Table row layout
+		if ( 'tr' === $this->layout ) {
+			return sprintf(
+				'<tr class="field-type-%1$s %2$s">
+				<th scope="row">
+					<label for="form-%1$s-%3$s">%4$s</label>
+				</th>
+				<td>
+					%5$s
+					%6$s
+				</td>
+			</tr>',
+				esc_attr( $type ),
+				$class,
+				esc_attr( $name ),
+				$label_text,
+				$input_html,
+				$description
+			);
+		}
+
+		// Default div layout
+		$label = $label_text
+			? '<label for="form-' . esc_attr( $type ) . '-' . esc_attr( $name ) . '">' . $label_text . '</label>'
+			: '';
+
+		return '<div class="form-group ' . $class . ' field-type-' . esc_attr( $type ) . '">' .
+		       $label .
+		       $input_html .
+		       $description .
+		       '</div>';
 	}
 
 	/**
@@ -133,7 +175,7 @@ class Fields {
 		$placeholder = ! empty( $field['placeholder'] ) ? esc_attr( $field['placeholder'] ) : '';
 		$required    = ! empty( $field['required'] ) ? 'required' : '';
 
-		return '<input id="form-input-' . esc_attr( $key ) . '" type="text" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control" ' . $required . '>';
+		return '<input id="form-input-' . esc_attr( $key ) . '" type="text" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control regular-text" ' . $required . '>';
 	}
 
 	/**
@@ -149,7 +191,7 @@ class Fields {
 		$placeholder = ! empty( $field['placeholder'] ) ? esc_attr( $field['placeholder'] ) : '';
 		$required    = ! empty( $field['required'] ) ? 'required' : '';
 
-		return '<input id="form-input-' . esc_attr( $key ) . '" type="email" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control" ' . $required . '>';
+		return '<input id="form-input-' . esc_attr( $key ) . '" type="email" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control regular-text" ' . $required . '>';
 	}
 
 	/**
@@ -165,7 +207,7 @@ class Fields {
 		$placeholder = ! empty( $field['placeholder'] ) ? esc_attr( $field['placeholder'] ) : '';
 		$required    = ! empty( $field['required'] ) ? 'required' : '';
 
-		return '<input id="form-input-' . esc_attr( $key ) . '" type="text" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control" ' . $required . '>';
+		return '<input id="form-date-' . esc_attr( $key ) . '" type="text" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control regular-text" ' . $required . '>';
 	}
 
 	/**

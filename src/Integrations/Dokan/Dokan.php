@@ -7,7 +7,7 @@
  * @package   lemonway
  */
 
-declare(strict_types=1);
+declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Dokan;
 
@@ -18,7 +18,6 @@ use Lemonway\Integrations\Lemonway\Api;
 use Lemonway\Integrations\Lemonway\Iban;
 use Lemonway\Integrations\Lemonway\Payment;
 use Lemonway\Integrations\Lemonway\Refund;
-
 
 
 /**
@@ -101,6 +100,9 @@ class Dokan {
 	 */
 	public $vendor_id = null;
 
+	public $lemonway_account_id = null;
+	public $lemonway_wallet_id = null;
+
 	/**
 	 * Initialize the class.
 	 *
@@ -118,8 +120,14 @@ class Dokan {
 		add_filter( 'dokan_withdraw_method_additional_info', array( $this, 'additionalInfo' ), 10, 2 );
 
 		// vndor withdraw.
-		add_filter( 'dokan_get_seller_active_withdraw_methods', array( $this, 'customMethodInActiveWithdrawMethod' ), 99, 2 );
-		add_filter( 'dokan_withdraw_withdrawable_payment_methods', array( $this, 'includeMethodInWithdrawMethodSection' ) );
+		add_filter( 'dokan_get_seller_active_withdraw_methods', array(
+			$this,
+			'customMethodInActiveWithdrawMethod'
+		), 99, 2 );
+		add_filter( 'dokan_withdraw_withdrawable_payment_methods', array(
+			$this,
+			'includeMethodInWithdrawMethodSection'
+		) );
 
 		// Remove payment nav form vendor dashboard.
 		add_filter( 'dokan_get_dashboard_nav', array( $this, 'dokanNav' ) );
@@ -138,14 +146,20 @@ class Dokan {
 			return;
 		}
 
-		$this->plugin           = Plugin::init();
-		$this->setting_dokan    = new SettingDokan();
-		$this->lemonway_api     = new Api();
-		$this->account          = new Account();
-		$this->lemonway_refund  = new Refund();
-		$this->lemonway_payment = new Payment();
-		$this->iban             = new Iban();
-		$this->vendor_id        = dokan_get_current_user_id();
+		$this->plugin              = Plugin::init();
+		$this->setting_dokan       = new SettingDokan();
+		$this->lemonway_api        = new Api();
+		$this->account             = new Account();
+		$this->lemonway_refund     = new Refund();
+		$this->lemonway_payment    = new Payment();
+		$this->iban                = new Iban();
+		$this->vendor_id           = dokan_get_current_user_id();
+		$this->lemonway_account_id = Helper::getMerchantAccountId( $this->vendor_id );
+		$this->lemonway_wallet_id  = Helper::getMerchantId( $this->vendor_id );
+
+		if ( empty( $this->lemonway_wallet_id ) && ! empty( $this->lemonway_account_id ) ) {
+			do_action( 'lemonway_account_status_checking', $this->vendor_id );
+		}
 
 		$this->title = $this->plugin->title();
 		$this->slug  = $this->plugin->slug();
@@ -159,9 +173,9 @@ class Dokan {
 	 * @return array
 	 */
 	public function dokanNav( $urls ) {
-		$user_id = get_current_user_id();
+		//$user_id = get_current_user_id();
 
-		if ( ! dokan_is_seller_enabled( $user_id ) ) {
+		if ( ! dokan_is_seller_enabled( $this->vendor_id ) ) {
 			unset( $urls['settings']['submenu']['payment'] );
 		}
 
@@ -170,8 +184,10 @@ class Dokan {
 
 	public function includeMethodInWithdrawMethodSection( $methods ) {
 		$methods[] = $this->slug;
+
 		return $methods;
 	}
+
 	public function customMethodInActiveWithdrawMethod( $active_payment_methods, $vendor_id ) {
 		$store_info = dokan_get_store_info( $vendor_id );
 
@@ -226,7 +242,7 @@ class Dokan {
 	 * Modifies the payment settings title displayed in Dokan settings.
 	 *
 	 * @param string $heading Current heading title.
-	 * @param string $slug    Slug identifier.
+	 * @param string $slug Slug identifier.
 	 *
 	 * @return string Modified heading title.
 	 */
@@ -243,7 +259,7 @@ class Dokan {
 	 *
 	 * Modifies the list of required fields for Lemonway payment settings in Dokan.
 	 *
-	 * @param array  $required_fields Current required fields.
+	 * @param array $required_fields Current required fields.
 	 * @param string $payment_method_id Payment method identifier.
 	 *
 	 * @return array Modified list of required fields.
@@ -252,6 +268,7 @@ class Dokan {
 		if ( $this->slug === $payment_method_id ) {
 			$required_fields = array( Helper::getPaymentMode() );
 		}
+
 		return $required_fields;
 	}
 
@@ -290,9 +307,9 @@ class Dokan {
 	 *
 	 * Checks if the current seller is connected to the Lemonway payment method.
 	 *
+	 * @return bool True if connected, false otherwise.
 	 * @since DOKAN_PRO_SINCE
 	 *
-	 * @return bool True if connected, false otherwise.
 	 */
 	public function isSellerConnected() {
 		$is_connected   = false;
@@ -316,7 +333,7 @@ class Dokan {
 	 * @return void
 	 */
 	public function dokanWithdrawMethodCustom( $store_settings ) {
-		if ( dokan_is_seller_enabled( get_current_user_id() ) ) {
+		if ( dokan_is_seller_enabled( $this->vendor_id ) ) {
 			$this->setting_dokan->template( $store_settings );
 		} else {
 			dokan_seller_not_enabled_notice();
@@ -326,6 +343,7 @@ class Dokan {
 	public function dokanSettingsKey() {
 		return 'dokan_profile_settings';
 	}
+
 	public function getDokanSettings( $vendor_id = null ) {
 
 		if ( ! $vendor_id ) {
@@ -347,6 +365,7 @@ class Dokan {
 
 		return $this->getDokanSettings( $vendor_id )['payment'][ $this->slug ][ Helper::getPaymentMode() ] ?? array();
 	}
+
 	public function lemonwayProfileKey() {
 		return 'lemonway_profile_settings_' . Helper::getPaymentMode();
 	}
@@ -411,15 +430,17 @@ class Dokan {
 				}
 
 				.grid-list li {
-					background-color: #f0f0f0;
+					background-color: #fff;
 					border-radius: 5px;
 					text-align: center;
 					padding: 5px !important;
+					border: 1px solid #ccc;
 				}
 
 				@media (max-width: 900px) {
 					.grid-list {
-						grid-template-columns: repeat(2, 1fr); /
+						grid-template-columns: repeat(2, 1fr);
+					/
 					}
 				}
 
@@ -431,6 +452,7 @@ class Dokan {
 
 			</style>
 			<?php
+			echo "<h3>" . esc_html__( 'Updated Documents', 'lemonway' ) . "</h3>";
 			echo '<ul class="grid-list">';
 			foreach ( $documents['documents'] as $key => $value ) :
 				if ( $type !== null && $type !== $value['type'] ) {
@@ -439,7 +461,8 @@ class Dokan {
 				$attachment_id = Helper::getUploadDocumentPostId( $value['id'] );
 				?>
 				<li>
-					<a href="<?php echo esc_url( wp_get_attachment_url( $attachment_id ) ); ?>" target="_blank" rel="noopener noreferrer">
+					<a href="<?php echo esc_url( wp_get_attachment_url( $attachment_id ) ); ?>" target="_blank"
+					   rel="noopener noreferrer">
 						<h4>
 							<?php echo esc_attr( $this->lemonway_api->documentTypes( $value['type'] ) ); ?>
 						</h4>
@@ -453,7 +476,7 @@ class Dokan {
 						</p>
 					<?php endif; ?>
 				</li>
-				<?php
+			<?php
 			endforeach;
 			echo '</ul>';
 		endif;

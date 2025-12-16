@@ -1,6 +1,9 @@
 <?php
 /**
- * Lemonway Account link to Bank
+ * Lemonway Wallet link to Bank
+ *
+ * @see \Lemonway\App\Frontend\Templates
+ * @var $args
  *
  * @package   lemonway
  * @version   1.0.0
@@ -11,9 +14,8 @@ use Lemonway\Integrations\Gateway\Helper;
 
 // Initialize Lemonway Dokan integration classes.
 $lw_dokan         = new Dokan();
-$lw_account_id  = Helper::getMerchantId();
-$lw_linked_bank = $lw_dokan->iban->isLinkedIban( $lw_account_id );
-
+$lw_wallet_id  = $lw_dokan->lemonway_wallet_id;
+$lw_linked_bank = $lw_dokan->iban->isLinkedIban( $lw_wallet_id );
 
 ?>
 <div id="lemonway-link-bank-section">

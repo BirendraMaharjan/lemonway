@@ -12,7 +12,7 @@
  * @var $args
  */
 ?>
-	<div class="lemonway-dokan-settings-payment">
+	<div class="lemonway-dokan-settings-payment dokan-lemonway-settings-template">
 		<div>
 			<div class="navigation">
 				<ul>
@@ -34,7 +34,8 @@
 
 				lemonway()->templates()->get(
 					'dokan/vendor-dashboard/settings/payment/lemonway',
-					$lw_page
+					$lw_page,
+					$args
 				);
 				?>
 			</div>

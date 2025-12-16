@@ -8,12 +8,7 @@
 declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Dokan;
-
-use Lemonway\Config\Plugin;
-use Lemonway\Integrations\Form\Countries;
-use Lemonway\Integrations\Form\Fields;
 use Lemonway\Integrations\Gateway\Helper;
-use Lemonway\Integrations\Lemonway\Api;
 
 /**
  * Class SettingDokan
@@ -58,52 +53,18 @@ class UserProfile extends Dokan {
 
 		if ( empty( $lemonway_args ) ) {
 			esc_html_e( 'Not Connected', 'lemonway' );
-			return;}
+		}
 		?>
+
+		<div class="dokan-dashboard-header"></div>
 		<table class="form-table">
 			<tbody>
-			<tr>
-				<th><?php esc_html_e( 'Email', 'lemonway' ); ?></th>
-				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $lemonway_args['email'] ); ?>">
-				</td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'First Name', 'lemonway' ); ?></th>
-				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $lemonway_args['firstname'] ); ?>">
-				</td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'Lastname Name', 'lemonway' ); ?></th>
-				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $lemonway_args['lastname'] ); ?>">
-				</td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'Nationality', 'lemonway' ); ?>
-				</th>
-				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha( $lemonway_args['nationality'] ) ); ?>">
-				</td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'Date of Birth', 'lemonway' ); ?></th>
-				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $lemonway_args['birth_date'] ); ?>">
-				</td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'Address Country', 'lemonway' ); ?></th>
-				<td>
-					<input disabled type="text" class="regular-text" value="<?php echo esc_attr( $this->setting_dokan->countires->getCountryByAlpha( $lemonway_args['birth_country'] ) ); ?>">
-				</td>
-			</tr>
+
 			<tr>
 				<th><?php esc_html_e( 'Wallet/Merchant ID', 'lemonway' ); ?></th>
 				<td>
 					<label>
-						<input type="text" name="lemonway_wallet_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantId() ); ?>">
+						<input type="text" name="lemonway_wallet_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantId( $vendor_id ) ); ?>">
 					</label>
 				</td>
 			</tr>
@@ -111,24 +72,11 @@ class UserProfile extends Dokan {
 				<th><?php esc_html_e( 'Account ID', 'lemonway' ); ?></th>
 				<td>
 					<label>
-						<input type="text" name="lemonway_account_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantAccountId() ); ?>">
-					</label>
-				</td>
-			</tr><tr>
-				<th><?php esc_html_e( 'Terms and Conditions', 'lemonway' ); ?></th>
-				<td>
-					<label>
-						<input disabled type="checkbox" value="<?php echo esc_attr( $lemonway_args['agree_term_condition'] ); ?>" <?php checked( $lemonway_args['agree_term_condition'] ); ?>>
-					</label>
-				</td>
-			</tr><tr>
-				<th><?php esc_html_e( 'Terms & Policies', 'lemonway' ); ?></th>
-				<td>
-					<label>
-						<input disabled type="checkbox" value="<?php echo esc_attr( $lemonway_args['agree_term_condition_lemonway'] ); ?>" <?php checked( $lemonway_args['agree_term_condition_lemonway'] ); ?>>
+						<input type="text" name="lemonway_account_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantAccountId( $vendor_id ) ); ?>">
 					</label>
 				</td>
 			</tr>
+			<?php $this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' ); ?>
 			<tr>
 				<th colspan="2"><?php esc_html_e( 'Documents', 'lemonway' ); ?>
 					<?php $this->getDocumentsHtml( $vendor_id ); ?>
@@ -136,13 +84,23 @@ class UserProfile extends Dokan {
 			</tr>
 			</tbody>
 		</table>
+		<!-- Connect Button -->
+		<button
+			class="button button-secondary lemonway-save-dokan-btn"
+			type="submit"
+			name="dokan_update_payment_settings"
+			data-action="information"
+		>
+			<?php esc_html_e( 'Connect Lemonway', 'lemonway' ); ?>
+		</button>
 		<?php
 	}
 
 	public function saveMetaFields( $user_id ) {
-
+echo 'mane';
 		// Security check.
 		if ( ! current_user_can( 'edit_user', $user_id ) ) {
+			echo "here"; exit;
 			return false;
 		}
 

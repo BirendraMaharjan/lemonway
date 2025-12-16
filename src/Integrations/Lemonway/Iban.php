@@ -158,7 +158,7 @@ class Iban extends Api {
 	public function isLinkedIban( $merchant_id = null ) {
 
 		if ( empty( $merchant_id ) ) {
-			$merchant_id = Helper::getMerchantId();
+			return false;
 		}
 		$iban = $this->retrieve( $merchant_id );
 

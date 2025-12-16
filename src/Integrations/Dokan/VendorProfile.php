@@ -336,7 +336,7 @@ class VendorProfile extends Dokan {
 			);
 
 			update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
-			update_user_meta( $vendor_id, Helper::getMerchantAccountIdKey(), $account_id );
+			Helper::updateMerchantAccountId( $vendor_id, $account_id );
 
 			// Continue process.
 			return $this->information( $data );
