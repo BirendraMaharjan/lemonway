@@ -18,21 +18,25 @@ $lw_dokan         = new Dokan();
 $lw_dokan_setting = $lw_dokan->setting_dokan;
 
 // Normalize args first
-$args = is_array( $args )
-        && isset( $args['payment']['lemonway'][ Helper::getPaymentMode() ] )
-	? $args['payment']['lemonway'][ Helper::getPaymentMode() ]
-	: array();
+$args = is_array( $args ) &&
+        isset( $args['payment']['lemonway'][ Helper::getPaymentMode() ] ) ?
+		$args['payment']['lemonway'][ Helper::getPaymentMode() ] : array();
 
 // Get merchant account details
-$lw_wallet_id  = $lw_dokan->lemonway_wallet_id;
-$lw_account_id  = $lw_dokan->lemonway_account_id;
-$lw_account_status      = $lw_dokan->account->getAccountStatus( $lw_account_id );
-$is_connected        = isset( $args['connected1'] ) && $args['connected1'];
+$lw_wallet_id      = $lw_dokan->lemonway_wallet_id;
+$lw_account_id     = $lw_dokan->lemonway_account_id;
+$lw_account_status = $lw_dokan->account->getAccountStatus( $lw_account_id );
+
+$lw_button_text = empty( $lw_account_id )
+	? __( 'Connect &amp; Start Lemonway Onboarding', 'lemonway' )
+	: __( 'Continue Lemonway Onboarding', 'lemonway' );
+
+$is_connected      = isset( $args['connected'] ) && $args['connected'];
 
 ?>
 
 <?php
-if ( $lw_account_status === 'ACCEPTED1' ) :
+if ( $lw_account_status === 'ACCEPTED' ) :
 	?>
 	<!-- Account Status Section -->
 	<div class="lemonway-account-info">
@@ -43,21 +47,22 @@ if ( $lw_account_status === 'ACCEPTED1' ) :
 
 		<div class="lemonway-account-details">
 			<div class="lemonway-detail-item">
-				<strong><?php esc_html_e( 'Wallet ID:', 'lemonway' ); ?></strong>
+				<strong><?php esc_html_e( 'Lemonway Wallet ID:', 'lemonway' ); ?></strong>
 				<span><?php echo esc_html( $lw_wallet_id ); ?></span>
 			</div>
 			<div class="lemonway-detail-item">
-				<strong><?php esc_html_e( 'Account ID:', 'lemonway' ); ?></strong>
+				<strong><?php esc_html_e( 'Lemonway Account ID:', 'lemonway' ); ?></strong>
 				<span><?php echo esc_html( $lw_account_id ); ?></span>
 			</div>
 		</div>
 	</div>
 <?php else: ?>
 
-	<div class="lemonway-connecct-form">
-		<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
-		<?php $lw_dokan_setting->formStep( $args, 'information' ); ?>
-	</div>
+
+		<div class="lemonway-connecct-form" style="<?php echo ! empty( $lw_account_id )? ' display: none':''; ?>">
+			<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
+			<?php $lw_dokan_setting->formStep( $args, 'information' ); ?>
+		</div>
 
 	<div class="bottom-actions">
 
@@ -68,7 +73,7 @@ if ( $lw_account_status === 'ACCEPTED1' ) :
 			name="dokan_update_payment_settings"
 			data-action="information"
 		>
-			<?php esc_html_e( 'Connect', 'lemonway' ); ?>
+			<?php echo esc_html( $lw_button_text ); ?>
 		</button>
 
 		<!-- Cancel Link -->

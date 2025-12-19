@@ -314,6 +314,11 @@ class Account extends Api {
 	}
 
 	public function getAccountStatus( $account_id ) {
+
+		if( empty( $account_id ) ) {
+			return 'false';
+		}
+
 		$response = $this->getLegalAccount( $account_id );
 
 		if ( is_wp_error( $response ) ) {

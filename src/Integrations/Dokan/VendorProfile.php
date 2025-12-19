@@ -33,12 +33,9 @@ class VendorProfile extends Dokan {
 		}
 
 		$form_step = sanitize_text_field( wp_unslash( $_POST['form_step'] ) );
-
+		$post_data = wp_unslash( $_POST['settings']['lemonway'] );
 		if ( isset( $_POST['settings']['lemonway'] ) ) {
-			$post_data = array_map( 'sanitize_text_field', wp_unslash( $_POST['settings']['lemonway'] ) );
-			if ( ! is_array( $post_data ) ) {
-				wp_send_json_error( __( 'Invalid Account Data provided', 'lemonway' ) );
-			}
+			$post_data = array_map( 'sanitize_text_field', $post_data );
 		} elseif ( $form_step !== 'disconnect' ) {
 			wp_send_json_error( __( 'Invalid Account Data', 'lemonway' ) );
 		}
@@ -348,7 +345,7 @@ class VendorProfile extends Dokan {
 		if ( ! empty( $account['url'] ) ) {
 			return array(
 				'form_step'    => 'onboarding',
-				'msg'          => esc_html__( 'Account has been created. Redirecting...', 'lemonway' ),
+				'msg'          => esc_html__( 'Redirecting to Lemonway Onboarding...', 'lemonway' ),
 				'redirect_url' => esc_url( $account['url'] ),
 				'btn_text'     => esc_html__( 'Onboarding...', 'lemonway' ),
 			);
@@ -450,15 +447,26 @@ class VendorProfile extends Dokan {
 		}
 
 		$upload_document = $this->account->uploadDocument( $wallet_id, $upload_id, $document_type );
+		//var_dump($upload_document);
 
 		if ( is_wp_error( $upload_document ) ) {
 			$this->deleteAttachment( $upload_id );
-			$message = esc_html__( 'Document upload failed. Please try again later.', 'lemonway' );
-			if ( $upload_document->get_error_message() === 'DUPLICATED_DOCUMENT_FOUND' ) {
-				$message = esc_html__( 'Document upload failed. This type of document has already been uploaded.', 'lemonway' );
+
+			$message = $upload_document->get_error_message();
+
+			if ( 'DUPLICATED_DOCUMENT_FOUND' === $upload_document->get_error_message() ) {
+				$message = esc_html__( 'This document has already been uploaded.', 'lemonway' );
 			}
 
-			return new WP_Error( 'upload_failed', $value['label'] . ': ' . $message );
+			return new WP_Error(
+				'upload_failed',
+				sprintf(
+				/* translators: %s: document label */
+					esc_html__( '%s: %s', 'lemonway' ),
+					$value['label'],
+					$message
+				)
+			);
 		}
 
 		if ( ! empty( $upload_document->errors ) ) {
