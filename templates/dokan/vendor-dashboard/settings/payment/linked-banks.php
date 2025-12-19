@@ -9,9 +9,7 @@
  * @version   1.0.0
  */
 
-use Lemonway\Integrations\Dokan\Dokan;
-
-$lw_dokan       = new Dokan();
+$lw_dokan       = $args['lw_dokan'];
 $lw_wallet_id  = $lw_dokan->lemonway_wallet_id;
 $lw_linked_bank = $lw_dokan->iban->retrieve( $lw_wallet_id );
 ?>

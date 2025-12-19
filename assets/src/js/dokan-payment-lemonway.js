@@ -231,8 +231,7 @@ jQuery(function ($) {
 										response.data.redirect_url;
 								}, 1000);
 							}
-						}
-						else if (response.data.form_step === 'onboarding') {
+						} else if (response.data.form_step === 'onboarding') {
 							form.attr('lemonway-action', 'onboarding');
 							if (response.data.redirect_url) {
 								setTimeout(function () {
@@ -240,8 +239,7 @@ jQuery(function ($) {
 										response.data.redirect_url;
 								}, 1000);
 							}
-						}
-						else if (response.data.form_step === 'bank_link') {
+						} else if (response.data.form_step === 'bank_link') {
 							form.attr('lemonway-action', 'bank_link');
 							if (response.data.redirect_url) {
 								setTimeout(function () {

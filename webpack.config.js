@@ -37,7 +37,7 @@ const projectFiles = {
 		eslint: true, // enable or disable eslint  | this is only enabled in development env.
 		filename: 'js/[name].js',
 		entry: {
-			//frontend: projectPaths.projectJsPath + '/frontend.js',
+			frontend: projectPaths.projectJsPath + '/frontend.js',
 			'dokan-payment-lemonway': projectPaths.projectJsPath + '/dokan-payment-lemonway.js',
 			payment: projectPaths.projectJsPath + '/payment.js',
 		},

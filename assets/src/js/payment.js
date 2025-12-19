@@ -19,7 +19,6 @@
 // Import the necessary functions from wp-i18n
 const { __ } = wp.i18n;
 
-
 /*jQuery(document.body).on('updated_checkout', function() {
 	console.log("Document ready - checking Apple Pay availability...");
 
@@ -511,9 +510,8 @@ jQuery(function ($) {
 			try {
 				this.paymentType = 'applepay';
 				const response = await this.submitOrderRequest();
-				const result = this.processPaymentResponse(response);
+				this.processPaymentResponse(response);
 				//console.log(result);
-
 				/*if (result && result.token) {
 					console.log(result.token);
 				}*/
@@ -534,8 +532,6 @@ jQuery(function ($) {
 			try {
 				const response = await this.submitOrderRequest();
 				const result = this.processPaymentResponse(response);
-
-				console.log(result);
 
 				if (result) {
 					window.location.href = result;
@@ -620,12 +616,12 @@ jQuery(function ($) {
 		},
 
 		initializeApplePay() {
-			const applePayButton = document.getElementById('lemonway-applepay-button');
-			console.log('here applepay');
+			const applePayButton = document.getElementById(
+				'lemonway-applepay-button'
+			);
 
 			applePayButton.addEventListener('click', () => {
 				this.processApplePayPayment();
-				console.log( "🍎 Apple Pay button clicked!" );
 			});
 		},
 
@@ -842,6 +838,3 @@ jQuery(function ($) {
 	// Call it at the end.
 	lemonwayHandler.init();
 });
-
-
-

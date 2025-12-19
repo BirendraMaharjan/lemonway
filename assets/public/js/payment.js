@@ -493,7 +493,7 @@ jQuery(function ($) {
     processApplePayPayment: function processApplePayPayment() {
       var _this8 = this;
       return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5() {
-        var response, result, _t3;
+        var response, _t3;
         return _regenerator().w(function (_context5) {
           while (1) switch (_context5.p = _context5.n) {
             case 0:
@@ -511,7 +511,8 @@ jQuery(function ($) {
               return _this8.submitOrderRequest();
             case 3:
               response = _context5.v;
-              result = _this8.processPaymentResponse(response); //console.log(result);
+              _this8.processPaymentResponse(response);
+              //console.log(result);
               /*if (result && result.token) {
               	console.log(result.token);
               }*/
@@ -548,7 +549,6 @@ jQuery(function ($) {
             case 3:
               response = _context6.v;
               result = _this9.processPaymentResponse(response);
-              console.log(result);
               if (result) {
                 window.location.href = result;
               }
@@ -647,10 +647,8 @@ jQuery(function ($) {
     initializeApplePay: function initializeApplePay() {
       var _this10 = this;
       var applePayButton = document.getElementById('lemonway-applepay-button');
-      console.log('here applepay');
       applePayButton.addEventListener('click', function () {
         _this10.processApplePayPayment();
-        console.log("🍎 Apple Pay button clicked!");
       });
     },
     /**

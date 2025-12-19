@@ -9,11 +9,8 @@
  * @version   1.0.0
  */
 
-use Lemonway\Integrations\Dokan\Dokan;
-use Lemonway\Integrations\Gateway\Helper;
-
 // Initialize Lemonway Dokan integration classes.
-$lw_dokan         = new Dokan();
+$lw_dokan         = $args['lw_dokan'];
 $lw_wallet_id  = $lw_dokan->lemonway_wallet_id;
 $lw_linked_bank = $lw_dokan->iban->isLinkedIban( $lw_wallet_id );
 
@@ -25,7 +22,9 @@ $lw_linked_bank = $lw_dokan->iban->isLinkedIban( $lw_wallet_id );
 		<div id="lemonway-link-bank-list">
 			<?php
 			lemonway()->templates()->get(
-				'dokan/vendor-dashboard/settings/payment/linked-banks'
+				'dokan/vendor-dashboard/settings/payment/linked-banks',
+				'',
+				$args
 			);
 			?>
 		</div><!-- #lemonway-link-bank-list -->

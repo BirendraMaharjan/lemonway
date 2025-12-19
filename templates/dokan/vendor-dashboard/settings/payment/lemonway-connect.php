@@ -9,12 +9,10 @@
  * @version   1.0.0
  */
 
-use Lemonway\Integrations\Dokan\Dokan;
-use Lemonway\Integrations\Dokan\SettingDokan;
 use Lemonway\Integrations\Gateway\Helper;
 
 // Initialize Lemonway Dokan integration classes.
-$lw_dokan         = new Dokan();
+$lw_dokan         = $args['lw_dokan'];
 $lw_dokan_setting = $lw_dokan->setting_dokan;
 
 // Normalize args first

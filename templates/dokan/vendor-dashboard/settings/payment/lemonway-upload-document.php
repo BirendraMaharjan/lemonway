@@ -9,21 +9,17 @@
  * @version   1.0.0
  */
 
-use Lemonway\Integrations\Dokan\Dokan;
-use Lemonway\Integrations\Gateway\Helper;
-
-
-$lw_dokan         = new Dokan();
+$lw_dokan         = $args['lw_dokan'];
 $lw_dokan_setting = $lw_dokan->setting_dokan;
 
 ?>
 
-<fieldset>
+
 	<div class="dokan-lemonway-settings-form">
 		<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
 		<?php $lw_dokan_setting->formStep( $args, 'upload' ); ?>
 	</div>
-</fieldset>
+
 
 <div class="bottom-actions">
 	<button

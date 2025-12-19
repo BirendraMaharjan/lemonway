@@ -451,8 +451,9 @@ class Dokan {
 				}
 
 			</style>
+		<div class="lemonway-uploaded-document">
 			<?php
-			echo "<h3>" . esc_html__( 'Updated Documents', 'lemonway' ) . "</h3>";
+			echo "<h4>" . esc_html__( 'Updated Documents', 'lemonway' ) . "</h4>";
 			echo '<ul class="grid-list">';
 			foreach ( $documents['documents'] as $key => $value ) :
 				if ( $type !== null && $type !== $value['type'] ) {
@@ -478,7 +479,7 @@ class Dokan {
 				</li>
 			<?php
 			endforeach;
-			echo '</ul>';
+			echo '</ul></div>';
 		endif;
 	}
 }
