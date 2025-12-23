@@ -53,8 +53,29 @@ class BackgroundProcess {
 
 		add_action( 'lemonway_account_status_checking', array( $this, 'account_status_checking' ) );
 
-		add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
-		add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
+		/*add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
+		add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );*/
+
+		add_action('current_screen', array($this, 'trigger_on_order_edit_page') );
+	}
+
+	function trigger_on_order_edit_page( $screen ) {
+		$order_id = 0;
+
+		// For legacy orders (CPT)
+		if ($screen->id === 'shop_order' && isset($_GET['post'])) {
+			$order_id = intval($_GET['post']);
+		}
+
+		// For HPOS orders
+		if ($screen->id === 'woocommerce_page_wc-orders' && isset($_GET['id'])) {
+			$order_id = intval($_GET['id']);
+		}
+
+		if ($order_id > 0) {
+			do_action( 'lemonway_payment_p2p_transaction', $order_id );
+			do_action( 'lemonway_payment_status_checking', $order_id );
+		}
 	}
 
 	/**
@@ -445,6 +466,20 @@ class BackgroundProcess {
 				$vendor_id          = dokan_get_seller_id_by_order( $sub_order_id );
 				$vendor_earning     = dokan()->commission->get_earning_by_order( $sub_order, 'seller' );
 				$vendor_merchant_id = Helper::getMerchantId( $vendor_id );
+				$vendor_account_id = Helper::getMerchantAccountId( $vendor_id );
+
+				$Account = new Account();
+				$has_payment_accept = $Account->hasPaymentAccept( $vendor_account_id, $vendor_merchant_id );
+
+				if ( ! $has_payment_accept['status'] ) {
+
+					$sub_order->update_meta_data( 'lemonway_p2p_retry_after', current_datetime()->getTimestamp() + DAY_IN_SECONDS );
+					$sub_order->save();
+
+					$log_message['Message'] = $has_payment_accept['message'] . ' Will retry in 24 hours.';
+					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+					continue;
+				}
 
 				// $iban = $payment_api->ibanStatus($vendor_merchant_id);
 

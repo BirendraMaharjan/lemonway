@@ -60,8 +60,16 @@ class Account extends Api {
 		return $response['accounts'][0];
 	}
 
-	public function getDetails( string $account_id, $key = null ) {
-		$url  = $this->makeUrl( $this->type . '/' . $account_id );
+	/**
+	 * @param string $wallet_id
+	 * @param $key
+	 *
+	 * Wallet id = Merchant id
+	 *
+	 * @return array|bool|mixed|string|string[]|WP_Error
+	 */
+	public function getDetails( string $wallet_id, $key = null ) {
+		$url  = $this->makeUrl( $this->type . '/' . $wallet_id );
 
 		$args = array(
 			'url'    => $url,
@@ -74,7 +82,7 @@ class Account extends Api {
 			return $response;
 		}
 
-		if ( empty( $response['account']['id'] ) || $account_id !== $response['account']['id'] ) {
+		if ( empty( $response['account']['id'] ) || $wallet_id !== $response['account']['id'] ) {
 			return false;
 		}
 
@@ -316,7 +324,7 @@ class Account extends Api {
 	public function getAccountStatus( $account_id ) {
 
 		if( empty( $account_id ) ) {
-			return 'false';
+			return false;
 		}
 
 		$response = $this->getLegalAccount( $account_id );
@@ -334,6 +342,71 @@ class Account extends Api {
 		}
 
 		return $response['profiles'][0]['status']['type'];
+	}
+
+	public function getWalletStatus( $wallet_id, $type = null ) {
+
+		if( empty( $wallet_id ) ) {
+			return false;
+		}
+
+		$response = $this->getDetails( $wallet_id );
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		// Validate structure to avoid PHP notices.
+		if ( empty( $response['status'] ) ) {
+			return new WP_Error(
+				'account_status_missing',
+				__( 'Unable to retrieve merchant/wallet status from the response.', 'lemonway' )
+			);
+		}
+
+		if( $type === 'text' ) {
+			return $this->walletStatus( $response['status'] );
+		}
+
+		return $response['status'];
+	}
+
+	public function hasPaymentAccept( $account_id, $wallet_id ) {
+		if ( empty( $account_id ) || empty( $wallet_id ) ) {
+			return array(
+				'status'  => false,
+				'message' => __( 'Account ID or Wallet ID is missing.', 'lemonway' ),
+			);
+		}
+
+		$account_status = $this->getAccountStatus( $account_id );
+		if ( is_wp_error( $account_status ) ) {
+			return array(
+				'status'  => false,
+				'message' => $account_status->get_error_message(),
+			);
+		}
+
+		$wallet_status = $this->getWalletStatus( $wallet_id );
+		if ( is_wp_error( $wallet_status ) ) {
+			return array(
+				'status'  => false,
+				'message' => $wallet_status->get_error_message(),
+			);
+		}
+
+		if ( $account_status === 'ACCEPTED' && $wallet_status === 6 ) {
+			return array(
+				'status'  => true,
+				'message' => __( 'Vendor is ready to accept payments.', 'lemonway' ),
+			);
+		}
+
+		return array(
+			'status'  => false,
+			'message' => __( 'Vendor has not accepted payments yet.', 'lemonway' ),
+		);
+
 	}
 
 	/**

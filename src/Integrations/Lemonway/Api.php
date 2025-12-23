@@ -496,6 +496,78 @@ class Api {
 		return $document_types;
 	}
 
+	/**
+	 * @param $key
+	 *
+	 * Merchant equal to wallet
+	 *
+	 * Non registered (1)
+	 * Missing documents (2)
+	 * Rejected documents (3)
+	 * Under analysis (5)
+	 * Active - Payment wallet (6)
+	 * In migration (7)
+	 * Expired documents (8)
+	 * Blocked (10)
+	 * Closed (12)
+	 * In migration, missing documents (13)
+	 * One-time customer (14)
+	 * Active - Technical wallet (16)
+	 *
+	 * @return array
+	 */
+	public function walletStatus( $key = null ) {
+		$wallet_statuts_types = array(
+			'1' => esc_html__( 'Non registered', 'lemonway' ),
+			'2' => esc_html__( 'Missing documents', 'lemonway' ),
+			'3' => esc_html__( 'Rejected documents', 'lemonway' ),
+			'5' => esc_html__( 'Under analysis', 'lemonway' ),
+			'6' => esc_html__( 'Active - Payment wallet', 'lemonway' ),
+			'7' => esc_html__( 'In migration', 'lemonway' ),
+			'8' => esc_html__( 'Expired documents', 'lemonway' ),
+			'10' => esc_html__( 'Blocked', 'lemonway' ),
+			'12' => esc_html__( 'Closed', 'lemonway' ),
+			'13' => esc_html__( 'In migration, missing documents', 'lemonway' ),
+			'14' => esc_html__( 'One-time customer', 'lemonway' ),
+			'16' => esc_html__( 'Active - Technical wallet', 'lemonway' ),
+		);
+		if ( $key !== null && array_key_exists( (string) $key, $wallet_statuts_types ) ) {
+			return $wallet_statuts_types[ (string) $key ];
+		}
+
+		return $wallet_statuts_types;
+	}
+
+	/**
+	 * @param $key
+	 *
+	 * Merchant equal to wallet
+	 *
+	 * Non registered (1)
+	 * Missing documents (2)
+	 * Rejected documents (3)
+	 * Under analysis (5)
+	 * Active - Payment wallet (6)
+	 * In migration (7)
+	 * Expired documents (8)
+	 * Blocked (10)
+	 * Closed (12)
+	 * In migration, missing documents (13)
+	 * One-time customer (14)
+	 * Active - Technical wallet (16)
+	 *
+	 * @return array
+	 */
+	public function accountStatus( $key = null ) {
+		$account_statuts_types = array(
+		);
+		if ( $key !== null && array_key_exists( (string) $key, $account_statuts_types ) ) {
+			return $account_statuts_types[ (string) $key ];
+		}
+
+		return $account_statuts_types;
+	}
+
 	public function errorMessage( $key = null ) {
 		$error_types = array(
 			'Forbidden'                               => esc_html__( 'Forbidden: Please try again.', 'lemonway' ),
