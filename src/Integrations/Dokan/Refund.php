@@ -131,7 +131,7 @@ class Refund extends Dokan {
 			'Args'         => $args,
 			'API Response' => $payment_response,
 		);
-		$this->log( $log_message, '$this->lemonway_payment->p2p' );
+		$this->log( $log_message, '$this->lemonway_payment->p2p', 'info' );
 
 		$order->update_meta_data( 'lemonway_refund_p2p_status_' . $refund->get_id(), 'completed' );
 
@@ -360,7 +360,7 @@ class Refund extends Dokan {
 			'Refund ID'      => $refund->get_id(),
 			'Vendor ID'      => $seller_id,
 			'Order ID'       => $refund->get_order_id(),
-			'Message'        => $message,
+			'Message'        => 'Refund has been successful.',
 			'API Response'   => $lemonway_refund,
 		);
 		$this->log( $log_message, '$this->lemonway_refund->refund', 'info' );

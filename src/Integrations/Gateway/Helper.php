@@ -440,23 +440,23 @@ class Helper {
 		$logger = wc_get_logger();
 
 		// Prepare message content.
-		$data = is_array( $message ) || is_object( $message )
+		/*$data = is_array( $message ) || is_object( $message )
 			? wp_json_encode( $message, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT )
-			: (string) $message;
+			: (string) $message;*/
 
 		// Create meaningful log message with category prefix if available.
-		$formatted_message = ! empty( $category )
+		/*$formatted_message = ! empty( $category )
 			? "[{$category}] {$data}"
-			: $data;
+			: $data;*/
 
 		// Set context for log entry.
 		$context = array(
 			'source'    => 'lemonway' . ( ! empty( $source ) ? '-' . $source : '' ),
-			'backtrace' => false,
+			'context' => $message,
 		);
 
 		// Log the message with appropriate level.
-		$logger->log( $level, $formatted_message, $context );
+		$logger->log( $level, $context['source'], $context );
 	}
 
 	public static function getRefundIdsByOrderKey( $test_mode = null ) {

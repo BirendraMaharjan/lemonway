@@ -36,7 +36,7 @@ class Withdraw extends Dokan {
 		// add_filter( 'dokan_get_formatted_seller_balance', array($this, 'sellerBalance'), PHP_INT_MAX, 1 );
 
 		// add_filter( 'dokan_withdraw_is_valid_request', array( $this, 'processWithdraw_approve' ), PHP_INT_MAX, 2 );
-		//add_filter( 'dokan_withdraw_manual_request_enable', array( $this, 'validWithdraw' ), PHP_INT_MAX, 1 );
+		add_filter( 'dokan_withdraw_manual_request_enable', array( $this, 'validWithdraw' ), PHP_INT_MAX, 1 );
 		add_action( 'dokan_withdraw_content_after_balance', array( $this, 'lemonwayBalance' ) );
 
 		add_filter( 'dokan_after_withdraw_request', array( $this, 'processWithdraw' ), PHP_INT_MAX, 4 );
