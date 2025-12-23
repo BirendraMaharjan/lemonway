@@ -9,16 +9,12 @@ declare(strict_types=1);
 
 namespace Lemonway\Integrations\Gateway;
 
-use Lemonway\Config\Plugin;
-
 /**
  * Class RegisterGateway
  *
  * Registers the custom payment gateway for WooCommerce.
  */
 class RegisterGateway {
-
-
 
 	/**
 	 * Initialize the class.
