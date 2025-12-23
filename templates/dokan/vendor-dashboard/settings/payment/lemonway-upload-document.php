@@ -15,10 +15,10 @@ $lw_dokan_setting = $lw_dokan->setting_dokan;
 ?>
 
 
-	<div class="dokan-lemonway-settings-form">
-		<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
-		<?php $lw_dokan_setting->formStep( $args, 'upload' ); ?>
-	</div>
+<div class="dokan-lemonway-settings-form">
+	<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
+	<?php $lw_dokan_setting->formStep( $args, 'upload' ); ?>
+</div>
 
 
 <div class="bottom-actions">
@@ -35,7 +35,6 @@ $lw_dokan_setting = $lw_dokan->setting_dokan;
 	</a>
 </div>
 
-<div>
-	<?php
-	$lw_dokan->getDocumentsHtml( $lw_dokan->vendor_id );
-	?>
+<?php
+$lw_dokan->getDocumentsHtml( $lw_dokan->vendor_id );
+?>

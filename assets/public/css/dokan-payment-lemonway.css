@@ -244,9 +244,6 @@
   border-radius: 0.5rem;
 }
 
-.dokan-dashboard .lemonway-uploaded-document {
-  padding-top: 1.5rem;
-}
 .dokan-dashboard .lemonway-dokan-vendor-dashboard-wrapper .navigation ul {
   padding: 0;
   display: flex;
@@ -291,6 +288,56 @@
   padding: 0 15px;
   border-radius: 5px;
   margin-bottom: 25px;
+}
+
+.lemonway-boarder {
+  border-bottom: 1px solid var(--lemonway-border-color);
+}
+
+.lemonway-status-badge {
+  color: var(--lemonway-primary-color);
+  padding-bottom: 1rem;
+}
+.lemonway-status-badge span {
+  color: var(--lemonway-success-color);
+}
+
+.lemonway-account-details .lemonway-detail-item {
+  padding: 0.5rem 0;
+}
+.lemonway-account-details strong {
+  color: var(--lemonway-primary-color);
+}
+
+.lemonway-uploaded-document {
+  margin-top: 1rem;
+  border-top: 1px solid var(--lemonway-border-color);
+  padding-top: 1rem;
+}
+.lemonway-uploaded-document .grid-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  list-style-position: inside;
+  padding-left: 0;
+  margin: 0;
+}
+.lemonway-uploaded-document .grid-list li {
+  background-color: #fff;
+  border-radius: 5px;
+  text-align: center;
+  padding: 5px !important;
+  border: 1px solid #ccc;
+}
+@media (max-width: 900px) {
+  .lemonway-uploaded-document .grid-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .lemonway-uploaded-document .grid-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 /*# sourceMappingURL=dokan-payment-lemonway.css.map*/

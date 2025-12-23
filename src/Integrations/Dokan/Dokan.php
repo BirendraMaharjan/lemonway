@@ -417,69 +417,40 @@ class Dokan {
 		}
 		$documents = $this->account->retrieveUploadDocument( Helper::getMerchantId( $vendor_id ) );
 
-		if ( ! is_wp_error( $documents ) ) :
+		if ( ! is_wp_error( $documents ) && ! empty( $documents['documents'] ) ) :
 			?>
-			<style>
-				.grid-list {
-					display: grid;
-					grid-template-columns: repeat(3, 1fr);
-					gap: 10px;
-					list-style-position: inside;
-					padding-left: 0;
-					margin: 0;
-				}
-
-				.grid-list li {
-					background-color: #fff;
-					border-radius: 5px;
-					text-align: center;
-					padding: 5px !important;
-					border: 1px solid #ccc;
-				}
-
-				@media (max-width: 900px) {
-					.grid-list {
-						grid-template-columns: repeat(2, 1fr);
-					/
-					}
-				}
-
-				@media (max-width: 500px) {
-					.grid-list {
-						grid-template-columns: 1fr;
-					}
-				}
-
-			</style>
-		<div class="lemonway-uploaded-document">
-			<?php
-			echo "<h4>" . esc_html__( 'Updated Documents', 'lemonway' ) . "</h4>";
-			echo '<ul class="grid-list">';
-			foreach ( $documents['documents'] as $key => $value ) :
-				if ( $type !== null && $type !== $value['type'] ) {
-					continue;
-				}
-				$attachment_id = Helper::getUploadDocumentPostId( $value['id'] );
-				?>
-				<li>
-					<a href="<?php echo esc_url( wp_get_attachment_url( $attachment_id ) ); ?>" target="_blank"
-					   rel="noopener noreferrer">
-						<h4>
-							<?php echo esc_attr( $this->lemonway_api->documentTypes( $value['type'] ) ); ?>
-						</h4>
-					</a>
-					<h6>
-						<strong><?php esc_html_e( 'Status:', 'lemonway' ); ?></strong> <?php echo esc_attr( $this->lemonway_api->documentStatus( $value['status'] ) ); ?>
-					</h6>
-					<?php if ( ! empty( $value['comment'] ) ) : ?>
-						<p>
-							<strong><?php esc_html_e( 'Details:', 'lemonway' ); ?></strong> <?php echo wp_kses_post( $value['comment'] ); ?>
-						</p>
-					<?php endif; ?>
-				</li>
-			<?php
-			endforeach;
-			echo '</ul></div>';
+			<div class="lemonway-uploaded-document">
+				<h4><?php esc_html_e( 'Updated Documents', 'lemonway' ) ?></h4>
+				<ul class="grid-list">
+					<?php
+					foreach ( $documents['documents'] as $value ) :
+						if ( $type !== null && $type !== $value['type'] ) {
+							continue;
+						}
+						$attachment_id = Helper::getUploadDocumentPostId( $value['id'] );
+						?>
+						<li>
+							<a href="<?php echo esc_url( wp_get_attachment_url( $attachment_id ) ); ?>" target="_blank"
+							   rel="noopener noreferrer">
+								<h4>
+									<?php echo esc_attr( $this->lemonway_api->documentTypes( $value['type'] ) ); ?>
+								</h4>
+							</a>
+							<h6>
+								<strong><?php esc_html_e( 'Status:', 'lemonway' ); ?></strong> <?php echo esc_attr( $this->lemonway_api->documentStatus( $value['status'] ) ); ?>
+							</h6>
+							<?php if ( ! empty( $value['comment'] ) ) : ?>
+								<p>
+									<strong><?php esc_html_e( 'Details:', 'lemonway' ); ?></strong> <?php echo wp_kses_post( $value['comment'] ); ?>
+								</p>
+							<?php endif; ?>
+						</li>
+					<?php
+					endforeach;
+					?>
+				</ul>
+			</div>
+		<?php
 		endif;
 	}
 }
