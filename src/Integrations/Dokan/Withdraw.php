@@ -24,6 +24,8 @@ use WP_Error;
  */
 class Withdraw extends Dokan {
 
+	protected $iban_cache = null;
+
 	/**
 	 * Withdraw constructor.
 	 *
@@ -36,7 +38,8 @@ class Withdraw extends Dokan {
 		// add_filter( 'dokan_get_formatted_seller_balance', array($this, 'sellerBalance'), PHP_INT_MAX, 1 );
 
 		// add_filter( 'dokan_withdraw_is_valid_request', array( $this, 'processWithdraw_approve' ), PHP_INT_MAX, 2 );
-		add_filter( 'dokan_withdraw_manual_request_enable', array( $this, 'validWithdraw' ), PHP_INT_MAX, 1 );
+		add_filter( 'dokan_withdraw_manual_request_enable', array( $this, 'validateWithdrawRequest' ), PHP_INT_MAX, 1 );
+		add_action( 'dokan_withdraw_content_after_balance_button', array( $this, 'renderWithdrawMessage' ), PHP_INT_MAX, 1 );
 		add_action( 'dokan_withdraw_content_after_balance', array( $this, 'lemonwayBalance' ) );
 
 		add_filter( 'dokan_after_withdraw_request', array( $this, 'processWithdraw' ), PHP_INT_MAX, 4 );
@@ -65,44 +68,66 @@ class Withdraw extends Dokan {
 		<?php
 	}
 
-	public function validWithdraw( $result ) {
+	protected function getIbanStatus() {
+
+		if ( null !== $this->iban_cache ) {
+			return $this->iban_cache;
+		}
 
 		$merchant_id = Helper::getMerchantId( $this->vendor_id );
+		$iban        = $this->iban->retrieve( $merchant_id );
 
-		$iban = $this->iban->retrieve( $merchant_id );
+		$this->iban_cache = $iban;
+
+		return $iban;
+	}
+
+	public function validateWithdrawRequest( $enabled ) {
+
+		$iban = $this->getIbanStatus();
 
 		if ( is_wp_error( $iban ) ) {
-
-			// Special handling for missing IBAN.
-			if ( $iban->get_error_code() === 'lemonway_iban_retrieve_error' ) {
-				$this->displayLinkBankMessage();
-				return false;
-			}
-			echo esc_html( $iban->get_error_message() );
-
 			return false;
 		}
 
-		// Check if any IBAN has status 5 (verified).
-		$verified_ibans = array_filter(
-			$iban,
-			function ( $item ) {
-				return isset( $item['status'] ) && $item['status'] === 5;
+		foreach ( $iban as $item ) {
+			if ( isset( $item['status'] ) && (int) $item['status'] === 5 ) {
+				return true;
 			}
-		);
-
-		if ( ! empty( $verified_ibans ) ) {
-			// Valid IBAN found, return result.
-			return $result; // Note: You need to define $result in your actual code.
 		}
 
-		// IBAN exists but is not verified.
-		printf(
-			'<p class="iban-status">%s</p>',
-			esc_html__( 'IBAN has not been verified yet.', 'lemonway' )
-		);
-
 		return false;
+	}
+
+	public function renderWithdrawMessage() {
+
+		$iban = $this->getIbanStatus();
+
+		if ( is_wp_error( $iban ) ) {
+
+			if ( $iban->get_error_code() === 'lemonway_iban_retrieve_error' ) {
+				$this->displayLinkBankMessage();
+				return;
+			}
+
+			echo esc_html( $iban->get_error_message() );
+			return;
+		}
+
+		foreach ( $iban as $item ) {
+			if ( isset( $item['status'] ) && (int) $item['status'] === 5 ) {
+				return; // verified → no message
+			}
+		}
+
+		echo '<p class="iban-status">' .
+		     esc_html__( 'IBAN has not been verified yet.', 'lemonway' ) .
+		     '</p>';
+
+		echo '<p class="iban-status">' .
+		     esc_html__( 'Status: ', 'lemonway' ) .
+		     esc_html( $this->lemonway_api->ibanStatus( $item['status'] ) ) .
+		     '</p>';
 	}
 
 	/**
@@ -110,8 +135,14 @@ class Withdraw extends Dokan {
 	 */
 	public function displayLinkBankMessage() {
 		esc_html_e( 'Please connect your bank account first.', 'lemonway' );
-		$bank_link_url = dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?link-bank';
-		echo '<br><a href="' . esc_url( $bank_link_url ) . '">' . esc_html__( 'Link Bank', 'lemonway' ) . '</a>';
+
+		$bank_link_url = dokan_get_navigation_url(
+			                 'settings/payment-manage-lemonway-edit'
+		                 ) . '?lemonway-page=bank-link';
+
+		echo '<a href="' . esc_url( $bank_link_url ) . '" class="dokan-btn">' .
+		     esc_html__( 'Link Bank', 'lemonway' ) .
+		     '</a>';
 	}
 
 	public function processWithdraw( $user_id, $amount, $method, $withdraw_id ) {
