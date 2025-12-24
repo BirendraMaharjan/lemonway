@@ -20,6 +20,8 @@
 
 declare( strict_types = 1 );
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Define the default root file of the plugin
  *
@@ -52,7 +54,7 @@ if ( ! class_exists( '\Lemonway\Bootstrap' ) ) {
 	wp_die( esc_html__( 'Lemonway is unable to find the Bootstrap class.', 'lemonway' ) );
 }
 add_action(
-	'plugins_loaded',
+	'init',
 	static function () use ( $lemonway_autoloader ) {
 		/**
 		 * Callback function

@@ -108,7 +108,7 @@ final class Bootstrap extends Base {
 	public function setLocale() {
 		$set_timer  = microtime( true );
 		$this->i18n = new I18n();
-		add_action( 'init', array( $this->i18n, 'load' ) );
+		$this->i18n->load();
 		$this->bootstrap['set_locale'] = $this->stopExecutionTimer( $set_timer );
 	}
 
