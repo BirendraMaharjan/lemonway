@@ -10,7 +10,7 @@
  */
 
 $lw_dokan       = $args['lw_dokan'];
-$lw_wallet_id  = $lw_dokan->lemonway_wallet_id;
+$lw_wallet_id   = $lw_dokan->lemonway_wallet_id;
 $lw_linked_bank = $lw_dokan->iban->retrieve( $lw_wallet_id );
 ?>
 
@@ -45,7 +45,7 @@ $lw_linked_bank = $lw_dokan->iban->retrieve( $lw_wallet_id );
 				<?php echo esc_html( $lw_dokan->lemonway_api->ibanAccountType( $value['type'] ) ); ?>
 			</p>
 		</li>
-	<?php
+		<?php
 	endforeach;
 	?>
 </ul>

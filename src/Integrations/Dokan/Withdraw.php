@@ -121,13 +121,13 @@ class Withdraw extends Dokan {
 		}
 
 		echo '<p class="iban-status">' .
-		     esc_html__( 'IBAN has not been verified yet.', 'lemonway' ) .
-		     '</p>';
+			esc_html__( 'IBAN has not been verified yet.', 'lemonway' ) .
+			'</p>';
 
 		echo '<p class="iban-status">' .
-		     esc_html__( 'Status: ', 'lemonway' ) .
-		     esc_html( $this->lemonway_api->ibanStatus( $item['status'] ) ) .
-		     '</p>';
+			esc_html__( 'Status: ', 'lemonway' ) .
+			esc_html( $this->lemonway_api->ibanStatus( $item['status'] ) ) .
+			'</p>';
 	}
 
 	/**
@@ -137,12 +137,12 @@ class Withdraw extends Dokan {
 		esc_html_e( 'Please connect your bank account first.', 'lemonway' );
 
 		$bank_link_url = dokan_get_navigation_url(
-			                 'settings/payment-manage-lemonway-edit'
-		                 ) . '?lemonway-page=bank-link';
+			'settings/payment-manage-lemonway-edit'
+		) . '?lemonway-page=bank-link';
 
 		echo '<a href="' . esc_url( $bank_link_url ) . '" class="dokan-btn">' .
-		     esc_html__( 'Link Bank', 'lemonway' ) .
-		     '</a>';
+			esc_html__( 'Link Bank', 'lemonway' ) .
+			'</a>';
 	}
 
 	public function processWithdraw( $user_id, $amount, $method, $withdraw_id ) {

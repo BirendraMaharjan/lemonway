@@ -56,7 +56,7 @@ class Enqueue extends Base {
 					'in_footer' => true,
 					'source'    => plugins_url( '/assets/public/js/dokan-payment-lemonway.js', LEMONWAY_PLUGIN_FILE ),
 					'version'   => $this->plugin->version(),
-				)
+				),
 			) as $js ) {
 			$js['type'] === 'enqueue' ?
 			wp_enqueue_script( $js['handle'], $js['source'], $js['deps'], $js['version'], $js['in_footer'] ) :
@@ -74,5 +74,4 @@ class Enqueue extends Base {
 			)
 		);
 	}
-
 }

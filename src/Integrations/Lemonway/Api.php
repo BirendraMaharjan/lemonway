@@ -82,7 +82,7 @@ class Api {
 			$this->bearer_token_key = '_lemonway_test_bearer_access_token';
 			$this->api_auth_url     = 'https://sandbox-api.lemonway.fr/oauth/api/v1/oauth/token';
 		}
-		$this->api_base_url = Helper::getApiEndpoint();
+		$this->api_base_url            = Helper::getApiEndpoint();
 		$this->api_onboarding_base_url = Helper::getOnboardingApiEndpoint();
 	}
 
@@ -100,7 +100,7 @@ class Api {
 	 * @return string The full URL.
 	 */
 	public function makeUrl( $path, $type = '' ): string {
-		return $type === 'onboarding' ? trailingslashit( $this->api_onboarding_base_url ) . $path : trailingslashit ($this->api_base_url  ). 'v2/' . $path;
+		return $type === 'onboarding' ? trailingslashit( $this->api_onboarding_base_url ) . $path : trailingslashit( $this->api_base_url ) . 'v2/' . $path;
 	}
 
 	/**
@@ -518,13 +518,13 @@ class Api {
 	 */
 	public function walletStatus( $key = null ) {
 		$wallet_statuts_types = array(
-			'1' => esc_html__( 'Non registered', 'lemonway' ),
-			'2' => esc_html__( 'Missing documents', 'lemonway' ),
-			'3' => esc_html__( 'Rejected documents', 'lemonway' ),
-			'5' => esc_html__( 'Under analysis', 'lemonway' ),
-			'6' => esc_html__( 'Active - Payment wallet', 'lemonway' ),
-			'7' => esc_html__( 'In migration', 'lemonway' ),
-			'8' => esc_html__( 'Expired documents', 'lemonway' ),
+			'1'  => esc_html__( 'Non registered', 'lemonway' ),
+			'2'  => esc_html__( 'Missing documents', 'lemonway' ),
+			'3'  => esc_html__( 'Rejected documents', 'lemonway' ),
+			'5'  => esc_html__( 'Under analysis', 'lemonway' ),
+			'6'  => esc_html__( 'Active - Payment wallet', 'lemonway' ),
+			'7'  => esc_html__( 'In migration', 'lemonway' ),
+			'8'  => esc_html__( 'Expired documents', 'lemonway' ),
 			'10' => esc_html__( 'Blocked', 'lemonway' ),
 			'12' => esc_html__( 'Closed', 'lemonway' ),
 			'13' => esc_html__( 'In migration, missing documents', 'lemonway' ),
@@ -559,8 +559,7 @@ class Api {
 	 * @return array
 	 */
 	public function accountStatus( $key = null ) {
-		$account_statuts_types = array(
-		);
+		$account_statuts_types = array();
 		if ( $key !== null && array_key_exists( (string) $key, $account_statuts_types ) ) {
 			return $account_statuts_types[ (string) $key ];
 		}

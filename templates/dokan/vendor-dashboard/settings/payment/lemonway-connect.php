@@ -17,7 +17,7 @@ $lw_dokan_setting = $lw_dokan->setting_dokan;
 
 // Normalize args first
 $args = is_array( $args ) &&
-        isset( $args['payment']['lemonway'][ Helper::getPaymentMode() ] ) ?
+		isset( $args['payment']['lemonway'][ Helper::getPaymentMode() ] ) ?
 		$args['payment']['lemonway'][ Helper::getPaymentMode() ] : array();
 
 // Get merchant account details
@@ -29,7 +29,7 @@ $lw_button_text = empty( $lw_account_id )
 	? __( 'Connect &amp; Start Lemonway Onboarding', 'lemonway' )
 	: __( 'Continue Lemonway Onboarding', 'lemonway' );
 
-$is_connected      = isset( $args['connected'] ) && $args['connected'];
+$is_connected = isset( $args['connected'] ) && $args['connected'];
 
 ?>
 
@@ -54,10 +54,10 @@ if ( $lw_account_status === 'ACCEPTED' ) :
 			</div>
 		</div>
 	</div>
-<?php else: ?>
+<?php else : ?>
 
 
-		<div class="lemonway-connecct-form" style="<?php echo ! empty( $lw_account_id )? ' display: none':''; ?>">
+		<div class="lemonway-connecct-form" style="<?php echo ! empty( $lw_account_id ) ? ' display: none' : ''; ?>">
 			<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
 			<?php $lw_dokan_setting->formStep( $args, 'information' ); ?>
 		</div>

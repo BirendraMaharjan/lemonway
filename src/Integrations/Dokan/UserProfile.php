@@ -8,6 +8,7 @@
 declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Dokan;
+
 use Lemonway\Integrations\Gateway\Helper;
 
 /**
@@ -97,10 +98,11 @@ class UserProfile extends Dokan {
 	}
 
 	public function saveMetaFields( $user_id ) {
-echo 'mane';
+		echo 'mane';
 		// Security check.
 		if ( ! current_user_can( 'edit_user', $user_id ) ) {
-			echo "here"; exit;
+			echo 'here';
+			exit;
 			return false;
 		}
 
@@ -110,7 +112,7 @@ echo 'mane';
 			isset( $_POST['lemonway_account_id'] )
 		) {
 
-			$wallet_id  = isset( $_POST['lemonway_wallet_id'] )
+			$wallet_id = isset( $_POST['lemonway_wallet_id'] )
 				? sanitize_text_field( wp_unslash( $_POST['lemonway_wallet_id'] ) )
 				: '';
 

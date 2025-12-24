@@ -56,9 +56,9 @@ class Payment extends Api {
 		$data = array(
 			'webkitToken' => $webinit['webKitToken'],
 			'displayName' => 'Santerris market',
-			"domainName"    => 'santerris.market'
+			'domainName'  => 'santerris.market',
 		);
-print_r( $data );
+		print_r( $data );
 		$url  = $this->makeUrl( 'xpay/apple/session' );
 		$args = array(
 			'url'  => $url,
@@ -67,7 +67,8 @@ print_r( $data );
 		print_r( $args );
 
 		$result = $this->makeRequest( $args );
-		print_r( $result ); exit;
+		print_r( $result );
+		exit;
 	}
 	public function paybybankinit( array $data ) {
 		$url  = $this->makeUrl( '/moneyins/paybybank/transfer/init' );

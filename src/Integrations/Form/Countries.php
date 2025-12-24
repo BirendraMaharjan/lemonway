@@ -2360,9 +2360,8 @@ class Countries {
 		foreach ( $this->countries as $country ) {
 			$comparison = mb_strtolower( $country[ $country_code ] );
 
-
 			if ( $value === $comparison ) {
-				//var_dump( $country );
+				// var_dump( $country );
 				return $country['name'];
 			}
 		}
@@ -2376,7 +2375,7 @@ class Countries {
 	 * @return array List of countries with alpha-3 codes as keys and names as values.
 	 */
 	public function listCountries( $alpha = 2 ): array {
-		$list = array();
+		$list         = array();
 		$country_code = $alpha === 2 ? 'alpha2' : 'alpha3';
 		foreach ( $this->countries as $country ) {
 			$list[ $country[ $country_code ] ] = $country['name'];

@@ -196,20 +196,22 @@ class Helper {
 	/**
 	 * Get the seller merchant ID based on mode.
 	 * Merchant id equal to lemonway wallet id
+	 *
 	 * @return string Seller merchant ID.
 	 */
 	public static function getMerchantId( $seller_id = null, $test_mode = null ) {
-		//$seller_id = $seller_id ?? get_current_user_id();
+		// $seller_id = $seller_id ?? get_current_user_id();
 		return get_user_meta( $seller_id, self::getMerchantKey( $test_mode ), true );
 	}
 
 	/**
 	 * Get the seller merchant ID based on mode.
 	 * Merchant id equal to lemonway wallet id
+	 *
 	 * @return string Seller merchant ID.
 	 */
-	public static function updateMerchantId( $user_id , $value, $test_mode = null) {
-		return update_user_meta( $user_id, self::getMerchantKey($test_mode), sanitize_text_field( $value ) );
+	public static function updateMerchantId( $user_id, $value, $test_mode = null ) {
+		return update_user_meta( $user_id, self::getMerchantKey( $test_mode ), sanitize_text_field( $value ) );
 	}
 
 	/**
@@ -231,13 +233,12 @@ class Helper {
 	 * @return string Seller merchant ID.
 	 */
 	public static function getMerchantAccountId( $seller_id = null, $test_mode = null ) {
-		//$seller_id = $seller_id ?? get_current_user_id();
+		// $seller_id = $seller_id ?? get_current_user_id();
 		return get_user_meta( $seller_id, self::getMerchantAccountIdKey( $test_mode ), true );
 	}
 
 	/**
 	 * Get the seller Lewmonay Account ID based on mode.
-	 *
 	 */
 	public static function updateMerchantAccountId( $user_id, $value, $test_mode = null ) {
 		return update_user_meta( $user_id, self::getMerchantAccountIdKey( $test_mode ), $value );
@@ -440,18 +441,20 @@ class Helper {
 		$logger = wc_get_logger();
 
 		// Prepare message content.
-		/*$data = is_array( $message ) || is_object( $message )
+		/*
+		$data = is_array( $message ) || is_object( $message )
 			? wp_json_encode( $message, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT )
 			: (string) $message;*/
 
 		// Create meaningful log message with category prefix if available.
-		/*$formatted_message = ! empty( $category )
+		/*
+		$formatted_message = ! empty( $category )
 			? "[{$category}] {$data}"
 			: $data;*/
 
 		// Set context for log entry.
 		$context = array(
-			'source'    => 'lemonway' . ( ! empty( $source ) ? '-' . $source : '' ),
+			'source'  => 'lemonway' . ( ! empty( $source ) ? '-' . $source : '' ),
 			'context' => $message,
 		);
 

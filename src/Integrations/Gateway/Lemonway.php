@@ -103,7 +103,6 @@ class Lemonway extends WC_Payment_Gateway {
 		$this->init_form_fields();
 		$this->init_settings();
 
-
 		// Define user set variables.
 		$this->title       = $this->get_option( 'title' );
 		$this->description = $this->get_option( 'description' );
@@ -187,8 +186,7 @@ class Lemonway extends WC_Payment_Gateway {
 			$process_result = $this->paypalProcess( $order_id );
 		} elseif ( $payment_type === 'card' ) {
 			$process_result = $this->cardProcess( $order_id );
-		}
-		elseif ( $payment_type === 'applepay' ) {
+		} elseif ( $payment_type === 'applepay' ) {
 			$process_result = $this->applepayProcess( $order_id );
 		} elseif ( $payment_type === 'paybybank' ) {
 			$process_result = $this->paybybankProcess( $order_id );
@@ -216,7 +214,9 @@ class Lemonway extends WC_Payment_Gateway {
 		$order->update_meta_data( 'lemonway_payment_return_data', $process_result );
 		$order->update_meta_data( Helper::getOrderTransactionIdKey(), esc_html( $process_result['id'] ) );
 		$this->add_lemonway_transaction_note(
-			$order, $process_result['id'] );
+			$order,
+			$process_result['id']
+		);
 		$order->update_meta_data( 'lemonway_payment_type', $payment_type );
 		$order->update_meta_data( 'lemonway_payment_mode', Helper::getPaymentMode() );
 		$order->save();
@@ -437,7 +437,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 * Admin sees link, customer sees plain text.
 	 *
 	 * @param WC_Order $order
-	 * @param string $transaction_id
+	 * @param string   $transaction_id
 	 */
 	function add_lemonway_transaction_note( $order, $transaction_id ) {
 		if ( ! $order instanceof WC_Order ) {
@@ -446,7 +446,7 @@ class Lemonway extends WC_Payment_Gateway {
 
 		$order->add_order_note(
 			sprintf(
-				__('Lemonway transaction ID: %s', 'lemonway'),
+				__( 'Lemonway transaction ID: %s', 'lemonway' ),
 				esc_html( $transaction_id )
 			),
 			false // admin-only

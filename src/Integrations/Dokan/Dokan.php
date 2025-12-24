@@ -101,7 +101,7 @@ class Dokan {
 	public $vendor_id = null;
 
 	public $lemonway_account_id = null;
-	public $lemonway_wallet_id = null;
+	public $lemonway_wallet_id  = null;
 
 	/**
 	 * Initialize the class.
@@ -120,14 +120,22 @@ class Dokan {
 		add_filter( 'dokan_withdraw_method_additional_info', array( $this, 'additionalInfo' ), 10, 2 );
 
 		// vndor withdraw.
-		add_filter( 'dokan_get_seller_active_withdraw_methods', array(
-			$this,
-			'customMethodInActiveWithdrawMethod'
-		), 99, 2 );
-		add_filter( 'dokan_withdraw_withdrawable_payment_methods', array(
-			$this,
-			'includeMethodInWithdrawMethodSection'
-		) );
+		add_filter(
+			'dokan_get_seller_active_withdraw_methods',
+			array(
+				$this,
+				'customMethodInActiveWithdrawMethod',
+			),
+			99,
+			2
+		);
+		add_filter(
+			'dokan_withdraw_withdrawable_payment_methods',
+			array(
+				$this,
+				'includeMethodInWithdrawMethodSection',
+			)
+		);
 
 		// Remove payment nav form vendor dashboard.
 		add_filter( 'dokan_get_dashboard_nav', array( $this, 'dokanNav' ) );
@@ -173,7 +181,7 @@ class Dokan {
 	 * @return array
 	 */
 	public function dokanNav( $urls ) {
-		//$user_id = get_current_user_id();
+		// $user_id = get_current_user_id();
 
 		if ( ! dokan_is_seller_enabled( $this->vendor_id ) ) {
 			unset( $urls['settings']['submenu']['payment'] );
@@ -259,7 +267,7 @@ class Dokan {
 	 *
 	 * Modifies the list of required fields for Lemonway payment settings in Dokan.
 	 *
-	 * @param array $required_fields Current required fields.
+	 * @param array  $required_fields Current required fields.
 	 * @param string $payment_method_id Payment method identifier.
 	 *
 	 * @return array Modified list of required fields.
@@ -309,7 +317,6 @@ class Dokan {
 	 *
 	 * @return bool True if connected, false otherwise.
 	 * @since DOKAN_PRO_SINCE
-	 *
 	 */
 	public function isSellerConnected() {
 		$is_connected   = false;
@@ -420,7 +427,7 @@ class Dokan {
 		if ( ! is_wp_error( $documents ) && ! empty( $documents['documents'] ) ) :
 			?>
 			<div class="lemonway-uploaded-document">
-				<h4><?php esc_html_e( 'Updated Documents', 'lemonway' ) ?></h4>
+				<h4><?php esc_html_e( 'Updated Documents', 'lemonway' ); ?></h4>
 				<ul class="grid-list">
 					<?php
 					foreach ( $documents['documents'] as $value ) :
@@ -431,7 +438,7 @@ class Dokan {
 						?>
 						<li>
 							<a href="<?php echo esc_url( wp_get_attachment_url( $attachment_id ) ); ?>" target="_blank"
-							   rel="noopener noreferrer">
+								rel="noopener noreferrer">
 								<h4>
 									<?php echo esc_attr( $this->lemonway_api->documentTypes( $value['type'] ) ); ?>
 								</h4>
@@ -445,12 +452,12 @@ class Dokan {
 								</p>
 							<?php endif; ?>
 						</li>
-					<?php
+						<?php
 					endforeach;
 					?>
 				</ul>
 			</div>
-		<?php
+			<?php
 		endif;
 	}
 }

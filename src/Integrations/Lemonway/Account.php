@@ -69,7 +69,7 @@ class Account extends Api {
 	 * @return array|bool|mixed|string|string[]|WP_Error
 	 */
 	public function getDetails( string $wallet_id, $key = null ) {
-		$url  = $this->makeUrl( $this->type . '/' . $wallet_id );
+		$url = $this->makeUrl( $this->type . '/' . $wallet_id );
 
 		$args = array(
 			'url'    => $url,
@@ -202,7 +202,7 @@ class Account extends Api {
 		$method = 'post';
 
 		// Helper: safe date conversion.
-		$parse_date = function( $date ) {
+		$parse_date = function ( $date ) {
 			return ! empty( $date ) ? sanitize_text_field( date( 'Y-m-d', strtotime( $date ) ) ) : '';
 		};
 
@@ -210,31 +210,32 @@ class Account extends Api {
 			'method' => $method,
 			'url'    => $url,
 			'data'   => array(
-				'legalEntity' => array(
+				'legalEntity'         => array(
 					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
 					'type'               => sanitize_text_field( 'COMPANY' ),
 					'registrationNumber' => sanitize_text_field( $data['company_registrationNumber'] ?? '' ),
-					'registrationDate'   =>$parse_date( $data['company_registrationDate'] ?? '' ),
-					'address'            => array( 'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ) )
+					'registrationDate'   => $parse_date( $data['company_registrationDate'] ?? '' ),
+					'address'            => array( 'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ) ),
 				),
 				'legalRepresentative' => array(
-					'email'        => sanitize_email( $data['email'] ?? '' ),
-					'firstName'    => sanitize_text_field( $data['firstname'] ?? '' ),
-					'lastName'     => sanitize_text_field( $data['lastname'] ?? '' ),
-					'birthDate'    => $parse_date( $data['birth_date'] ?? '' ),
-					'nationalities'  => array(
-						sanitize_text_field( $data['nationality'] ?? '' )
+					'email'         => sanitize_email( $data['email'] ?? '' ),
+					'firstName'     => sanitize_text_field( $data['firstname'] ?? '' ),
+					'lastName'      => sanitize_text_field( $data['lastname'] ?? '' ),
+					'birthDate'     => $parse_date( $data['birth_date'] ?? '' ),
+					'nationalities' => array(
+						sanitize_text_field( $data['nationality'] ?? '' ),
 					),
-					'birthCountry' => sanitize_text_field( $data['birth_country'] ?? '' ),
-					'address'      => array(
+					'birthCountry'  => sanitize_text_field( $data['birth_country'] ?? '' ),
+					'address'       => array(
 						'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ),
 					),
 				),
-				'profile'            => sanitize_text_field( 'MERCHANT' ),
-			)
+				'profile'             => sanitize_text_field( 'MERCHANT' ),
+			),
 		);
 
-		/*if ( ! $merchant_id ) :
+		/*
+		if ( ! $merchant_id ) :
 			$args['data']['walletId'] = $this->generateSellerUniqueAccountId( sanitize_text_field( $data['vendor_id'] ?? '' ) . '-user-' );
 		endif; */
 
@@ -268,7 +269,7 @@ class Account extends Api {
 		 */
 		if ( 'AWAITING_INFORMATION' === $account_status ) {
 
-			$payload = $args['data'];
+			$payload                = $args['data'];
 			$payload['accountId']   = sanitize_text_field( $account_id );
 			$payload['redirectUrl'] = esc_url(
 				dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' )
@@ -287,7 +288,7 @@ class Account extends Api {
 		return $onboarding;
 	}
 
-	public function onboarding( $onboarding_id = null, $data = [] ) {
+	public function onboarding( $onboarding_id = null, $data = array() ) {
 
 		if ( $onboarding_id ) {
 			$url    = $this->makeUrl( "onboardings/{$onboarding_id}/resume", 'onboarding' );
@@ -297,10 +298,10 @@ class Account extends Api {
 			$method = 'post';
 		}
 
-		$args = [
+		$args = array(
 			'method' => $method,
 			'url'    => $url,
-		];
+		);
 
 		if ( ! empty( $data ) ) {
 			$args['data'] = $data;
@@ -315,7 +316,7 @@ class Account extends Api {
 
 		$args = array(
 			'method' => $method,
-			'url'    => $url
+			'url'    => $url,
 		);
 
 		return $this->makeRequest( $args );
@@ -323,7 +324,7 @@ class Account extends Api {
 
 	public function getAccountStatus( $account_id ) {
 
-		if( empty( $account_id ) ) {
+		if ( empty( $account_id ) ) {
 			return false;
 		}
 
@@ -346,7 +347,7 @@ class Account extends Api {
 
 	public function getWalletStatus( $wallet_id, $type = null ) {
 
-		if( empty( $wallet_id ) ) {
+		if ( empty( $wallet_id ) ) {
 			return false;
 		}
 
@@ -364,7 +365,7 @@ class Account extends Api {
 			);
 		}
 
-		if( $type === 'text' ) {
+		if ( $type === 'text' ) {
 			return $this->walletStatus( $response['status'] );
 		}
 
@@ -406,7 +407,6 @@ class Account extends Api {
 			'status'  => false,
 			'message' => __( 'Vendor has not accepted payments yet.', 'lemonway' ),
 		);
-
 	}
 
 	/**

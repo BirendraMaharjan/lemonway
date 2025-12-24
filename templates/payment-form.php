@@ -17,7 +17,7 @@
 
 	<div class="lemonway-payment-method-item lemonway-payment-methods">
 		<input type="radio" id="lemonway-payment-type-applepay" name="lemonway_payment_type"
-		       class="lemonway-payment-type applepay" value="applepay"/>
+				class="lemonway-payment-type applepay" value="applepay"/>
 		<label for="lemonway-payment-type-applepay">
 			<apple-pay-button id="lemonway-applepay-button" buttonstyle="black" type="order" locale="en-US"></apple-pay-button></label>
 	</div>

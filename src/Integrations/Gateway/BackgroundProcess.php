@@ -53,26 +53,27 @@ class BackgroundProcess {
 
 		add_action( 'lemonway_account_status_checking', array( $this, 'account_status_checking' ) );
 
-		/*add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
+		/*
+		add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
 		add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );*/
 
-		add_action('current_screen', array($this, 'trigger_on_order_edit_page') );
+		add_action( 'current_screen', array( $this, 'trigger_on_order_edit_page' ) );
 	}
 
 	function trigger_on_order_edit_page( $screen ) {
 		$order_id = 0;
 
 		// For legacy orders (CPT)
-		if ($screen->id === 'shop_order' && isset($_GET['post'])) {
-			$order_id = intval($_GET['post']);
+		if ( $screen->id === 'shop_order' && isset( $_GET['post'] ) ) {
+			$order_id = intval( $_GET['post'] );
 		}
 
 		// For HPOS orders
-		if ($screen->id === 'woocommerce_page_wc-orders' && isset($_GET['id'])) {
-			$order_id = intval($_GET['id']);
+		if ( $screen->id === 'woocommerce_page_wc-orders' && isset( $_GET['id'] ) ) {
+			$order_id = intval( $_GET['id'] );
 		}
 
-		if ($order_id > 0) {
+		if ( $order_id > 0 ) {
 			do_action( 'lemonway_payment_p2p_transaction', $order_id );
 			do_action( 'lemonway_payment_status_checking', $order_id );
 		}
@@ -102,7 +103,7 @@ class BackgroundProcess {
 
 		$log_message = array(
 			'Schedule Account Status' => 'account_status_checking',
-			'Message'    => 'User Query',
+			'Message'                 => 'User Query',
 		);
 
 		if ( ! empty( $user_id ) ) {
@@ -110,7 +111,7 @@ class BackgroundProcess {
 			$user_id = (int) $user_id;
 
 			// Early guard: already connected
-			if ( !empty( Helper::getMerchantId( $user_id ) ) ) {
+			if ( ! empty( Helper::getMerchantId( $user_id ) ) ) {
 				$log_message['Message'] = 'Already Connected';
 				Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
 				return true;
@@ -120,44 +121,46 @@ class BackgroundProcess {
 
 		} else {
 
-			$user_query = new WP_User_Query( array(
-				'meta_query' => array(
-					array(
-						'key'     => Helper::getMerchantAccountIdKey(),
-						'value'   => '',
-						'compare' => '!=',
-					),
-					array(
-						'relation' => 'OR',
+			$user_query = new WP_User_Query(
+				array(
+					'meta_query'    => array(
 						array(
-							'key'     => Helper::getMerchantKey(),
+							'key'     => Helper::getMerchantAccountIdKey(),
 							'value'   => '',
-							'compare' => '=',
+							'compare' => '!=',
 						),
 						array(
-							'key'     => Helper::getMerchantKey(),
-							'value'   => '',
-							'compare' => 'NOT EXISTS',
+							'relation' => 'OR',
+							array(
+								'key'     => Helper::getMerchantKey(),
+								'value'   => '',
+								'compare' => '=',
+							),
+							array(
+								'key'     => Helper::getMerchantKey(),
+								'value'   => '',
+								'compare' => 'NOT EXISTS',
+							),
+						),
+						// 3️⃣ Exclude currently blocked users
+						array(
+							'relation' => 'OR',
+							array(
+								'key'     => 'lemonway_account_blocked_until',
+								'value'   => $now,
+								'compare' => '<',
+								'type'    => 'NUMERIC',
+							),
+							array(
+								'key'     => 'lemonway_account_blocked_until',
+								'compare' => 'NOT EXISTS',
+							),
 						),
 					),
-					// 3️⃣ Exclude currently blocked users
-					array(
-						'relation' => 'OR',
-						array(
-							'key'     => 'lemonway_account_blocked_until',
-							'value'   => $now,
-							'compare' => '<',
-							'type'    => 'NUMERIC',
-						),
-						array(
-							'key'     => 'lemonway_account_blocked_until',
-							'compare' => 'NOT EXISTS',
-						),
-					),
-				),
-				'fields'        => array( 'ID' ),
-				'cache_results' => false,
-			) );
+					'fields'        => array( 'ID' ),
+					'cache_results' => false,
+				)
+			);
 
 			$users = $user_query->get_results();
 
@@ -170,11 +173,14 @@ class BackgroundProcess {
 
 		foreach ( $users as $user ) {
 
-			 $user_id      = (int) $user->ID;
+			$user_id = (int) $user->ID;
 
-			$log_message = array_merge( $log_message, array(
-				'User ID' => $user_id,
-			) );
+			$log_message = array_merge(
+				$log_message,
+				array(
+					'User ID' => $user_id,
+				)
+			);
 
 			// Final guard (covers both modes)
 			if ( Helper::getMerchantId( $user_id ) ) {
@@ -191,12 +197,14 @@ class BackgroundProcess {
 				continue;
 			}
 
-
 			$lw_account_details = $Account->getLegalAccount( $lw_account_id );
-			$log_message = array_merge( $log_message, array(
-				'Account ID' => $lw_account_id,
-				'Account Status' => $lw_account_details['status'],
-			) );
+			$log_message        = array_merge(
+				$log_message,
+				array(
+					'Account ID'     => $lw_account_id,
+					'Account Status' => $lw_account_details['status'],
+				)
+			);
 
 			if (
 				empty( $lw_account_details['status'] ) ||
@@ -210,7 +218,6 @@ class BackgroundProcess {
 				continue;
 			}
 
-
 			// Final guard: don't overwrite existing merchant ID
 			if ( ! empty( Helper::getMerchantId( $user_id ) ) ) {
 				$log_message['Message'] = 'Merchant Account exists';
@@ -220,16 +227,15 @@ class BackgroundProcess {
 
 			$wallet_id = $lw_account_details['profiles'][0]['wallets'][0]['id'];
 
-			$log_message['Message'] = 'Merchant Account Wallet ID updated';
+			$log_message['Message']   = 'Merchant Account Wallet ID updated';
 			$log_message['Wallet ID'] = $wallet_id;
 			Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
 
 			Helper::updateMerchantId( $user_id, $wallet_id );
 
-			 return true;
+			return true;
 
 		}
-
 	}
 
 	public function payment_status_checking( $order_id = null ) {
@@ -321,7 +327,6 @@ class BackgroundProcess {
 			'Schedule P2P Transaction' => 'schedule_p2p_transaction',
 		);
 
-
 		// Load specific order if ID provided.
 		if ( $order_id ) {
 			$order = wc_get_order( $order_id );
@@ -378,10 +383,13 @@ class BackgroundProcess {
 
 		foreach ( $orders as $order ) {
 
-			$order_id      = $order->get_id();
-			$log_message = array_merge( $log_message, array(
-				'Parent Order ID' => $order_id,
-			) );
+			$order_id    = $order->get_id();
+			$log_message = array_merge(
+				$log_message,
+				array(
+					'Parent Order ID' => $order_id,
+				)
+			);
 
 			if ( $order->get_meta( 'lemonway_p2p_transaction_status' ) === 'completed' ) {
 
@@ -390,7 +398,6 @@ class BackgroundProcess {
 
 				continue;
 			}
-
 
 			$transition_id = Helper::getOrderTransactionID( $order_id );
 
@@ -401,15 +408,18 @@ class BackgroundProcess {
 
 				continue;
 			}
-			$log_message = array_merge( $log_message, array(
-				'Transition ID' => $transition_id,
-			) );
+			$log_message = array_merge(
+				$log_message,
+				array(
+					'Transition ID' => $transition_id,
+				)
+			);
 
 			$response = $transaction_api->retrieve( $transition_id );
 
 			if ( is_wp_error( $response ) ) {
 
-				$log_message['Message'] = 'Transition ID retrieve error';
+				$log_message['Message']      = 'Transition ID retrieve error';
 				$log_message['API Response'] = $response;
 				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
 				continue;
@@ -419,7 +429,7 @@ class BackgroundProcess {
 			$transaction_status = $response['transactions']['value'][0]['status'] ?? null;
 			if ( $transaction_status !== 0 ) {
 
-				$log_message['Message'] = 'Transition Status not equal to 0';
+				$log_message['Message']           = 'Transition Status not equal to 0';
 				$log_message['Transition Status'] = $transaction_status;
 				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
 
@@ -430,22 +440,25 @@ class BackgroundProcess {
 			$transaction_history = $order->get_meta( 'lemonway_payment_settlement_details', true );
 			$transaction_history = ! empty( $transaction_history ) ? $transaction_history : array();
 			$all_success         = true;
-			$data = $vendor_id = $payment_response = null;
+			$data                = $vendor_id = $payment_response = null;
 
 			foreach ( $sub_orders as $sub_order ) {
 
 				$sub_order_id = $sub_order->get_id();
 
-				$log_message = array_merge( $log_message, array(
-					'Sub Order ID' => $sub_order_id,
-				) );
+				$log_message = array_merge(
+					$log_message,
+					array(
+						'Sub Order ID' => $sub_order_id,
+					)
+				);
 
 				if (
 					$sub_order->get_meta( 'lemonway_p2p_transaction_id', true ) ||
 					$sub_order->get_meta( 'completed', true )
 				) {
 
-					$log_message['Message'] = 'Order already processed';
+					$log_message['Message']      = 'Order already processed';
 					$log_message['Order Status'] = $sub_order->get_meta( 'completed', true );
 					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
 
@@ -456,7 +469,7 @@ class BackgroundProcess {
 				$retry_after = (int) $sub_order->get_meta( 'lemonway_p2p_retry_after', true );
 				if ( $retry_after && $retry_after > current_datetime()->getTimestamp() ) {
 
-					$log_message['Message'] = 'Order skip to processed';
+					$log_message['Message']     = 'Order skip to processed';
 					$log_message['Retry After'] = $retry_after;
 					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
 
@@ -466,9 +479,9 @@ class BackgroundProcess {
 				$vendor_id          = dokan_get_seller_id_by_order( $sub_order_id );
 				$vendor_earning     = dokan()->commission->get_earning_by_order( $sub_order, 'seller' );
 				$vendor_merchant_id = Helper::getMerchantId( $vendor_id );
-				$vendor_account_id = Helper::getMerchantAccountId( $vendor_id );
+				$vendor_account_id  = Helper::getMerchantAccountId( $vendor_id );
 
-				$Account = new Account();
+				$Account            = new Account();
 				$has_payment_accept = $Account->hasPaymentAccept( $vendor_account_id, $vendor_merchant_id );
 
 				if ( ! $has_payment_accept['status'] ) {
@@ -501,10 +514,9 @@ class BackgroundProcess {
 					$sub_order->update_meta_data( 'lemonway_p2p_retry_after', current_datetime()->getTimestamp() + DAY_IN_SECONDS );
 					$sub_order->save();
 
-
-					$log_message['Message'] = 'P2P transition failed & P2P skipped – vendor not found. Will retry after 24h.';
-					$log_message['Data'] = $data;
-					$log_message['Vendor ID'] = $vendor_id;
+					$log_message['Message']      = 'P2P transition failed & P2P skipped – vendor not found. Will retry after 24h.';
+					$log_message['Data']         = $data;
+					$log_message['Vendor ID']    = $vendor_id;
 					$log_message['API Response'] = $payment_response;
 					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
 
@@ -534,9 +546,9 @@ class BackgroundProcess {
 
 				if ( $all_success ) {
 
-					$log_message['Message'] = 'Settlement transition successful';
-					$log_message['Data'] = $data;
-					$log_message['Vendor ID'] = $vendor_id;
+					$log_message['Message']      = 'Settlement transition successful';
+					$log_message['Data']         = $data;
+					$log_message['Vendor ID']    = $vendor_id;
 					$log_message['API Response'] = $payment_response;
 					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
 

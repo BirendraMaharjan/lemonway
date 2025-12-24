@@ -82,8 +82,8 @@ class SettingDokan {
 	 * @return array The form fields.
 	 */
 	public function fields() {
-		$fields          = array();
-		$fields['step1'] = array(
+		$fields                = array();
+		$fields['step1']       = array(
 			'email'           => array(
 				'name'          => 'settings[lemonway][email]',
 				'type'          => 'email',
@@ -104,7 +104,7 @@ class SettingDokan {
 			),
 		);
 		$fields['information'] = array(
-			'email'           => array(
+			'email'                         => array(
 				'name'          => 'settings[lemonway][email]',
 				'type'          => 'email',
 				'label'         => esc_html__( 'Email', 'lemonway' ),
@@ -114,7 +114,7 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid email address', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
-			'company_name'                => array(
+			'company_name'                  => array(
 				'name'          => 'settings[lemonway][company_name]',
 				'type'          => 'text',
 				'label'         => esc_html__( 'Company Name', 'lemonway' ),
@@ -124,7 +124,7 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid Company name', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
-			'company_registrationNumber'  => array(
+			'company_registrationNumber'    => array(
 				'name'          => 'settings[lemonway][company_registrationNumber]',
 				'type'          => 'text',
 				'label'         => esc_html__( 'Company Registration Number', 'lemonway' ),
@@ -134,7 +134,7 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid Company Registration Number', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
-			'company_registrationDate'    => array(
+			'company_registrationDate'      => array(
 				'name'          => 'settings[lemonway][company_registrationDate]',
 				'type'          => 'date',
 				'label'         => esc_html__( 'Company Registration Date', 'lemonway' ),
@@ -143,7 +143,7 @@ class SettingDokan {
 				'class'         => 'dokan-form-group',
 				'placeholder'   => esc_html__( 'Select Company Registration Date', 'lemonway' ),
 			),
-			'company_registrationCountry' => array(
+			'company_registrationCountry'   => array(
 				'name'          => 'settings[lemonway][company_registrationCountry]',
 				'type'          => 'select',
 				'label'         => esc_html__( 'Company Registration Country', 'lemonway' ),

@@ -10,8 +10,8 @@
  */
 
 // Initialize Lemonway Dokan integration classes.
-$lw_dokan         = $args['lw_dokan'];
-$lw_wallet_id  = $lw_dokan->lemonway_wallet_id;
+$lw_dokan       = $args['lw_dokan'];
+$lw_wallet_id   = $lw_dokan->lemonway_wallet_id;
 $lw_linked_bank = $lw_dokan->iban->isLinkedIban( $lw_wallet_id );
 
 ?>

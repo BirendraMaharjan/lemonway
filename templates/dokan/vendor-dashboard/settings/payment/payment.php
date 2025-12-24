@@ -30,10 +30,10 @@ $lw_page = isset( $_GET['lemonway-page'] ) ? sanitize_text_field( wp_unslash( $_
 			</div>
 			<div>
 				<?php
-				$lw_dokan         = new Dokan();
+				$lw_dokan  = new Dokan();
 				$lw_status = $lw_dokan->lemonway_api->apiErrorMessage();
 				if ( $lw_status ) {
-					echo '<p>' . esc_html__( "We’re having trouble connecting right now. Please reload the page and try again.", 'lemonway' ) . '</p>';
+					echo '<p>' . esc_html__( 'We’re having trouble connecting right now. Please reload the page and try again.', 'lemonway' ) . '</p>';
 					return;
 				}
 

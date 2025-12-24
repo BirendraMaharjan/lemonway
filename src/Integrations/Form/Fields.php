@@ -156,10 +156,10 @@ class Fields {
 			: '';
 
 		return '<div class="form-group ' . $class . ' field-type-' . esc_attr( $type ) . '">' .
-		       $label .
-		       $input_html .
-		       $description .
-		       '</div>';
+				$label .
+				$input_html .
+				$description .
+				'</div>';
 	}
 
 	/**

@@ -47,7 +47,8 @@ class VendorProfile extends Dokan {
 			case 'information':
 				$result = $this->information( $post_data );
 				break;
-			/*	case 'step1':
+			/*
+				case 'step1':
 			$result = $this->checkEmail( $post_data );
 				break;
 			case 'verification':
@@ -273,7 +274,7 @@ class VendorProfile extends Dokan {
 			'vendor_id'    => $vendor_id,
 		);
 
-		if ( ! is_email( $new_data['email']  ) ) {
+		if ( ! is_email( $new_data['email'] ) ) {
 			wp_send_json_error( esc_html__( 'Invalid email address.', 'lemonway' ) );
 		}
 
@@ -297,13 +298,12 @@ class VendorProfile extends Dokan {
 			$new_data[ $key ] = sanitize_text_field( $data[ $key ] ?? '' );
 		}
 
-		//$account_id = '';
+		// $account_id = '';
 		$account_id = get_user_meta( $vendor_id, Helper::getMerchantAccountIdKey(), true );
-		//$account_id = '36f1fa1c-cf30-4bbd-bbb6-fa999ae64eb7';
-		$account = $this->account->createLegalAccount( $new_data, $account_id);
+		// $account_id = '36f1fa1c-cf30-4bbd-bbb6-fa999ae64eb7';
+		$account = $this->account->createLegalAccount( $new_data, $account_id );
 
-
-		//print_r($account->get_error_message()['message'][0]);
+		// print_r($account->get_error_message()['message'][0]);
 		if ( is_wp_error( $account ) ) {
 			$error_message = $account->get_error_message();
 
@@ -322,7 +322,7 @@ class VendorProfile extends Dokan {
 			$account_id = sanitize_text_field( $account['id'] );
 
 			$new_data[ Helper::getMerchantAccountIdKey() ] = $account_id;
-			$new_data['connected'] = true;
+			$new_data['connected']                         = true;
 
 			// Store inside Dokan settings.
 			$lemonway_setting[ $this->slug ][ Helper::getPaymentMode() ] = $new_data;
@@ -355,7 +355,6 @@ class VendorProfile extends Dokan {
 		 * Fallback error.
 		 */
 		wp_send_json_error( esc_html__( 'Lemonway account processing error.', 'lemonway' ) );
-
 	}
 
 	public function uploadDocument( $data ) {
@@ -447,7 +446,7 @@ class VendorProfile extends Dokan {
 		}
 
 		$upload_document = $this->account->uploadDocument( $wallet_id, $upload_id, $document_type );
-		//var_dump($upload_document);
+		// var_dump($upload_document);
 
 		if ( is_wp_error( $upload_document ) ) {
 			$this->deleteAttachment( $upload_id );
@@ -462,7 +461,7 @@ class VendorProfile extends Dokan {
 				'upload_failed',
 				sprintf(
 				/* translators: %s: document label */
-					esc_html__( '%s: %s', 'lemonway' ),
+					esc_html__( '%1$s: %2$s', 'lemonway' ),
 					$value['label'],
 					$message
 				)
@@ -487,11 +486,10 @@ class VendorProfile extends Dokan {
 		$upload_file = wp_handle_upload( $file, array( 'test_form' => false ) );
 		remove_filter( 'upload_dir', array( $this, 'customUploadFolder' ) );
 
-
 		if ( $upload_file && ! isset( $upload_file['error'] ) ) {
 			// File uploaded successfully.
-			$filename      = $upload_file['file'];
-			$filetype      = wp_check_filetype( $filename, null );
+			$filename = $upload_file['file'];
+			$filetype = wp_check_filetype( $filename, null );
 
 			$attachment = array(
 				'guid'           => $upload_file['url'],
@@ -504,7 +502,7 @@ class VendorProfile extends Dokan {
 			// Insert the attachment into the WordPress media library.
 			$attach_id = wp_insert_attachment( $attachment, $filename );
 
-			require_once( ABSPATH . 'wp-admin/includes/image.php' );
+			require_once ABSPATH . 'wp-admin/includes/image.php';
 			$attach_data = wp_generate_attachment_metadata( $attach_id, $filename );
 			wp_update_attachment_metadata( $attach_id, $attach_data );
 
@@ -633,7 +631,7 @@ class VendorProfile extends Dokan {
 	}
 
 	public function customUploadFolder( $uploads ) {
-		$subdir = '/lemonway/' . date('Y') . '/' . date('m');
+		$subdir = '/lemonway/' . date( 'Y' ) . '/' . date( 'm' );
 
 		// Ensure folder exists
 		$full_path = $uploads['basedir'] . $subdir;
@@ -641,7 +639,7 @@ class VendorProfile extends Dokan {
 		if ( ! file_exists( $full_path ) ) {
 			$created = wp_mkdir_p( $full_path );
 			if ( ! $created ) {
-				error_log('Failed to create directory: ' . $full_path);
+				error_log( 'Failed to create directory: ' . $full_path );
 				$uploads['error'] = 'Could not create upload directory';
 				return $uploads;
 			}
@@ -649,15 +647,15 @@ class VendorProfile extends Dokan {
 
 		// Check if writable
 		if ( ! is_writable( $full_path ) ) {
-			error_log('Directory not writable: ' . $full_path);
+			error_log( 'Directory not writable: ' . $full_path );
 			$uploads['error'] = 'Upload directory is not writable';
 			return $uploads;
 		}
 
-		$uploads['path']    = $full_path;
-		$uploads['url']     = $uploads['baseurl'] . $subdir;
-		$uploads['subdir']  = $subdir;
-		$uploads['error']   = false;
+		$uploads['path']   = $full_path;
+		$uploads['url']    = $uploads['baseurl'] . $subdir;
+		$uploads['subdir'] = $subdir;
+		$uploads['error']  = false;
 
 		return $uploads;
 	}
