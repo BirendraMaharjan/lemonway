@@ -300,7 +300,7 @@ class Settings {
 		}
 
 		// Get the order object
-		$order = wc_get_order( $post->ID );
+		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'Order not found.', 'lemonway' ) . '</p>';
 			return;

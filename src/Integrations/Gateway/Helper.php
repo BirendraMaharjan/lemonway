@@ -317,10 +317,15 @@ class Helper {
 	 * @return string The order's transaction ID.
 	 */
 	public static function getOrderTransactionID( $order ) {
-		if ( ! is_object( $order ) ) {
+		if ( ! $order instanceof WC_Order ) {
 			$order = wc_get_order( $order );
 		}
-		return $order->get_meta( static::getOrderTransactionIdKey() );
+
+		if ( ! $order ) {
+			return '';
+		}
+
+		return (string) $order->get_meta( static::getOrderTransactionIdKey(), true );
 	}
 
 	public static function getOrderTransferIdKey( $test_mode = null ) {

@@ -58,7 +58,6 @@ class Payment extends Api {
 			'displayName' => 'Santerris market',
 			'domainName'  => 'santerris.market',
 		);
-		print_r( $data );
 		$url  = $this->makeUrl( 'xpay/apple/session' );
 		$args = array(
 			'url'  => $url,
@@ -68,7 +67,6 @@ class Payment extends Api {
 
 		$result = $this->makeRequest( $args );
 		print_r( $result );
-		exit;
 	}
 	public function paybybankinit( array $data ) {
 		$url  = $this->makeUrl( '/moneyins/paybybank/transfer/init' );

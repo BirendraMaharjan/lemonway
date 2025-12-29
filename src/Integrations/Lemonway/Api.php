@@ -50,6 +50,13 @@ class Api {
 	protected $api_base_url;
 
 	/**
+	 * Lemonway API version.
+	 *
+	 * @var string version for the API.
+	 */
+	protected $api_version = 'v2';
+
+	/**
 	 * Additional request headers for API requests.
 	 *
 	 * @var array Additional request headers.
@@ -100,7 +107,12 @@ class Api {
 	 * @return string The full URL.
 	 */
 	public function makeUrl( $path, $type = '' ): string {
-		return $type === 'onboarding' ? trailingslashit( $this->api_onboarding_base_url ) . $path : trailingslashit( $this->api_base_url ) . 'v2/' . $path;
+		$path = ltrim( $path, '/' );
+		$base_url = ( 'onboarding' === $type )
+			? $this->api_onboarding_base_url
+			: trailingslashit( $this->api_base_url ) . $this->api_version;
+
+		return trailingslashit( $base_url ) . $path;
 	}
 
 	/**
