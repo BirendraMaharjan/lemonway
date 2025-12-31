@@ -27,7 +27,7 @@ jQuery(function ($) {
 		});
 	}
 
-	const lemonyApp = {
+	window.lemonyApp = {
 		init() {
 			this.attachEventListeners();
 			this.toggleAccount();
@@ -284,3 +284,48 @@ jQuery(function ($) {
 
 	lemonyApp.init();
 });
+
+
+/** Admin vendor
+ * Check page: https://santerris.local/wp-admin/admin.php?page=dokan-dashboard#/vendors/1
+ *
+ * Working path: src/Integrations/Dokan/Admin/VendorProfile.php
+ *
+ * @todo check later on it
+ *
+ */
+window.wp.hooks.addFilter(
+	'dokan-admin-vendor-tabs',
+	'lemonway/add-lemonway-tab',
+	function ( tabs, vendor ) {
+		tabs.push( {
+			name: 'my_custom_tab',
+			title: wp.i18n.__( 'Lemonway Details', 'my-plugin' ),
+			component: VendorSettingsTab,
+			position: 10,
+		} );
+
+		return tabs;
+	}
+);
+const VendorSettingsTab = ({ vendor }) => {
+	const [ html, setHtml ] = wp.element.useState('');
+
+	wp.element.useEffect(() => {
+		wp.apiFetch({
+			path: `/my-plugin/v1/vendor-block?vendor_id=${vendor.id}`,
+		}).then((res) => {
+			setHtml(res.html || '');
+		});
+	}, [vendor.id]);
+
+	// Attach form submit
+	wp.element.useEffect(() => {
+		if (window.lemonyApp) {
+			window.lemonyApp.init();
+		}
+	}, [html]);
+
+	return wp.element.createElement('div', { dangerouslySetInnerHTML: { __html: html } });
+};
+

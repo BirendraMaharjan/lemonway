@@ -98,11 +98,8 @@ class UserProfile extends Dokan {
 	}
 
 	public function saveMetaFields( $user_id ) {
-		echo 'mane';
 		// Security check.
 		if ( ! current_user_can( 'edit_user', $user_id ) ) {
-			echo 'here';
-			exit;
 			return false;
 		}
 
