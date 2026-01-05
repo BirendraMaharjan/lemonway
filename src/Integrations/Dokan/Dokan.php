@@ -119,7 +119,7 @@ class Dokan {
 		add_filter( 'dokan_payment_settings_required_fields', array( $this, 'requiredFields' ), 10, 2 );
 		add_filter( 'dokan_withdraw_method_additional_info', array( $this, 'additionalInfo' ), 10, 2 );
 
-		// vndor withdraw.
+		// vendor withdraw.
 		add_filter(
 			'dokan_get_seller_active_withdraw_methods',
 			array(
@@ -310,13 +310,26 @@ class Dokan {
 		return $method_info;
 	}
 
+	public function lemonwayConnectionInfo( $echo = false) {
+
+		// Get the connection status as a translated string.
+		$connection_status = $this->isSellerConnected() ?
+			esc_html__( 'Connected', 'lemonway' ) :
+			esc_html__( 'Not Connected', 'lemonway' );
+
+		return sprintf(
+			'- %1$s : %2$s',
+			__( 'Connect', 'lemonway' ),
+			$connection_status
+		);
+	}
+
 	/**
 	 * Check if a seller is connected to a payment method.
 	 *
 	 * Checks if the current seller is connected to the Lemonway payment method.
 	 *
 	 * @return bool True if connected, false otherwise.
-	 * @since DOKAN_PRO_SINCE
 	 */
 	public function isSellerConnected() {
 		$is_connected   = false;
@@ -367,8 +380,6 @@ class Dokan {
 		if ( ! $vendor_id ) {
 			$vendor_id = $this->vendor_id;
 		}
-
-		$dokan_setting = get_user_meta( $vendor_id, $this->dokanSettingsKey(), true );
 
 		return $this->getDokanSettings( $vendor_id )['payment'][ $this->slug ][ Helper::getPaymentMode() ] ?? array();
 	}

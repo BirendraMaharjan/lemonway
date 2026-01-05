@@ -57,9 +57,7 @@ class VendorProfile extends Dokan {
 			<?php
 			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
 
-			if ( empty( $lemonway_args ) ) {
-				esc_html_e( 'Not Connected', 'lemonway' );
-			}
+			echo esc_html( $this->lemonwayConnectionInfo() );
 			?>
 
 			<div class="dokan-dashboard-header"></div>
