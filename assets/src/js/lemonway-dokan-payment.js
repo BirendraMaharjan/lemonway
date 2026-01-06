@@ -1,7 +1,6 @@
 /**
  * SASS
  */
-import '../sass/frontend.scss';
 const { __ } = wp.i18n;
 /**
  * JavaScript

@@ -317,8 +317,8 @@ class Dokan {
 			esc_html__( 'Connected', 'lemonway' ) :
 			esc_html__( 'Not Connected', 'lemonway' );
 
-		return sprintf(
-			'- %1$s : %2$s',
+		printf(
+			'%1$s : %2$s',
 			__( 'Connect', 'lemonway' ),
 			$connection_status
 		);
@@ -470,5 +470,23 @@ class Dokan {
 			</div>
 			<?php
 		endif;
+	}
+
+	public function lemonwayBalance() {
+
+		$merchant_id = Helper::getMerchantId( $this->vendor_id );
+		$balance     = $this->account->getDetails( $merchant_id, 'balance' );
+		if ( is_wp_error( $balance ) ) {
+			esc_html_e( 'Please reload and try later.', 'lemonway' );
+
+			return false;
+		}
+		?>
+		<p>
+			<?php esc_html_e( 'Lemonway Balance:', 'lemonway' ); ?>
+			<strong
+				class="lemonway-text-success"><?php echo wp_kses_post( wc_price( floatval( $balance / 100 ) ) ); ?></strong>
+		</p>
+		<?php
 	}
 }

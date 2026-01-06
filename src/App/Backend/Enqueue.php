@@ -52,9 +52,9 @@ class Enqueue extends Base {
 				array(
 					'type'      => 'enqueue',
 					'deps'      => array( 'jquery', 'wp-i18n' ),
-					'handle'    => 'dokan-payment-lemonway-js',
+					'handle'    => 'lemonway-dokan-payment',
 					'in_footer' => true,
-					'source'    => plugins_url( '/assets/public/js/dokan-payment-lemonway.js', LEMONWAY_PLUGIN_FILE ),
+					'source'    => plugins_url( '/assets/public/js/lemonway-dokan-payment.js', LEMONWAY_PLUGIN_FILE ),
 					'version'   => $this->plugin->version(),
 				),
 			) as $js ) {
@@ -65,7 +65,7 @@ class Enqueue extends Base {
 
 		// localize script and send variables.
 		wp_localize_script(
-			'dokan-payment-lemonway-js',
+			'lemonway-dokan-payment',
 			'ajaxObj',
 			array(
 				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),

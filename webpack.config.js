@@ -38,8 +38,9 @@ const projectFiles = {
 		filename: 'js/[name].js',
 		entry: {
 			frontend: projectPaths.projectJsPath + '/frontend.js',
-			'dokan-payment-lemonway': projectPaths.projectJsPath + '/dokan-payment-lemonway.js',
-			payment: projectPaths.projectJsPath + '/payment.js',
+			backend: projectPaths.projectJsPath + '/backend.js',
+			'lemonway-dokan-payment': projectPaths.projectJsPath + '/lemonway-dokan-payment.js',
+			'lemonway-checkout-payment': projectPaths.projectJsPath + '/lemonway-checkout-payment.js',
 		},
 		rules: {
 			test: /\.m?js$/,

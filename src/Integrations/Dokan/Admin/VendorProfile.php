@@ -58,6 +58,8 @@ class VendorProfile extends Dokan {
 			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
 
 			echo esc_html( $this->lemonwayConnectionInfo() );
+
+			$this->lemonwayBalance();
 			?>
 
 			<div class="dokan-dashboard-header"></div>
