@@ -32,22 +32,20 @@ $lw_page = isset( $_GET['lemonway-page'] ) ? sanitize_text_field( wp_unslash( $_
 				<?php
 				$lw_dokan  = new Dokan();
 				$lw_status = $lw_dokan->lemonway_api->apiErrorMessage();
+
 				if ( $lw_status ) {
-					echo '<p>' . esc_html__( 'We’re having trouble connecting right now. Please reload the page and try again.', 'lemonway' ) . '</p>';
-					return;
+					echo '<p>' . esc_html__( $lw_status['message'] ) . '</p>';
+				} else {
+					$args = array(
+						'lw_dokan' => $lw_dokan
+					);
+
+					lemonway()->templates()->get(
+						'dokan/vendor-dashboard/settings/payment/lemonway',
+						$lw_page,
+						$args
+					);
 				}
-
-				// Prepare args for template
-				$args = array(
-					'lw_dokan' => $lw_dokan, // pass the object here
-					// other variables you want to pass can go here
-				);
-
-				lemonway()->templates()->get(
-					'dokan/vendor-dashboard/settings/payment/lemonway',
-					$lw_page,
-					$args
-				);
 				?>
 			</div>
 		</div>

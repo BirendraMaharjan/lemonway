@@ -334,18 +334,18 @@ class Api {
 	 * Retrieves the error message from the API response.
 	 *
 	 * @param bool $display Whether to display the error message (default: false).
-	 * @return bool|string True if no error, otherwise the error message.
+	 * @return false | array True if no error, otherwise the error message.
 	 */
-	public function apiErrorMessage( bool $display = false ) {
+	public function apiErrorMessage( $display = false ) {
 
 		$api_check = $this->checkApi();
 
 		if ( is_wp_error( $api_check ) ) {
 			$error_data = $api_check->get_error_data();
-			$error      = is_null( $error_data ) ? array(
-				'code'    => 'API Error Response',
-				'message' => wp_json_encode( $this->errorMessage( $api_check->get_error_message() ), JSON_PRETTY_PRINT ),
-			) : $error_data;
+			$error = array(
+				'code'    => $error_data['code'],
+				'message' => $this->errorMessage( $error_data['message'] ),
+			);
 		} elseif ( ! empty( $api_check['error'] ) ) {
 			$error = array(
 				'code'    => $api_check['error']['code'],
@@ -356,7 +356,7 @@ class Api {
 		}
 
 		if ( ! $display ) {
-			return wp_json_encode( $error );
+			return $error;
 		}
 
 		$environment = $this->test_mode ? esc_html__( 'Sandbox', 'lemonway' ) : esc_html__( 'Production', 'lemonway' );
@@ -581,7 +581,7 @@ class Api {
 
 	public function errorMessage( $key = null ) {
 		$error_types = array(
-			'Forbidden'                               => esc_html__( 'Forbidden: Please try again.', 'lemonway' ),
+			'Forbidden'                               => esc_html__( 'We’re having trouble connecting right now. Please reload the page and try again.', 'lemonway' ),
 			'Not Found'                               => esc_html__( 'Please reload and try later.', 'lemonway' ),
 			"The requested resource with API version '2' does not support HTTP method 'GET'." => esc_html__( 'Please reload and try later.', 'lemonway' ),
 			'AMOUNT NOT ALLOWED'                      => esc_html__( 'Amount not allowed', 'lemonway' ),
