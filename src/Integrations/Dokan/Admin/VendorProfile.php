@@ -51,19 +51,17 @@ class VendorProfile extends Dokan {
 		?>
 		<div class="w-full rounded transition-all duration-300 border bg-white shadow p-6">
 		<form class="my-vendor-form" method="post">
-			<h3><?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?></h3>
+			<h2 class="text-lg"><?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?></h2>
 
 
 			<?php
 			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
 
-			echo esc_html( $this->lemonwayConnectionInfo() );
-
-			$this->lemonwayBalance();
+			$this->lemonwayConnectionInfo();
 			?>
-
+			<p><?php $this->lemonwayBalance(); ?></p>
 			<div class="dokan-dashboard-header"></div>
-			<table class="form-table">
+			<table class="form-table dataviews-view-table">
 				<tbody>
 
 				<tr>
@@ -91,14 +89,14 @@ class VendorProfile extends Dokan {
 				</tbody>
 			</table>
 			<!-- Connect Button -->
-			<button
+			<!--<button
 				class="button button-secondary lemonway-save-dokan-btn"
 				type="submit"
 				name="dokan_update_payment_settings"
 				data-action="information"
 			>
-				<?php esc_html_e( 'Connect Lemonway', 'lemonway' ); ?>
-			</button>
+				<?php /*esc_html_e( 'Connect Lemonway', 'lemonway' ); */?>
+			</button>-->
 		</form>
 		</div>
 		<?php

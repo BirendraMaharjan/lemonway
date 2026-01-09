@@ -310,19 +310,30 @@ class Dokan {
 		return $method_info;
 	}
 
-	public function lemonwayConnectionInfo( $echo = false) {
+	public function lemonwayConnectionInfo( $echo = true ) {
 
 		// Get the connection status as a translated string.
-		$connection_status = $this->isSellerConnected() ?
-			esc_html__( 'Connected', 'lemonway' ) :
-			esc_html__( 'Not Connected', 'lemonway' );
+		$connection_status = $this->isSellerConnected()
+			? esc_html__( 'Connected', 'lemonway' )
+			: esc_html__( 'Not Connected', 'lemonway' );
 
-		printf(
-			'%1$s : %2$s',
-			__( 'Connect', 'lemonway' ),
-			$connection_status
+		$output = sprintf(
+			'<div class="lemonway-connection-info">
+			<span class="lemonway-connection-label">%1$s</span>
+			<span class="lemonway-connection-status %3$s">%2$s</span>
+		</div>',
+			esc_html__( 'Connect', 'lemonway' ),
+			$connection_status,
+			$this->isSellerConnected() ? 'is-connected' : 'is-not-connected'
 		);
+
+		if ( ! $echo ) {
+			return $output;
+		}
+
+		echo wp_kses_post( $output );
 	}
+
 
 	/**
 	 * Check if a seller is connected to a payment method.
@@ -472,21 +483,39 @@ class Dokan {
 		endif;
 	}
 
-	public function lemonwayBalance() {
+	public function lemonwayBalance( $echo = true ) {
 
 		$merchant_id = Helper::getMerchantId( $this->vendor_id );
 		$balance     = $this->account->getDetails( $merchant_id, 'balance' );
-		if ( is_wp_error( $balance ) ) {
-			esc_html_e( 'Please reload and try later.', 'lemonway' );
 
-			return false;
+		if ( is_wp_error( $balance ) ) {
+			$output = sprintf(
+				'<div class="lemonway-balance lemonway-balance-error">%s</div>',
+				esc_html__( 'Please reload and try later.', 'lemonway' )
+			);
+
+			if ( ! $echo ) {
+				return $output;
+			}
+
+			echo wp_kses_post( $output );
+			return;
 		}
-		?>
-		<p>
-			<?php esc_html_e( 'Lemonway Balance:', 'lemonway' ); ?>
-			<strong
-				class="lemonway-text-success"><?php echo wp_kses_post( wc_price( floatval( $balance / 100 ) ) ); ?></strong>
-		</p>
-		<?php
+
+		$output = sprintf(
+			'<div class="lemonway-balance">
+			<span class="lemonway-balance-label">%1$s</span>
+			<strong class="lemonway-balance-amount lemonway-text-success">%2$s</strong>
+		</div>',
+			esc_html__( 'Lemonway Balance:', 'lemonway' ),
+			wp_kses_post( wc_price( floatval( $balance / 100 ) ) )
+		);
+
+		if ( ! $echo ) {
+			return $output;
+		}
+
+		echo wp_kses_post( $output );
 	}
+
 }

@@ -45,7 +45,9 @@ class UserProfile extends Dokan {
 		}
 
 		?>
-		<h3><?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?></h3>
+		<h3>
+			<?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?>
+		</h3>
 
 
 		<?php
@@ -63,7 +65,12 @@ class UserProfile extends Dokan {
 				<th><?php esc_html_e( 'Wallet/Merchant ID', 'lemonway' ); ?></th>
 				<td>
 					<label>
-						<input type="text" name="lemonway_wallet_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantId( $vendor_id ) ); ?>">
+						<input
+							type="text"
+							name="lemonway_wallet_id"
+							class="regular-text"
+							value="<?php echo esc_attr( Helper::getMerchantId( $vendor_id ) ); ?>"
+						>
 					</label>
 				</td>
 			</tr>
@@ -71,7 +78,12 @@ class UserProfile extends Dokan {
 				<th><?php esc_html_e( 'Account ID', 'lemonway' ); ?></th>
 				<td>
 					<label>
-						<input type="text" name="lemonway_account_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantAccountId( $vendor_id ) ); ?>">
+						<input
+							type="text"
+							name="lemonway_account_id"
+							class="regular-text"
+							value="<?php echo esc_attr( Helper::getMerchantAccountId( $vendor_id ) ); ?>"
+						>
 					</label>
 				</td>
 			</tr>
@@ -84,14 +96,14 @@ class UserProfile extends Dokan {
 			</tbody>
 		</table>
 		<!-- Connect Button -->
-		<button
+		<!--<button
 			class="button button-secondary lemonway-save-dokan-btn"
 			type="submit"
 			name="dokan_update_payment_settings"
 			data-action="information"
 		>
-			<?php esc_html_e( 'Connect Lemonway', 'lemonway' ); ?>
-		</button>
+			<?php /*esc_html_e( 'Connect Lemonway', 'lemonway' ); */ ?>
+		</button>-->
 		<?php
 	}
 
