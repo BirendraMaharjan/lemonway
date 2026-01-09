@@ -54,7 +54,7 @@ class UserProfile extends Dokan {
 		$vendor_id     = $user->ID;
 		$lemonway_args = $this->getLemonwaySettings( $vendor_id );
 
-		echo esc_html( $this->lemonwayConnectionInfo() );
+		echo wp_kses_post( $this->lemonwayConnectionInfo() );
 		?>
 
 		<div class="dokan-dashboard-header"></div>

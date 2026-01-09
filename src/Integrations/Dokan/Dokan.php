@@ -101,7 +101,7 @@ class Dokan {
 	public $vendor_id = null;
 
 	public $lemonway_account_id = null;
-	public $lemonway_wallet_id  = null;
+	public $lemonway_wallet_id = null;
 
 	/**
 	 * Initialize the class.
@@ -267,7 +267,7 @@ class Dokan {
 	 *
 	 * Modifies the list of required fields for Lemonway payment settings in Dokan.
 	 *
-	 * @param array  $required_fields Current required fields.
+	 * @param array $required_fields Current required fields.
 	 * @param string $payment_method_id Payment method identifier.
 	 *
 	 * @return array Modified list of required fields.
@@ -310,28 +310,24 @@ class Dokan {
 		return $method_info;
 	}
 
-	public function lemonwayConnectionInfo( $echo = true ) {
+	public function lemonwayConnectionInfo() {
 
 		// Get the connection status as a translated string.
 		$connection_status = $this->isSellerConnected()
-			? esc_html__( 'Connected', 'lemonway' )
+			? esc_html__( 'Connected : ', 'lemonway' )
 			: esc_html__( 'Not Connected', 'lemonway' );
 
-		$output = sprintf(
-			'<div class="lemonway-connection-info">
-			<span class="lemonway-connection-label">%1$s</span>
-			<span class="lemonway-connection-status %3$s">%2$s</span>
-		</div>',
+		return sprintf(
+			'
+					<div class="lemonway-connection-info">
+						<span class="lemonway-connection-label">%1$s</span>
+						<span class="lemonway-connection-status %3$s">%2$s</span>
+					</div>
+					',
 			esc_html__( 'Connect', 'lemonway' ),
 			$connection_status,
 			$this->isSellerConnected() ? 'is-connected' : 'is-not-connected'
 		);
-
-		if ( ! $echo ) {
-			return $output;
-		}
-
-		echo wp_kses_post( $output );
 	}
 
 
@@ -460,7 +456,7 @@ class Dokan {
 						?>
 						<li>
 							<a href="<?php echo esc_url( wp_get_attachment_url( $attachment_id ) ); ?>" target="_blank"
-								rel="noopener noreferrer">
+							   rel="noopener noreferrer">
 								<h4>
 									<?php echo esc_attr( $this->lemonway_api->documentTypes( $value['type'] ) ); ?>
 								</h4>
@@ -474,47 +470,36 @@ class Dokan {
 								</p>
 							<?php endif; ?>
 						</li>
-						<?php
+					<?php
 					endforeach;
 					?>
 				</ul>
 			</div>
-			<?php
+		<?php
 		endif;
 	}
 
-	public function lemonwayBalance( $echo = true ) {
+	public function lemonwayBalance() {
 
 		$merchant_id = Helper::getMerchantId( $this->vendor_id );
 		$balance     = $this->account->getDetails( $merchant_id, 'balance' );
 
 		if ( is_wp_error( $balance ) ) {
-			$output = sprintf(
+			return sprintf(
 				'<div class="lemonway-balance lemonway-balance-error">%s</div>',
-				esc_html__( 'Please reload and try later.', 'lemonway' )
+				$balance->get_error_message()
 			);
-
-			if ( ! $echo ) {
-				return $output;
-			}
-
-			echo wp_kses_post( $output );
-			return;
 		}
 
-		$output = sprintf(
-			'<div class="lemonway-balance">
-			<span class="lemonway-balance-label">%1$s</span>
-			<strong class="lemonway-balance-amount lemonway-text-success">%2$s</strong>
-		</div>',
+		return sprintf(
+			'
+					<div class="lemonway-balance">
+						<span class="lemonway-balance-label">%1$s</span>
+						<strong class="lemonway-balance-amount lemonway-text-success">%2$s</strong>
+					</div>
+					',
 			esc_html__( 'Lemonway Balance:', 'lemonway' ),
 			wp_kses_post( wc_price( floatval( $balance / 100 ) ) )
 		);
-
-		if ( ! $echo ) {
-			return $output;
-		}
-
-		echo wp_kses_post( $output );
 	}
 }

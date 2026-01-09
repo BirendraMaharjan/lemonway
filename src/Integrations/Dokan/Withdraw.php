@@ -40,9 +40,13 @@ class Withdraw extends Dokan {
 		// add_filter( 'dokan_withdraw_is_valid_request', array( $this, 'processWithdraw_approve' ), PHP_INT_MAX, 2 );
 		add_filter( 'dokan_withdraw_manual_request_enable', array( $this, 'validateWithdrawRequest' ), PHP_INT_MAX, 1 );
 		add_action( 'dokan_withdraw_content_after_balance_button', array( $this, 'renderWithdrawMessage' ), PHP_INT_MAX, 1 );
-		add_action( 'dokan_withdraw_content_after_balance', array( $this, 'lemonwayBalance' ) );
+		add_action( 'dokan_withdraw_content_after_balance', array( $this, 'displayLmonwayBalance' ) );
 
 		add_filter( 'dokan_after_withdraw_request', array( $this, 'processWithdraw' ), PHP_INT_MAX, 4 );
+	}
+
+	public function displayLmonwayBalance() {
+		echo wp_kses_post( $this->lemonwayBalance() );
 	}
 
 	public function sellerBalance( $earning ) {
