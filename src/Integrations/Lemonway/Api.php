@@ -342,7 +342,7 @@ class Api {
 
 		if ( is_wp_error( $api_check ) ) {
 			$error_data = $api_check->get_error_data();
-			$error = array(
+			$error      = array(
 				'code'    => $error_data['code'],
 				'message' => $this->errorMessage( $error_data['message'] ),
 			);

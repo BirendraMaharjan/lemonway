@@ -101,7 +101,7 @@ class Dokan {
 	public $vendor_id = null;
 
 	public $lemonway_account_id = null;
-	public $lemonway_wallet_id = null;
+	public $lemonway_wallet_id  = null;
 
 	/**
 	 * Initialize the class.
@@ -267,7 +267,7 @@ class Dokan {
 	 *
 	 * Modifies the list of required fields for Lemonway payment settings in Dokan.
 	 *
-	 * @param array $required_fields Current required fields.
+	 * @param array  $required_fields Current required fields.
 	 * @param string $payment_method_id Payment method identifier.
 	 *
 	 * @return array Modified list of required fields.
@@ -456,7 +456,7 @@ class Dokan {
 						?>
 						<li>
 							<a href="<?php echo esc_url( wp_get_attachment_url( $attachment_id ) ); ?>" target="_blank"
-							   rel="noopener noreferrer">
+								rel="noopener noreferrer">
 								<h4>
 									<?php echo esc_attr( $this->lemonway_api->documentTypes( $value['type'] ) ); ?>
 								</h4>
@@ -470,12 +470,12 @@ class Dokan {
 								</p>
 							<?php endif; ?>
 						</li>
-					<?php
+						<?php
 					endforeach;
 					?>
 				</ul>
 			</div>
-		<?php
+			<?php
 		endif;
 	}
 

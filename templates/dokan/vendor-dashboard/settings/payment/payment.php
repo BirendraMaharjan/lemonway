@@ -37,7 +37,7 @@ $lw_page = isset( $_GET['lemonway-page'] ) ? sanitize_text_field( wp_unslash( $_
 					echo '<p>' . esc_html__( $lw_status['message'] ) . '</p>';
 				} else {
 					$args = array(
-						'lw_dokan' => $lw_dokan
+						'lw_dokan' => $lw_dokan,
 					);
 
 					lemonway()->templates()->get(

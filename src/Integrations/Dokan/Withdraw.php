@@ -96,8 +96,8 @@ class Withdraw extends Dokan {
 			}
 
 			echo '<p class="iban-status">' .
-			     esc_html__( $iban->get_error_message() ) .
-			     '</p>';
+				esc_html__( $iban->get_error_message() ) .
+				'</p>';
 			return;
 		}
 
