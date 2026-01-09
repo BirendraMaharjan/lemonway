@@ -22,23 +22,26 @@ use WP_REST_Request;
  */
 class VendorProfile extends Dokan {
 	public function init() {
-		add_action( 'init', [ $this, 'register_vendor_block' ] );
-		add_action( 'rest_api_init', [ $this, 'register_vendor_block_rest' ] );
-		add_filter( 'dokan-admin-vendor-tabs', [ $this, 'add_vendor_tab' ] );
-		add_action( 'wp_ajax_my_plugin_save_vendor', [ $this, 'save_vendor_form' ] );
+		add_action( 'init', array( $this, 'register_vendor_block' ) );
+		add_action( 'rest_api_init', array( $this, 'register_vendor_block_rest' ) );
+		add_filter( 'dokan-admin-vendor-tabs', array( $this, 'add_vendor_tab' ) );
+		add_action( 'wp_ajax_my_plugin_save_vendor', array( $this, 'save_vendor_form' ) );
 	}
 
 	/**
 	 * Register dynamic block
 	 */
 	public function register_vendor_block() {
-		/*register_block_type( 'my-plugin/vendor-settings', [
+		/*
+		register_block_type( 'my-plugin/vendor-settings', [
 			'render_callback' => [ $this, 'render_vendor_block' ],
 		] );*/
-		register_block_type( 'my-plugin/vendor-settings', array(
-			'render_callback' => [ $this, 'render_vendor_block' ],
-		) );
-
+		register_block_type(
+			'my-plugin/vendor-settings',
+			array(
+				'render_callback' => array( $this, 'render_vendor_block' ),
+			)
+		);
 	}
 
 	/**
@@ -95,7 +98,7 @@ class VendorProfile extends Dokan {
 				name="dokan_update_payment_settings"
 				data-action="information"
 			>
-				<?php /*esc_html_e( 'Connect Lemonway', 'lemonway' ); */?>
+				<?php /*esc_html_e( 'Connect Lemonway', 'lemonway' ); */ ?>
 			</button>-->
 		</form>
 		</div>
@@ -108,13 +111,17 @@ class VendorProfile extends Dokan {
 	 * REST endpoint to get the block HTML
 	 */
 	public function register_vendor_block_rest() {
-		register_rest_route( 'my-plugin/v1', '/vendor-block', [
-			'methods'  => 'GET',
-			'callback' => [ $this, 'get_vendor_block_rest' ],
-			'permission_callback' => function () {
-				return current_user_can( 'manage_woocommerce' );
-			},
-		] );
+		register_rest_route(
+			'my-plugin/v1',
+			'/vendor-block',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'get_vendor_block_rest' ),
+				'permission_callback' => function () {
+					return current_user_can( 'manage_woocommerce' );
+				},
+			)
+		);
 	}
 
 	public function get_vendor_block_rest( \WP_REST_Request $request ) {
@@ -129,9 +136,11 @@ class VendorProfile extends Dokan {
 			$vendor_id
 		);
 
-		return rest_ensure_response( [
-			'html' => do_blocks( $block ),
-		] );
+		return rest_ensure_response(
+			array(
+				'html' => do_blocks( $block ),
+			)
+		);
 	}
 
 
@@ -139,12 +148,12 @@ class VendorProfile extends Dokan {
 	 * Add the vendor tab in Dokan admin
 	 */
 	public function add_vendor_tab( $tabs ) {
-		$tabs[] = [
+		$tabs[] = array(
 			'name'      => 'vendor_settings',
 			'title'     => __( 'Vendor Settings', 'my-plugin' ),
 			'component' => 'VendorSettingsTab', // JS component
 			'position'  => 30,
-		];
+		);
 
 		return $tabs;
 	}
@@ -162,5 +171,4 @@ class VendorProfile extends Dokan {
 
 		wp_send_json_success();
 	}
-
 }

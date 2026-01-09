@@ -517,5 +517,4 @@ class Dokan {
 
 		echo wp_kses_post( $output );
 	}
-
 }

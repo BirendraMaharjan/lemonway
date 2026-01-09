@@ -107,7 +107,7 @@ class Api {
 	 * @return string The full URL.
 	 */
 	public function makeUrl( $path, $type = '' ): string {
-		$path = ltrim( $path, '/' );
+		$path     = ltrim( $path, '/' );
 		$base_url = ( 'onboarding' === $type )
 			? $this->api_onboarding_base_url
 			: trailingslashit( $this->api_base_url ) . $this->api_version;
