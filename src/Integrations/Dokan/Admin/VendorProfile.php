@@ -163,8 +163,8 @@ class VendorProfile extends Dokan {
 	public function save_vendor_form() {
 		check_ajax_referer( 'my_plugin_vendor_nonce' );
 
-		$vendor_id  = absint( $_POST['vendor_id'] );
-		$store_note = sanitize_text_field( $_POST['store_note'] );
+		$vendor_id  = absint( wp_unslash( $_POST['vendor_id'] ) );
+		$store_note = sanitize_text_field( wp_unslash( $_POST['store_note'] ) );
 
 		update_user_meta( $vendor_id, 'store_note', $store_note );
 
