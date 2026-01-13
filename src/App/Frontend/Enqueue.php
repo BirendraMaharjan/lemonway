@@ -144,7 +144,7 @@ class Enqueue extends Base {
 			wp_enqueue_script( 'lemonway-card-sdk' );
 			wp_enqueue_script( 'lemonway-applepay-sdk' );
 			wp_enqueue_script( 'lemonway-paypal-sdk' );
-			wp_enqueue_script( 'lemonway-payment-js' );
+			wp_enqueue_script( 'lemonway-checkout-payment' );
 
 			$data = array(
 				'is_checkout_page'     => is_checkout(),
@@ -156,7 +156,7 @@ class Enqueue extends Base {
 			);
 
 			// Localize the script with new data.
-			wp_localize_script( 'lemonway-payment-js', 'lemonway_payment', $data );
+			wp_localize_script( 'lemonway-checkout-payment', 'lemonway_payment', $data );
 		}
 	}
 }
