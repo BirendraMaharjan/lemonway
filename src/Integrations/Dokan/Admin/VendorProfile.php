@@ -55,13 +55,11 @@ class VendorProfile extends Dokan {
 		<div class="w-full rounded transition-all duration-300 border bg-white shadow p-6">
 		<form class="my-vendor-form" method="post">
 			<h2 class="text-lg"><?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?></h2>
-
-
 			<?php
 			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
 			?>
-			<?php echo wp_kses_post( $this->lemonwayConnectionInfo() ); ?>
-			<?php echo wp_kses_post( $this->lemonwayBalance() ); ?>
+			<?php echo wp_kses_post( $this->lemonwayConnectionInfo( $vendor_id ) ); ?>
+			<?php echo wp_kses_post( $this->lemonwayBalance( $vendor_id) ); ?>
 			<div class="dokan-dashboard-header"></div>
 			<table class="form-table dataviews-view-table">
 				<tbody>
@@ -149,7 +147,7 @@ class VendorProfile extends Dokan {
 	public function add_vendor_tab( $tabs ) {
 		$tabs[] = array(
 			'name'      => 'vendor_settings',
-			'title'     => __( 'Vendor Settings', 'my-plugin' ),
+			'title'     => __( 'Vendor Settings', 'lemonway' ),
 			'component' => 'VendorSettingsTab', // JS component
 			'position'  => 30,
 		);

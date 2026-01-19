@@ -310,10 +310,10 @@ class Dokan {
 		return $method_info;
 	}
 
-	public function lemonwayConnectionInfo() {
+	public function lemonwayConnectionInfo( $vendor_id = null ) {
 
 		// Get the connection status as a translated string.
-		$connection_status = $this->isSellerConnected()
+		$connection_status = $this->isSellerConnected( $vendor_id )
 			? esc_html__( 'Connected : ', 'lemonway' )
 			: esc_html__( 'Not Connected', 'lemonway' );
 
@@ -338,9 +338,9 @@ class Dokan {
 	 *
 	 * @return bool True if connected, false otherwise.
 	 */
-	public function isSellerConnected() {
+	public function isSellerConnected( $vendor_id = null ) {
 		$is_connected   = false;
-		$store_id       = dokan_get_current_user_id();
+		$store_id       = $vendor_id ?? dokan_get_current_user_id();
 		$store_settings = get_user_meta( $store_id, 'dokan_profile_settings', true );
 
 		if ( isset( $store_settings['payment']['lemonway'][ Helper::getPaymentMode() ]['connected'] ) && $store_settings['payment']['lemonway'][ Helper::getPaymentMode() ]['connected'] ) {
@@ -479,15 +479,15 @@ class Dokan {
 		endif;
 	}
 
-	public function lemonwayBalance() {
+	public function lemonwayBalance( $vendor_id = null ) {
 
-		$merchant_id = Helper::getMerchantId( $this->vendor_id );
+		$merchant_id = Helper::getMerchantId( $vendor_id ?? $this->vendor_id );
 		$balance     = $this->account->getDetails( $merchant_id, 'balance' );
 
 		if ( is_wp_error( $balance ) ) {
 			return sprintf(
 				'<div class="lemonway-balance lemonway-balance-error">%s</div>',
-				$balance->get_error_message()
+				var_dump($balance->get_error_message())
 			);
 		}
 
