@@ -151,12 +151,24 @@ class Helper {
 	/**
 	 * Get API Onboarding Endpoint based on test mode.
 	 *
-	 *  https://documentation.lemonway.com/reference/online-onboarding-api-reference
+	 * @see https://documentation.lemonway.com/reference/online-onboarding-api-reference
 	 *
 	 * @return string API Endpoint.
 	 */
 	public static function getOnboardingApiEndpoint() {
 		return self::isTestMode() ? 'https://onboarding-api.sandbox.lemonway.com' : 'https://onboarding-api.lemonway.com';
+	}
+
+	/**
+	 * Get API Webkit Endpoint based on test mode.
+	 *
+	 * @see https://documentation.lemonway.com/docs/apple-pay-lemonway
+	 * @see https://documentation.lemonway.com/docs/getting-started-with-a-basic-payment-form
+	 *
+	 * @return string API Endpoint.
+	 */
+	public static function getWebkitApiEndpoint() {
+		return self::isTestMode() ? 'https://sandbox-webkit.lemonway.fr' : 'https://webkit.lemonway.fr';
 	}
 
 	public static function isSellerEnableForReceivePayment( $seller_id ) {

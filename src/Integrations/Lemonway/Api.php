@@ -43,6 +43,13 @@ class Api {
 	protected $api_onboarding_base_url;
 
 	/**
+	 * Webkit URL for the API requests.
+	 *
+	 * @var string Base URL for the API.
+	 */
+	protected $api_webkit_url;
+
+	/**
 	 * Base URL for the API requests.
 	 *
 	 * @var string Base URL for the API.
@@ -91,6 +98,7 @@ class Api {
 		}
 		$this->api_base_url            = Helper::getApiEndpoint();
 		$this->api_onboarding_base_url = Helper::getOnboardingApiEndpoint();
+		$this->api_webkit_url          = Helper::getWebkitApiEndpoint();
 	}
 
 	/**
@@ -107,10 +115,17 @@ class Api {
 	 * @return string The full URL.
 	 */
 	public function makeUrl( $path, $type = '' ): string {
-		$path     = ltrim( $path, '/' );
-		$base_url = ( 'onboarding' === $type )
-			? $this->api_onboarding_base_url
-			: trailingslashit( $this->api_base_url ) . $this->api_version;
+		$path = ltrim( $path, '/' );
+
+		if ( 'onboarding' === $type ) {
+			$base_url = $this->api_onboarding_base_url;
+		} elseif ( 'base' === $type ) {
+			$base_url = $this->api_base_url;
+		} elseif ( 'webkit' === $type ) {
+			$base_url = $this->api_webkit_url;
+		} else {
+			$base_url = trailingslashit( $this->api_base_url ) . $this->api_version;
+		}
 
 		return trailingslashit( $base_url ) . $path;
 	}

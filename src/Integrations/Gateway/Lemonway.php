@@ -187,7 +187,7 @@ class Lemonway extends WC_Payment_Gateway {
 		} elseif ( $payment_type === 'card' ) {
 			$process_result = $this->cardProcess( $order_id );
 		} elseif ( $payment_type === 'applepay' ) {
-			$process_result = $this->applepayProcess( $order_id );
+			$process_result = $this->applePayProcess( $order_id );
 		} elseif ( $payment_type === 'paybybank' ) {
 			$process_result = $this->paybybankProcess( $order_id );
 		} elseif ( $payment_type === 'wire-transfer' ) {
@@ -239,6 +239,30 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 		if ( $payment_type === 'paybybank' ) {
 			$return['redirect'] = $process_result['redirectUrl'];
+		}
+		if ( $payment_type === 'applepay' ) {
+			$payment_request = array(
+				'countryCode' => WC()->countries->get_base_country(),
+				'currencyCode' => $order->get_currency(),
+
+				'supportedNetworks' => array(
+					'visa',
+					'masterCard',
+					'amex',
+				),
+
+				'merchantCapabilities' => array(
+					'supports3DS',
+				),
+
+				'total' => array(
+					'label'  => get_bloginfo( 'name' ),
+					'amount' => wc_format_decimal( $order->get_total(), 2 ),
+				),
+			);
+			$return['apple_session'] = $process_result['session'];
+			$return['webkitToken'] = $process_result['webkitToken'];
+			$return['apple_payment_requests'] = $payment_request;
 		}
 
 		return $return;
@@ -360,7 +384,7 @@ class Lemonway extends WC_Payment_Gateway {
 		return $this->payment->webinit( $data );
 	}
 
-	public function applepayProcess( $order_id ) {
+	public function applePayProcess( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
 
@@ -372,6 +396,9 @@ class Lemonway extends WC_Payment_Gateway {
 			'reference'      => $order_id,
 			'accountId'      => Helper::getTechnicalAccountId(),
 			'totalAmount'    => Helper::toCents( $order->get_total() ),
+			"threeDS" => array(
+			"challengeMode" => "Force_threeDS"
+			),
 			'comment'        => sprintf(
 			/* translators: %s: Order ID */
 				esc_html__( 'Order number %s', 'lemonway' ),
@@ -380,7 +407,7 @@ class Lemonway extends WC_Payment_Gateway {
 			'autoCommission' => false,
 		);
 
-		return $this->payment->applepayInit( $data );
+		return $this->payment->applePayInit( $data );
 	}
 
 	public function paybybankProcess( $order_id ) {

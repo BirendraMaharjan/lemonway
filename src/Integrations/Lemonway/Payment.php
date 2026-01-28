@@ -50,23 +50,59 @@ class Payment extends Api {
 		return $this->makeRequest( $args );
 	}
 
-	public function applepayInit( array $data ) {
+	public function applePayInit( array $data ) {
 		$webinit = $this->webinit( $data );
-		print_r( $webinit );
+
+		if ( is_wp_error( $webinit ) ) {
+			return $webinit;
+		}
+
 		$data = array(
 			'webkitToken' => $webinit['webKitToken'],
-			'displayName' => 'Santerris market',
-			'domainName'  => 'santerris.market',
+			'displayName' => 'Santerris Marketplace',
+			'domainName'  => 'santerris.world',
 		);
-		$url  = $this->makeUrl( 'xpay/apple/session' );
+
+	    $url  = $this->makeUrl( 'direct-payment/xpay/apple/session', 'webkit' );
 		$args = array(
 			'url'  => $url,
 			'data' => $data,
 		);
-		print_r( $args );
 
+		$respond = $this->makeRequest( $args );
+		if ( is_wp_error( $respond ) ) {
+			return $respond;
+		}
+
+		return array_merge( $data, $respond );
+	}
+
+	public function applePayResume( array $data ) {
+		echo "<pre>";
+		print_r( $data );
+		echo "</pre>";
+
+		$new_data = array(
+			'webkitToken' => $data['webKitToken'],
+			'merchantCheckoutUrl' => 'https://santerris.world/market-stg/checkout/',
+			'payerName' => 'Santerris Marketplace',
+			'rawPaymentResponse' => $data['session'],
+		);
+
+		$url  = $this->makeUrl( 'direct-payment/xpay/apple/', 'webkit' );
+		$args = array(
+			'url'  => $url,
+			'data' => $new_data,
+		);
+		echo "<pre>";
+		print_r( $args );
+		echo "</pre>";
 		$result = $this->makeRequest( $args );
+		echo "<pre>";
+		echo 'here';
 		print_r( $result );
+		echo "</pre>";
+		exit;
 	}
 	public function paybybankinit( array $data ) {
 		$url  = $this->makeUrl( '/moneyins/paybybank/transfer/init' );
