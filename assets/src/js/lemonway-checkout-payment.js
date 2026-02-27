@@ -727,14 +727,14 @@ jQuery( function ( $ ) {
 						// Store webkitToken for later use
 						this.lemonwayWebkitToken = result.webkitToken;
 
-						session.completeMerchantValidation( response.apple_session );
+						session.completeMerchantValidation( result.apple_session );
 					} else {
-						throw new Error( 'Failed to initialize Apple Pay' );
+						throw new Error( __( 'Failed to initialize Apple Pay', 'lemwonway' ) );
 					}
 				} catch ( error ) {
 					session.abort();
 					this.resetApplePayState();
-					this.handleError( error.message || 'Apple Pay Merchant Validation failed' );
+					this.handleError( error.message || __( 'Apple Pay Merchant Validation failed', 'lemonway' ) );
 				}
 			};
 

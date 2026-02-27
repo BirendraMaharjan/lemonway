@@ -89,7 +89,7 @@
 			<ul class="card-list">
 				<li>
 					<div
-						style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/payment-method-bank-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+						style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/apple-pay-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 						title="<?php esc_html_e( 'Apple Pay', 'lemonway' ); ?>"></div>
 				</li>
 			</ul>
@@ -98,7 +98,7 @@
 </div>
 <style>
 	/* Critical fix: Apply Apple's required styles */
-	apple-pay-button {
+	.apple-pay-button {
 		display: -webkit-inline-box !important; /* Force Safari to render properly */
 		-webkit-appearance: -apple-pay-button;
 		width: 200px;
@@ -121,7 +121,7 @@
 		font-weight: bold;
 		cursor: pointer;
 	}
-	apple-pay-button {
+	.apple-pay-button {
 		--apple-pay-button-width: 150px;
 		--apple-pay-button-height: 30px;
 		--apple-pay-button-border-radius: 3px;

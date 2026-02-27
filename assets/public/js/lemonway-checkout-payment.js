@@ -801,11 +801,11 @@ jQuery(function ($) {
                 }
                 // Store webkitToken for later use
                 _this12.lemonwayWebkitToken = result.webkitToken;
-                session.completeMerchantValidation(response.apple_session);
+                session.completeMerchantValidation(result.apple_session);
                 _context10.n = 3;
                 break;
               case 2:
-                throw new Error('Failed to initialize Apple Pay');
+                throw new Error(__('Failed to initialize Apple Pay', 'lemwonway'));
               case 3:
                 _context10.n = 5;
                 break;
@@ -814,7 +814,7 @@ jQuery(function ($) {
                 _t6 = _context10.v;
                 session.abort();
                 _this12.resetApplePayState();
-                _this12.handleError(_t6.message || 'Apple Pay Merchant Validation failed');
+                _this12.handleError(_t6.message || __('Apple Pay Merchant Validation failed', 'lemonway'));
               case 5:
                 return _context10.a(2);
             }
