@@ -40,8 +40,8 @@ class Handler {
 
 	public function init() {
 
-		add_action( 'woocommerce_pay_order_after_submit', array( $this, 'display_paypal_button' ), 20 );
-		add_action( 'woocommerce_review_order_after_submit', array( $this, 'display_paypal_button' ) );
+		add_action( 'woocommerce_pay_order_after_submit', array( $this, 'display_checkout_buttons' ), 20 );
+		add_action( 'woocommerce_review_order_after_submit', array( $this, 'display_checkout_buttons' ) );
 
 		add_action( 'woocommerce_after_checkout_validation', array( $this, 'checkoutVendorValidation' ), 15, 2 );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'addToCardVendorValidation' ), 10, 2 );
@@ -186,10 +186,15 @@ class Handler {
 		return esc_url_raw( $paypal_js_sdk_url );
 	}
 
-	public function display_paypal_button() {
+	public function display_checkout_buttons() {
 		?>
 		<div id="lemonway-paypal-button-container">
 		</div>
+		<div id="lemonway-applepay-button-container">
+			<apple-pay-button id="lemonway-applepay-button" buttonstyle="black" type="order" locale="en-US">
+			</apple-pay-button>
+		</div>
+
 		<?php
 	}
 

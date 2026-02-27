@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Lemonway\Integrations\Lemonway;
 
+use Lemonway\Integrations\Gateway\Helper;
 use WP_Error;
 
 /**
@@ -59,11 +60,11 @@ class Payment extends Api {
 
 		$data = array(
 			'webkitToken' => $webinit['webKitToken'],
-			'displayName' => 'Santerris Marketplace',
-			'domainName'  => 'santerris.world',
+			'displayName' => Helper::getSiteTitle(),
+			'domainName'  => Helper::getSiteUrl(),
 		);
 
-	    $url  = $this->makeUrl( 'direct-payment/xpay/apple/session', 'webkit' );
+		$url  = $this->makeUrl( 'direct-payment/xpay/apple/session', 'webkit' );
 		$args = array(
 			'url'  => $url,
 			'data' => $data,
@@ -74,35 +75,17 @@ class Payment extends Api {
 			return $respond;
 		}
 
-		return array_merge( $data, $respond );
+		return array_merge( $webinit, $data, $respond );
 	}
 
 	public function applePayResume( array $data ) {
-		echo "<pre>";
-		print_r( $data );
-		echo "</pre>";
-
-		$new_data = array(
-			'webkitToken' => $data['webKitToken'],
-			'merchantCheckoutUrl' => 'https://santerris.world/market-stg/checkout/',
-			'payerName' => 'Santerris Marketplace',
-			'rawPaymentResponse' => $data['session'],
-		);
 
 		$url  = $this->makeUrl( 'direct-payment/xpay/apple/', 'webkit' );
 		$args = array(
 			'url'  => $url,
-			'data' => $new_data,
+			'data' => $data,
 		);
-		echo "<pre>";
-		print_r( $args );
-		echo "</pre>";
-		$result = $this->makeRequest( $args );
-		echo "<pre>";
-		echo 'here';
-		print_r( $result );
-		echo "</pre>";
-		exit;
+		return $this->makeRequest( $args );
 	}
 	public function paybybankinit( array $data ) {
 		$url  = $this->makeUrl( '/moneyins/paybybank/transfer/init' );

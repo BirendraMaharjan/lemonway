@@ -85,6 +85,19 @@ class Helper {
 		return ! empty( $settings['title'] ) ? $settings['title'] : __( 'Lemonway Payment', 'lemonway' );
 	}
 
+	public static function getSiteUrl() {
+		$settings = static::getSettings();
+
+		// return ! empty( $settings['site_url'] ) ? $settings['site_url'] : site_url();
+		return ! empty( $settings['site_url'] ) ? $settings['site_url'] : 'santerris.world';
+	}
+
+	public static function getSiteTitle() {
+		$settings = static::getSettings();
+
+		return ! empty( $settings['site_title'] ) ? $settings['site_title'] : get_bloginfo( 'name' );
+	}
+
 	/**
 	 * Get the payment gateway settings.
 	 *

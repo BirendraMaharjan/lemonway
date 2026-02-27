@@ -14,13 +14,6 @@
 
 ?>
 <div id="lemonway-payment-container">
-
-	<div class="lemonway-payment-method-item lemonway-payment-methods">
-		<input type="radio" id="lemonway-payment-type-applepay" name="lemonway_payment_type"
-				class="lemonway-payment-type applepay" value="applepay"/>
-		<label for="lemonway-payment-type-applepay">
-			<apple-pay-button id="lemonway-applepay-button" buttonstyle="black" type="order" locale="en-US"></apple-pay-button></label>
-	</div>
 	<div class="lemonway-payment-method-item lemonway-payment-method-card">
 
 		<input type="radio" id="lemonway-payment-type-card" name="lemonway_payment_type"
@@ -85,6 +78,19 @@
 					<div
 						style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/payment-method-bank-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 						title="<?php esc_html_e( 'Pay by Bank', 'lemonway' ); ?>"></div>
+				</li>
+			</ul>
+		</label>
+	</div>
+	<div class="lemonway-payment-method-item lemonway-payment-method-applepay">
+		<input type="radio" id="lemonway-payment-type-applepay" name="lemonway_payment_type"
+				class="lemonway-payment-type applepay" value="applepay"/>
+		<label for="lemonway-payment-type-applepay"><?php echo esc_html__( 'Apple Pay', 'lemonway' ); ?>
+			<ul class="card-list">
+				<li>
+					<div
+						style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/payment-method-bank-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+						title="<?php esc_html_e( 'Apple Pay', 'lemonway' ); ?>"></div>
 				</li>
 			</ul>
 		</label>
