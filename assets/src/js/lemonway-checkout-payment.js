@@ -663,46 +663,43 @@ jQuery( function ( $ ) {
 		/**
 		 * Set up Apple Pay button if the browser / device supports it.
 		 */
-		initializeApplePay() {
-			return new Promise( ( resolve ) => {
+		async initializeApplePay() {
+			const button = document.getElementById( 'lemonway-applepay-button' );
 
-				const button = document.getElementById( 'lemonway-applepay-button' );
+			if ( ! button || ! window.ApplePaySession ) {
+				return;
+			}
 
-				if ( ! button || ! window.ApplePaySession ) {
-					resolve();
+			if ( ! ApplePaySession.canMakePayments() ) {
+				button.style.display = 'none';
+				return;
+			}
+
+			// Fetch initial Apple Pay payment request
+			this.applePaymentRequest = await this.getOrderPaymentRequestDate();
+
+			// Update payment request when checkout updates
+			$( 'body' ).on( 'updated_checkout', async () => {
+				this.applePaymentRequest = await this.getOrderPaymentRequestDate();
+			} );
+
+			console.log( 'this.applePaymentRequest', this.applePaymentRequest );
+
+			// Click handler
+			button.addEventListener( 'click', async () => {
+				if ( this.applePaySession ) {
+					console.warn( __( 'Apple Pay already active', 'lemonway' ) );
 					return;
 				}
 
-				if ( ! ApplePaySession.canMakePayments() ) {
-					button.style.display = 'none';
-					resolve();
-					return;
-				}
+				this.isProcessing = true;
+				this.showLoadingState( true );
 
-				$( 'body' ).on( 'updated_checkout', async () => {
-					this.applePaymentRequest = await this.getOrderPaymentRequestDate();
-				} );
-
-				button.addEventListener( 'click', async () => {
-					// Prevent double session
-					if ( this.applePaySession ) {
-						// eslint-disable-next-line no-console
-						console.warn( __( 'Apple Pay already active', 'lemonway' ) );
-						return;
-					}
-
-					this.isProcessing = true;
-					this.showLoadingState( true );
-
-					this.startApplePaySession();
-				} );
-
-				resolve();
+				this.startApplePaySession();
 			} );
 		},
 		/**
 		 * Start Apple Pay session
-		 * @param {Object} paymentRequest - Apple Pay payment request from server
 		 */
 		startApplePaySession() {
 
@@ -737,7 +734,7 @@ jQuery( function ( $ ) {
 				} catch ( error ) {
 					session.abort();
 					this.resetApplePayState();
-					this.handleError( error.message || 'Apple Pay onvalidatemerchant failed' );
+					this.handleError( error.message || 'Apple Pay Merchant Validation failed' );
 				}
 			};
 

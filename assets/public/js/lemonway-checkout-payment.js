@@ -702,56 +702,73 @@ jQuery(function ($) {
      */
     initializeApplePay: function initializeApplePay() {
       var _this11 = this;
-      return new Promise(function (resolve) {
-        var button = document.getElementById('lemonway-applepay-button');
-        if (!button || !window.ApplePaySession) {
-          resolve();
-          return;
-        }
-        if (!ApplePaySession.canMakePayments()) {
-          button.style.display = 'none';
-          resolve();
-          return;
-        }
-        $('body').on('updated_checkout', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
-          return _regenerator().w(function (_context9) {
-            while (1) switch (_context9.n) {
-              case 0:
-                _context9.n = 1;
-                return _this11.getOrderPaymentRequestDate();
-              case 1:
-                _this11.applePaymentRequest = _context9.v;
-              case 2:
-                return _context9.a(2);
-            }
-          }, _callee9);
-        })));
-        button.addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
-          return _regenerator().w(function (_context0) {
-            while (1) switch (_context0.n) {
-              case 0:
-                if (!_this11.applePaySession) {
-                  _context0.n = 1;
-                  break;
-                }
-                // eslint-disable-next-line no-console
-                console.warn(__('Apple Pay already active', 'lemonway'));
-                return _context0.a(2);
-              case 1:
-                _this11.isProcessing = true;
-                _this11.showLoadingState(true);
-                _this11.startApplePaySession();
-              case 2:
-                return _context0.a(2);
-            }
-          }, _callee0);
-        })));
-        resolve();
-      });
+      return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+        var button;
+        return _regenerator().w(function (_context1) {
+          while (1) switch (_context1.n) {
+            case 0:
+              button = document.getElementById('lemonway-applepay-button');
+              if (!(!button || !window.ApplePaySession)) {
+                _context1.n = 1;
+                break;
+              }
+              return _context1.a(2);
+            case 1:
+              if (ApplePaySession.canMakePayments()) {
+                _context1.n = 2;
+                break;
+              }
+              button.style.display = 'none';
+              return _context1.a(2);
+            case 2:
+              _context1.n = 3;
+              return _this11.getOrderPaymentRequestDate();
+            case 3:
+              _this11.applePaymentRequest = _context1.v;
+              // Update payment request when checkout updates
+              $('body').on('updated_checkout', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
+                return _regenerator().w(function (_context9) {
+                  while (1) switch (_context9.n) {
+                    case 0:
+                      _context9.n = 1;
+                      return _this11.getOrderPaymentRequestDate();
+                    case 1:
+                      _this11.applePaymentRequest = _context9.v;
+                    case 2:
+                      return _context9.a(2);
+                  }
+                }, _callee9);
+              })));
+              console.log('this.applePaymentRequest', _this11.applePaymentRequest);
+
+              // Click handler
+              button.addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
+                return _regenerator().w(function (_context0) {
+                  while (1) switch (_context0.n) {
+                    case 0:
+                      if (!_this11.applePaySession) {
+                        _context0.n = 1;
+                        break;
+                      }
+                      console.warn(__('Apple Pay already active', 'lemonway'));
+                      return _context0.a(2);
+                    case 1:
+                      _this11.isProcessing = true;
+                      _this11.showLoadingState(true);
+                      _this11.startApplePaySession();
+                    case 2:
+                      return _context0.a(2);
+                  }
+                }, _callee0);
+              })));
+            case 4:
+              return _context1.a(2);
+          }
+        }, _callee1);
+      }))();
     },
     /**
      * Start Apple Pay session
-     * @param {Object} paymentRequest - Apple Pay payment request from server
      */
     startApplePaySession: function startApplePaySession() {
       var _this12 = this;
@@ -767,41 +784,41 @@ jQuery(function ($) {
       // 1️⃣ Merchant validation
       // -------------------------------------------------
       session.onvalidatemerchant = /*#__PURE__*/function () {
-        var _ref4 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1(event) {
+        var _ref4 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(event) {
           var response, result, _t6;
-          return _regenerator().w(function (_context1) {
-            while (1) switch (_context1.p = _context1.n) {
+          return _regenerator().w(function (_context10) {
+            while (1) switch (_context10.p = _context10.n) {
               case 0:
-                _context1.p = 0;
-                _context1.n = 1;
+                _context10.p = 0;
+                _context10.n = 1;
                 return _this12.submitOrderRequest();
               case 1:
-                response = _context1.v;
+                response = _context10.v;
                 result = _this12.processPaymentResponse(response);
                 if (!(result && result.apple_session)) {
-                  _context1.n = 2;
+                  _context10.n = 2;
                   break;
                 }
                 // Store webkitToken for later use
                 _this12.lemonwayWebkitToken = result.webkitToken;
                 session.completeMerchantValidation(response.apple_session);
-                _context1.n = 3;
+                _context10.n = 3;
                 break;
               case 2:
                 throw new Error('Failed to initialize Apple Pay');
               case 3:
-                _context1.n = 5;
+                _context10.n = 5;
                 break;
               case 4:
-                _context1.p = 4;
-                _t6 = _context1.v;
+                _context10.p = 4;
+                _t6 = _context10.v;
                 session.abort();
                 _this12.resetApplePayState();
-                _this12.handleError(_t6.message || 'Apple Pay onvalidatemerchant failed');
+                _this12.handleError(_t6.message || 'Apple Pay Merchant Validation failed');
               case 5:
-                return _context1.a(2);
+                return _context10.a(2);
             }
-          }, _callee1, null, [[0, 4]]);
+          }, _callee10, null, [[0, 4]]);
         }));
         return function (_x) {
           return _ref4.apply(this, arguments);
@@ -812,14 +829,14 @@ jQuery(function ($) {
       // 2️⃣ Payment authorized → NOW create WC order
       // -------------------------------------------------
       session.onpaymentauthorized = /*#__PURE__*/function () {
-        var _ref5 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(event) {
+        var _ref5 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(event) {
           var paymentData, response, _t7;
-          return _regenerator().w(function (_context10) {
-            while (1) switch (_context10.p = _context10.n) {
+          return _regenerator().w(function (_context11) {
+            while (1) switch (_context11.p = _context11.n) {
               case 0:
                 paymentData = event.payment;
-                _context10.p = 1;
-                _context10.n = 2;
+                _context11.p = 1;
+                _context11.n = 2;
                 return $.ajax({
                   type: 'POST',
                   url: lemonway_payment.ajaxurl,
@@ -834,27 +851,27 @@ jQuery(function ($) {
                   dataType: 'json'
                 });
               case 2:
-                response = _context10.v;
+                response = _context11.v;
                 if (response.success) {
-                  _context10.n = 3;
+                  _context11.n = 3;
                   break;
                 }
                 throw new Error(response.data.message);
               case 3:
                 session.completePayment(ApplePaySession.STATUS_SUCCESS);
                 window.location.href = response.data.redirectUrl;
-                _context10.n = 5;
+                _context11.n = 5;
                 break;
               case 4:
-                _context10.p = 4;
-                _t7 = _context10.v;
+                _context11.p = 4;
+                _t7 = _context11.v;
                 session.completePayment(ApplePaySession.STATUS_FAILURE);
                 _this12.resetApplePayState();
                 _this12.handleError(_t7.message);
               case 5:
-                return _context10.a(2);
+                return _context11.a(2);
             }
-          }, _callee10, null, [[1, 4]]);
+          }, _callee11, null, [[1, 4]]);
         }));
         return function (_x2) {
           return _ref5.apply(this, arguments);
