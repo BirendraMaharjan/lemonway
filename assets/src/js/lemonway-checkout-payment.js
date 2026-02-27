@@ -119,7 +119,7 @@ jQuery( function ( $ ) {
 			} catch ( error ) {
 				this.handleError( `${wc_checkout_params.i18n_checkout_error}` );
 				// eslint-disable-next-line no-console
-				console.error( 'Payment initialization failed:', error );
+				console.error( __( 'Payment initialization failed:', 'lemonway' ), error );
 			}
 		},
 		/**
@@ -540,7 +540,7 @@ jQuery( function ( $ ) {
 						      .catch( ( error ) => {
 							      // eslint-disable-next-line no-console
 							      console.error(
-								      'PayPal button render failed:',
+								      __( 'PayPal button render failed:', 'lemonw' ),
 								      error
 							      );
 						      } );
@@ -550,7 +550,7 @@ jQuery( function ( $ ) {
 						retries ++;
 						if ( retries >= maxRetries ) {
 							$( this.paypalContainerSelector ).hide();
-							reject( new Error( 'PayPal SDK not available.' ) );
+							reject( new Error( __( 'PayPal SDK not available.', 'lemonway' ) ) );
 						} else {
 							setTimeout( checkPaypalReady, retryInterval );
 						}
@@ -568,7 +568,7 @@ jQuery( function ( $ ) {
 		 */
 		async createPaypalOrder() {
 			if ( ! this.isLemonwaySelected() ) {
-				throw new Error( 'Lemonway payment method not selected' );
+				throw new Error( __( 'Lemonway payment method not selected', 'lemonway' ) );
 			}
 
 			this.showLoadingState( true );
@@ -686,7 +686,8 @@ jQuery( function ( $ ) {
 				button.addEventListener( 'click', async () => {
 					// Prevent double session
 					if ( this.applePaySession ) {
-						console.warn( 'Apple Pay already active' );
+						// eslint-disable-next-line no-console
+						console.warn( __( 'Apple Pay already active', 'lemonway' ) );
 						return;
 					}
 
@@ -710,22 +711,11 @@ jQuery( function ( $ ) {
 				return;
 			}
 
-			/*const paymentRequest = {
-				countryCode: "DE",
-				currencyCode: "EUR",
-				merchantCapabilities: ['supports3DS'],
-				supportedNetworks: ['visa', 'masterCard', 'amex'],
-				total: {
-					label: 'Order Total',
-					amount: 1.00, // send from PHP
-					type: 'final',
-				},
-			};*/
-
 			const paymentRequest = this.applePaymentRequest;
 
 			const session = new ApplePaySession( 3, paymentRequest );
 			this.applePaySession = session;
+
 			// -------------------------------------------------
 			// 1️⃣ Merchant validation
 			// -------------------------------------------------
@@ -734,21 +724,17 @@ jQuery( function ( $ ) {
 				try {
 					// Step 1: Create order and get webkitToken from Lemonway
 					const response = await this.submitOrderRequest();
-					const result = this.processPaymentResponse(response);
-
-					console.log('result', result);
+					const result = this.processPaymentResponse( response );
 
 					if ( result && result.apple_session ) {
 						// Store webkitToken for later use
 						this.lemonwayWebkitToken = result.webkitToken;
 
-
-						console.log('result apple', result);
 						session.completeMerchantValidation( response.apple_session );
 					} else {
 						throw new Error( 'Failed to initialize Apple Pay' );
 					}
-				} catch (error) {
+				} catch ( error ) {
 					session.abort();
 					this.resetApplePayState();
 					this.handleError( error.message || 'Apple Pay onvalidatemerchant failed' );
@@ -762,8 +748,6 @@ jQuery( function ( $ ) {
 
 				const paymentData = event.payment;
 
-				console.log('paymentData', paymentData);
-
 				try {
 
 					const response = await $.ajax( {
@@ -772,9 +756,6 @@ jQuery( function ( $ ) {
 						data: {
 							action: 'lemonway_applepay_process',
 							nonce: lemonway_payment.nonce,
-							rawPaymentResponse: JSON.stringify( event.payment ),
-							rawPaymentResponseWithDetails: JSON.stringify({ details: event.payment }) ,
-							rawPaymentResponseEvent: JSON.stringify(event),
 							rawPaymentResponsePaymentData: paymentData,
 							order_id: this.currentOrderId,
 							orderSuccessRedirectUrl: this.orderSuccessRedirectUrl,
@@ -782,8 +763,6 @@ jQuery( function ( $ ) {
 						},
 						dataType: 'json'
 					} );
-
-					console.log('response', response);
 
 					if ( ! response.success ) {
 						throw new Error( response.data.message );
@@ -802,7 +781,7 @@ jQuery( function ( $ ) {
 
 			session.oncancel = () => {
 				this.resetApplePayState();
-				this.handleError('Payment cancelled by user.');
+				this.handleError( __( 'Payment cancelled by user.', 'lemwonay' ) );
 			};
 
 			session.begin();
@@ -810,6 +789,7 @@ jQuery( function ( $ ) {
 		resetApplePayState() {
 			this.applePaySession = null;
 		},
+
 		// -------------------------------------------------------------------------
 		// ORDER / CAPTURE REQUESTS
 		// -------------------------------------------------------------------------
@@ -882,7 +862,7 @@ jQuery( function ( $ ) {
 
 					default:
 						// eslint-disable-next-line no-console
-						console.warn( 'Unknown payment type:', response );
+						console.warn( __( 'Unknown payment type:', 'lemonway' ), response );
 						this.handleError(
 							`${__(
 								'Unknown payment type. Please try again or contact support if the issue persists.',
