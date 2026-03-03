@@ -683,8 +683,6 @@ jQuery( function ( $ ) {
 				this.applePaymentRequest = await this.getOrderPaymentRequestDate();
 			} );
 
-			console.log( 'this.applePaymentRequest', this.applePaymentRequest );
-
 			// Click handler
 			button.addEventListener( 'click', async () => {
 				if ( this.applePaySession ) {
