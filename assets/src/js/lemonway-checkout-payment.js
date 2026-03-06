@@ -776,7 +776,7 @@ jQuery( function ( $ ) {
 
 			session.oncancel = () => {
 				this.resetApplePayState();
-				this.handleError( __( 'Payment cancelled by user.', 'lemwonay' ) );
+				this.handleError( __( 'Your payment has been cancelled.', 'lemwonay' ) );
 			};
 
 			session.begin();

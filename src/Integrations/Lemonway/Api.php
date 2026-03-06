@@ -596,7 +596,7 @@ class Api {
 
 	public function errorMessage( $key = null ) {
 		$error_types = array(
-			'Forbidden'                               => esc_html__( 'We’re having trouble connecting right now. Please reload the page and try again.', 'lemonway' ),
+			'Forbidden'                               => esc_html__( "We're having trouble connecting right now. Please reload the page and try again.", 'lemonway' ),
 			'Not Found'                               => esc_html__( 'Please reload and try later.', 'lemonway' ),
 			"The requested resource with API version '2' does not support HTTP method 'GET'." => esc_html__( 'Please reload and try later.', 'lemonway' ),
 			'AMOUNT NOT ALLOWED'                      => esc_html__( 'Amount not allowed', 'lemonway' ),

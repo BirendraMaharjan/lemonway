@@ -170,11 +170,7 @@ class Lemonway extends WC_Payment_Gateway {
 		$result = $this->payment->applePayResume( $new_data );
 
 		if ( is_wp_error( $result ) ) {
-			$error_message = sprintf(
-				/* translators: %1$s: Error message from payment gateway */
-				__( 'Error while creating lemonway payment order: %1$s', 'lemonway' ),
-				wp_json_encode( $result->get_error_message(), JSON_PRETTY_PRINT )
-			);
+			$error_message = $result->get_error_message();
 			wc_add_notice( $error_message, 'error' );
 
 			wp_send_json_error( array(
@@ -274,22 +270,35 @@ class Lemonway extends WC_Payment_Gateway {
 			$process_result = true;
 		}
 
-		$order->update_status( 'pending', sprintf( /* translators: %s: Order ID */ __( 'Lemonway %1$s payment pending: Order #%2$s.', 'lemonway' ), esc_attr( $payment_type ), absint( $order_id ) ) );
 
 		if ( is_wp_error( $process_result ) ) {
-			$error_message = sprintf(
-				/* translators: %1$s: Error message from payment gateway */
-				__( 'Error while creating lemonway payment order: %1$s', 'lemonway' ),
-				wp_json_encode( $process_result->get_error_message(), JSON_PRETTY_PRINT )
-			);
+			// Get the first error
+			$error_message = $process_result->get_error_message();
+
+			// If the error message is an array, pick a human-friendly field
+			if ( is_array( $error_message ) ) {
+				// Use 'title' if exists, otherwise fallback to 'type', else generic
+				if ( isset( $error_message['title'] ) ) {
+					$error_message = $error_message['title'];
+				} elseif ( isset( $error_message['type'] ) ) {
+					$error_message = $error_message['type'];
+				} else {
+					$error_message = 'An unexpected error occurred.';
+				}
+			}
+
+			// Show WooCommerce notice
 			wc_add_notice( $error_message, 'error' );
 
+			// Return structured response
 			return array(
 				'result'   => 'failure',
 				'redirect' => false,
-				'messages' => '<ul class="woocommerce-error" role="alert"><li>' . wp_kses_post( $error_message ) . '</li></ul>',
+				'messages' => '<ul class="woocommerce-error" role="alert"><li>' . esc_html( $error_message ) . '</li></ul>',
 			);
 		}
+
+		$order->update_status( 'pending', sprintf( /* translators: %s: Order ID */ __( 'Lemonway %1$s payment pending: Order #%2$s.', 'lemonway' ), esc_attr( $payment_type ), absint( $order_id ) ) );
 
 		$order->update_meta_data( 'lemonway_payment_return_data', $process_result );
 		$order->update_meta_data( Helper::getOrderTransactionIdKey(), esc_html( $process_result['id'] ) );
