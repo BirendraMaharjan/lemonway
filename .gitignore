@@ -1,10 +1,12 @@
+#Files
+.DS_Store
+
 # IDE
 .idea
 
 # Node
 node_modules
 npm-debug.log
-package-lock.json
 yarn.lock
 pnpm-lock.yaml
 

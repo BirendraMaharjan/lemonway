@@ -47,7 +47,6 @@
       "./webpack/.stylelintrc.js"
     ]
   },
-  "dependencies": {},
   "devDependencies": {
     "@babel/core": "^7.12.10",
     "@babel/eslint-parser": "^7.12.1",
@@ -60,8 +59,8 @@
     "copy-webpack-plugin": "^7.0.0",
     "css-loader": "^5.0.1",
     "eslint": "^7.17.0",
-    "eslint-webpack-plugin": "^2.4.1",
     "eslint-plugin-prettier": "^3.3.1",
+    "eslint-webpack-plugin": "^2.4.1",
     "glob-all": "^3.2.1",
     "image-minimizer-webpack-plugin": "^2.2.0",
     "imagemin-gifsicle": "^7.0.0",
@@ -86,7 +85,7 @@
     "stylelint-webpack-plugin": "^2.1.1",
     "webpack": "^5.12.3",
     "webpack-cli": "^4.3.1",
-    "webpackbar": "^5.0.0-3",
+    "webpackbar": "^7.0.0",
     "wp-pot-cli": "^1.5.0"
   },
   "keywords": [

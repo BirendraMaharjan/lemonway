@@ -4,6 +4,7 @@
 .gitignore export-ignore
 .git/ export-ignore
 .github/ export-ignore
+.DS_Store
 
 # Development files
 .cursorrules export-ignore

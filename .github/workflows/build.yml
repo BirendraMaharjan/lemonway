@@ -5,9 +5,9 @@ permissions:
 
 on:
   push:
-    branches: [master]         # Only trigger on push to master
+    branches: [master]  # Trigger on push to master
   pull_request:
-    branches: [main]           # Only trigger on PRs focusing on main
+    branches: [master]  # Trigger on PRs targeting master
 
 jobs:
   build:
@@ -15,15 +15,18 @@ jobs:
 
     steps:
       - name: 🧾 Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history needed for branch operations
 
       - name: 🟢 Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '20.10.0'
+          node-version: '22'
+          cache: 'npm'
 
       - name: 📦 Install Node dependencies
-        run: npm install
+        run: npm ci
 
       - name: ⚙️ Build production assets
         run: npm run prod
@@ -31,20 +34,19 @@ jobs:
       - name: 🐘 Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '7.4'
+          php-version: '8.2'
+          tools: composer:v2
 
-      - name: 🎼 Install Composer
-        run: |
-          curl -sS https://getcomposer.org/installer | php
-          sudo mv composer.phar /usr/local/bin/composer
+      - name: 🎯 Install Composer dev dependencies (for POT)
+        run: composer install --prefer-dist
 
-      - name: 🎯 Install Composer (prod only)
+      - name: 🌍 Generate POT file
+        run: composer make-pot
+
+      - name: 🎯 Install Composer production dependencies
         run: composer install --no-dev --optimize-autoloader --prefer-dist
 
-      - name: 🧹 Clear Composer cache
-        run: composer clear-cache
-
-      - name: 🔐 Configure Git (with token)
+      - name: 🔐 Configure Git
         run: |
           git config --global user.name "Birendra Maharjan"
           git config --global user.email "birendra8917@gmail.com"
@@ -57,24 +59,10 @@ jobs:
           echo "Updated .gitignore:"
           cat .gitignore 
 
-      - name: 🚀 Force push build files to main
+      - name: 🚀 Push build files to main
         run: |
-          # Check if 'main' branch exists on remote
-          if git ls-remote --exit-code --heads origin main; then
-            echo "✅ 'main' branch exists on remote."
-          else
-            echo "🚀 'main' branch does not exist. Creating it now..."
-            current_branch=$(git rev-parse --abbrev-ref HEAD)
-            git checkout -b main
-            git push -u origin main
-            git checkout "$current_branch"
-          fi
-          
-          # Checkout main branch
-          git checkout -b main
-          git branch  # This will list all local branches and highlight the current branch
-          
-          # Push any changes (e.g. built files)
-          git add .
-          git commit -m "🔧 Auto-update build files [CI skip]" || echo "No changes to commit"
-          git push -u origin main --force
+          git fetch origin main || echo "No remote main branch yet"
+          git checkout main 2>/dev/null || git checkout -b main
+          git add -A
+          git diff --cached --quiet || git commit -m "🔧 Auto-update build files [CI skip]"
+          git push -f origin main
