@@ -108,27 +108,26 @@ jQuery(function ($) {
     initialize: function initialize() {
       var _this2 = this;
       return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
-        var results, labels, _t;
+        var initializers, _t;
         return _regenerator().w(function (_context2) {
           while (1) switch (_context2.p = _context2.n) {
             case 0:
               _context2.p = 0;
               _this2.clear();
               _this2.showLoadingState();
-
-              // Initialize payment methods in parallel
+              initializers = [];
+              if (lemonway_payment.lemonway_payments.includes('paypal')) {
+                initializers.push(_this2.initializePaypalButton());
+              }
+              if (lemonway_payment.lemonway_payments.includes('card')) {
+                initializers.push(_this2.initializeCardFields());
+              }
+              if (lemonway_payment.lemonway_payments.includes('applepay')) {
+                initializers.push(_this2.initializeApplePay());
+              }
               _context2.n = 1;
-              return Promise.allSettled([_this2.initializePaypalButton(), _this2.initializeCardFields(), _this2.initializeApplePay()]);
+              return Promise.allSettled(initializers);
             case 1:
-              results = _context2.v;
-              // Log each result
-              labels = ['initializeCardFields', 'initializePaypalButton', 'initializeApplePay'];
-              results.forEach(function (result, index) {
-                if (result.status !== 'fulfilled') {
-                  // eslint-disable-next-line no-console
-                  console.info("\u274C ".concat(labels[index], " failed:"), result.reason);
-                }
-              });
               _this2.onSubmit();
               _this2.updatePaymentUI();
               _this2.setupPaymentMethodListeners();
@@ -739,7 +738,6 @@ jQuery(function ($) {
                   }
                 }, _callee9);
               })));
-              console.log('this.applePaymentRequest', _this11.applePaymentRequest);
 
               // Click handler
               button.addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
@@ -879,7 +877,7 @@ jQuery(function ($) {
       }();
       session.oncancel = function () {
         _this12.resetApplePayState();
-        _this12.handleError(__('Payment cancelled by user.', 'lemwonay'));
+        _this12.handleError(__('Your payment has been cancelled.', 'lemwonay'));
       };
       session.begin();
     },

@@ -96,21 +96,22 @@ jQuery( function ( $ ) {
 				this.clear();
 				this.showLoadingState();
 
-				// Initialize payment methods in parallel
-				const results = await Promise.allSettled( [
-					this.initializePaypalButton(),
-					this.initializeCardFields(),
-					this.initializeApplePay(),
-				] );
+				const initializers = [];
 
-				// Log each result
-				const labels = ['initializeCardFields', 'initializePaypalButton', 'initializeApplePay'];
-				results.forEach( ( result, index ) => {
-					if ( result.status !== 'fulfilled' ) {
-						// eslint-disable-next-line no-console
-						console.info( `❌ ${labels[index]} failed:`, result.reason );
-					}
-				} );
+				if ( lemonway_payment.lemonway_payments.includes( 'paypal' ) ) {
+					initializers.push( this.initializePaypalButton() );
+				}
+
+				if ( lemonway_payment.lemonway_payments.includes( 'card' ) ) {
+					initializers.push( this.initializeCardFields() );
+				}
+
+				if ( lemonway_payment.lemonway_payments.includes( 'applepay' ) ) {
+					initializers.push( this.initializeApplePay() );
+				}
+
+				await Promise.allSettled( initializers );
+
 
 				this.onSubmit();
 				this.updatePaymentUI();

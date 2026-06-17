@@ -86,14 +86,15 @@ class Helper {
 	}
 
 	public static function getSiteUrl() {
+		$key      = self::isTestMode() ? 'test_site_url' : 'site_url';
 		$settings = static::getSettings();
-		return ! empty( $settings['site_url'] ) ? $settings['site_url'] : 'santerris.world';
+		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : wp_parse_url( site_url(), PHP_URL_HOST );
 	}
 
 	public static function getSiteTitle() {
+		$key      = self::isTestMode() ? 'test_site_title' : 'site_title';
 		$settings = static::getSettings();
-
-		return ! empty( $settings['site_title'] ) ? $settings['site_title'] : get_bloginfo( 'name' );
+		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : get_bloginfo( 'name' );
 	}
 
 	/**

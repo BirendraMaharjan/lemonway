@@ -11,6 +11,7 @@ namespace Lemonway\App\Frontend;
 
 use Lemonway\Common\Abstracts\Base;
 use Lemonway\Integrations\Gateway\Handler;
+use Lemonway\Integrations\Gateway\Helper;
 
 /**
  * Class Enqueue
@@ -141,14 +142,23 @@ class Enqueue extends Base {
 			// get order id if this is an order review page.
 			$order_id = isset( $wp->query_vars['order-pay'] ) ? $wp->query_vars['order-pay'] : null;
 
-			wp_enqueue_script( 'lemonway-card-sdk' );
-			wp_enqueue_script( 'lemonway-applepay-sdk' );
-			wp_enqueue_script( 'lemonway-paypal-sdk' );
+			$payments = Helper::getSettings( 'payments' );
+			$payments = is_array( $payments ) ? $payments : array();
+			if ( in_array( 'card', $payments, true ) ) {
+				wp_enqueue_script( 'lemonway-card-sdk' );
+			}
+			if ( in_array( 'applepay', $payments, true ) ) {
+				wp_enqueue_script( 'lemonway-applepay-sdk' );
+			}
+			if ( in_array( 'paypal', $payments, true ) ) {
+				wp_enqueue_script( 'lemonway-paypal-sdk' );
+			}
 			wp_enqueue_script( 'lemonway-checkout-payment' );
 
 			$data = array(
 				'is_checkout_page'     => is_checkout(),
 				'lemonway_payment'     => true,
+				'lemonway_payments'    => $payments,
 				'nonce'                => wp_create_nonce( 'lemonway_checkout_nonce' ),
 				'is_checkout_pay_page' => is_checkout_pay_page(),
 				'order_id'             => $order_id,

@@ -228,6 +228,20 @@ class Settings {
 				'default'     => '',
 				'desc_tip'    => true,
 			),
+			'payments' => array(
+				'title'       => __( 'Payments', 'lemonway' ),
+				'type'        => 'multiselect',
+				'description' => __( 'Select which payment methods to enable.', 'lemonway' ),
+				'desc_tip'    => true,
+				'default'     => array( 'card' ),
+				'options'     => array(
+					'card'        => __( 'Card', 'lemonway' ),
+					'paypal'        => __( 'PayPal', 'lemonway' ),
+					'paybybank'      => __( 'Pay By Bank Transfer', 'lemonway' ),
+					'applepay'    => __( 'Apple Pay', 'lemonway' ),
+				),
+				'class'       => 'wc-enhanced-select',
+			),
 			'test_mode'                 => array(
 				'title' => __( 'Sandbox', 'lemonway' ),
 				'label' => __( 'Enable/Disable', 'lemonway' ),
@@ -258,6 +272,14 @@ class Settings {
 				'title' => __( 'Paypal client Id', 'lemonway' ),
 				'type'  => 'textarea',
 			),
+			'site_title'     => array(
+				'title' => __( 'Site Name for Apple Pay', 'lemonway' ),
+				'type'  => 'safe_text',
+			),
+			'site_url'     => array(
+				'title' => __( 'Site URL for Apple Pay', 'lemonway' ),
+				'type'  => 'safe_text',
+			),
 			'test_title'                => array(
 				'title' => __( 'Test/Sandbox Lemonway Details:', 'lemonway' ),
 				'type'  => 'title',
@@ -282,6 +304,14 @@ class Settings {
 			'test_paypal_client_id'     => array(
 				'title' => __( 'Paypal client Id', 'lemonway' ),
 				'type'  => 'textarea',
+			),
+			'test_site_title'     => array(
+				'title' => __( 'Site Name for Apple Pay', 'lemonway' ),
+				'type'  => 'safe_text',
+			),
+			'test_site_url'     => array(
+				'title' => __( 'Site URL for Apple Pay', 'lemonway' ),
+				'type'  => 'safe_text',
 			),
 		);
 	}
