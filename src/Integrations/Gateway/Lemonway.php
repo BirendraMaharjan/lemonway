@@ -107,7 +107,6 @@ class Lemonway extends WC_Payment_Gateway {
 		$this->title       = $this->get_option( 'title' );
 		$this->description = $this->get_option( 'description' );
 
-
 		add_action( 'wp_ajax_get_order_payment_request_data', array( $this, 'getOrderPaymentRequestData' ) );
 		add_action( 'wp_ajax_nopriv_get_order_payment_request_data', array( $this, 'getOrderPaymentRequestData' ) );
 
@@ -115,65 +114,68 @@ class Lemonway extends WC_Payment_Gateway {
 		add_action( 'wp_ajax_nopriv_lemonway_applepay_process', array( $this, 'handleLemonwayApplepay' ) );
 	}
 
-	function getOrderPaymentRequestData() {
+	public function getOrderPaymentRequestData() {
 
 		$cart = WC()->cart;
 
 		$payment_request = array(
-			'countryCode' => WC()->countries->get_base_country(), // Shop base country
-			'currencyCode' => get_woocommerce_currency(),        // Current currency
-			'supportedNetworks' => array(
+			'countryCode'          => WC()->countries->get_base_country(),
+			'currencyCode'         => get_woocommerce_currency(),
+			'supportedNetworks'    => array(
 				'visa',
-				'masterCard'
+				'masterCard',
 			),
 			'merchantCapabilities' => array(
 				'supports3DS',
 			),
-			'total' => array(
-				'label'  => get_bloginfo('name'),
-				'amount' => wc_format_decimal($cart->get_total('edit'), 2), // Cart total
+			'total'                => array(
+				'label'  => get_bloginfo( 'name' ),
+				'amount' => wc_format_decimal( $cart->get_total( 'edit' ), 2 ), // Cart total.
 			),
 		);
 
 		wp_send_json_success( $payment_request );
 	}
-	function handleLemonwayApplepay() {
-		$post = wp_unslash( $_POST );
+	public function handleLemonwayApplepay() {
+		$post     = wp_unslash( $_POST );
 		$order_id = $post['order_id'];
 
 		if ( ! $order_id ) {
-			wp_send_json_error( array(
-				'message' => 'Order ID missing.'
-			) );
+			wp_send_json_error(
+				array(
+					'message' => 'Order ID missing.',
+				)
+			);
 		}
 
 		$order = wc_get_order( $order_id );
 		if ( ! $order ) {
-			wp_send_json_error( array(
-				'message' => 'Invalid order ID.'
-			) );
+			wp_send_json_error(
+				array(
+					'message' => 'Invalid order ID.',
+				)
+			);
 		}
 
-		// Get the billing name from WooCommerce order
 		$payer_first_name = $order->get_billing_first_name();
 		$payer_last_name  = $order->get_billing_last_name();
 		$payer_name       = trim( $payer_first_name . ' ' . $payer_last_name );
 
 		$new_data = array(
-			'webkitToken'         => $post['webkitToken'], // from CardMoneyInWebInit
+			'webkitToken'         => $post['webkitToken'],
 			'merchantCheckoutUrl' => wc_get_checkout_url(),
-			'payerName'           => $payer_name, // use WC billing name
+			'payerName'           => $payer_name,
 			'rawPaymentResponse'  => array( 'details' => $post['rawPaymentResponsePaymentData'] ),
 		);
 
-		// Call Lemonway payment method
 		$result = $this->payment->applePayResume( $new_data );
 
 		if ( is_wp_error( $result ) ) {
 			$error_message = $result->get_error_message();
 			wc_add_notice( $error_message, 'error' );
 
-			wp_send_json_error( array(
+			wp_send_json_error(
+				array(
 					'redirect' => false,
 					'messages' => '<ul class="woocommerce-error" role="alert"><li>' . wp_kses_post( $error_message ) . '</li></ul>',
 				)
@@ -196,7 +198,6 @@ class Lemonway extends WC_Payment_Gateway {
 				'process_admin_options',
 			)
 		);
-
 	}
 
 	/**
@@ -270,14 +271,10 @@ class Lemonway extends WC_Payment_Gateway {
 			$process_result = true;
 		}
 
-
 		if ( is_wp_error( $process_result ) ) {
-			// Get the first error
 			$error_message = $process_result->get_error_message();
 
-			// If the error message is an array, pick a human-friendly field
 			if ( is_array( $error_message ) ) {
-				// Use 'title' if exists, otherwise fallback to 'type', else generic
 				if ( isset( $error_message['title'] ) ) {
 					$error_message = $error_message['title'];
 				} elseif ( isset( $error_message['type'] ) ) {
@@ -287,10 +284,9 @@ class Lemonway extends WC_Payment_Gateway {
 				}
 			}
 
-			// Show WooCommerce notice
+			// Show WooCommerce notice.
 			wc_add_notice( $error_message, 'error' );
 
-			// Return structured response
 			return array(
 				'result'   => 'failure',
 				'redirect' => false,
@@ -331,7 +327,7 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 		if ( $payment_type === 'applepay' ) {
 			$return['apple_session'] = $process_result['session'];
-			$return['webkitToken'] = $process_result['webkitToken'];
+			$return['webkitToken']   = $process_result['webkitToken'];
 		}
 
 		return $return;
@@ -466,8 +462,8 @@ class Lemonway extends WC_Payment_Gateway {
 			'reference'      => $order_id,
 			'accountId'      => Helper::getTechnicalAccountId(),
 			'totalAmount'    => Helper::toCents( $order->get_total() ),
-			"threeDS" => array(
-				"challengeMode" => "Force_threeDS"
+			'threeDS'        => array(
+				'challengeMode' => 'Force_threeDS',
 			),
 			'comment'        => sprintf(
 			/* translators: %s: Order ID */
@@ -533,20 +529,21 @@ class Lemonway extends WC_Payment_Gateway {
 	 * Add Lemonway transaction note to WooCommerce order.
 	 * Admin sees link, customer sees plain text.
 	 *
-	 * @param WC_Order $order
-	 * @param string   $transaction_id
+	 * @param WC_Order $order WC order.
+	 * @param string   $transaction_id Transiaction ID.
 	 */
-	function add_lemonway_transaction_note( $order, $transaction_id ) {
+	public function add_lemonway_transaction_note( $order, $transaction_id ) {
 		if ( ! $order instanceof WC_Order ) {
 			return;
 		}
 
 		$order->add_order_note(
 			sprintf(
+				/* Translators: %s: Transaction ID */
 				__( 'Lemonway transaction ID: %s', 'lemonway' ),
 				esc_html( $transaction_id )
 			),
-			false // admin-only
+			false
 		);
 	}
 }

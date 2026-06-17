@@ -32,10 +32,6 @@ class VendorProfile extends Dokan {
 	 * Register dynamic block
 	 */
 	public function register_vendor_block() {
-		/*
-		register_block_type( 'my-plugin/vendor-settings', [
-			'render_callback' => [ $this, 'render_vendor_block' ],
-		] );*/
 		register_block_type(
 			'my-plugin/vendor-settings',
 			array(
@@ -59,7 +55,7 @@ class VendorProfile extends Dokan {
 			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
 			?>
 			<?php echo wp_kses_post( $this->lemonwayConnectionInfo( $vendor_id ) ); ?>
-			<?php echo wp_kses_post( $this->lemonwayBalance( $vendor_id) ); ?>
+			<?php echo wp_kses_post( $this->lemonwayBalance( $vendor_id ) ); ?>
 			<div class="dokan-dashboard-header"></div>
 			<table class="form-table dataviews-view-table">
 				<tbody>
@@ -88,15 +84,6 @@ class VendorProfile extends Dokan {
 				</tr>
 				</tbody>
 			</table>
-			<!-- Connect Button -->
-			<!--<button
-				class="button button-secondary lemonway-save-dokan-btn"
-				type="submit"
-				name="dokan_update_payment_settings"
-				data-action="information"
-			>
-				<?php /*esc_html_e( 'Connect Lemonway', 'lemonway' ); */ ?>
-			</button>-->
 		</form>
 		</div>
 		<?php
@@ -156,16 +143,17 @@ class VendorProfile extends Dokan {
 	}
 
 	/**
-	 * Handle form submission
+	 * Handle form submission.
 	 */
 	public function save_vendor_form() {
 		check_ajax_referer( 'my_plugin_vendor_nonce' );
 
-		$vendor_id  = absint( wp_unslash( $_POST['vendor_id'] ) );
-		$store_note = sanitize_text_field( wp_unslash( $_POST['store_note'] ) );
+		$vendor_id  = isset( $_POST['vendor_id'] ) ? absint( wp_unslash( $_POST['vendor_id'] ) ) : 0;
+		$store_note = isset( $_POST['store_note'] ) ? sanitize_text_field( wp_unslash( $_POST['store_note'] ) ) : '';
 
-		update_user_meta( $vendor_id, 'store_note', $store_note );
-
+		if ( $vendor_id > 0 && ! empty( $store_note ) ) {
+			update_user_meta( $vendor_id, 'store_note', $store_note );
+		}
 		wp_send_json_success();
 	}
 }

@@ -129,7 +129,7 @@ class Fields {
 			? '<small>' . wp_kses_post( $field['description'] ) . '</small>'
 			: '';
 
-		// Table row layout
+		// Table row layout.
 		if ( 'tr' === $this->layout ) {
 			return sprintf(
 				'<tr class="field-type-%1$s %2$s">
@@ -150,7 +150,7 @@ class Fields {
 			);
 		}
 
-		// Default div layout
+		// Default div layout.
 		$label = $label_text
 			? '<label for="form-' . esc_attr( $type ) . '-' . esc_attr( $name ) . '">' . $label_text . '</label>'
 			: '';

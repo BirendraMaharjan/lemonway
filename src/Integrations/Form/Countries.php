@@ -2361,7 +2361,6 @@ class Countries {
 			$comparison = mb_strtolower( $country[ $country_code ] );
 
 			if ( $value === $comparison ) {
-				// var_dump( $country );
 				return $country['name'];
 			}
 		}

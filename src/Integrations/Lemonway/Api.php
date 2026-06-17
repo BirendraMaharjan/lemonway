@@ -524,9 +524,7 @@ class Api {
 	}
 
 	/**
-	 * @param $key
-	 *
-	 * Merchant equal to wallet
+	 * Merchant equal to wallet.
 	 *
 	 * Non registered (1)
 	 * Missing documents (2)

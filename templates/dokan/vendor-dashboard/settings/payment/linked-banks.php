@@ -20,11 +20,13 @@ $lw_linked_bank = $lw_dokan->iban->retrieve( $lw_wallet_id );
 	foreach ( $lw_linked_bank as $key => $value ) :
 		?>
 		<li>
-			<!-- phpcs:disable <div class="link-account-status">
+			<?php // phpcs:disable ?>
+			<!-- <div class="link-account-status">
 				<button class="link-account-deactivate" data-id="<?php /*echo $value['id'] */ ?>">
 					<?php /*esc_html_e( 'Deactivate', 'lemonway' ); */ ?>
 				</button>
-			</div> phpcs:enable -->
+			</div> -->
+			<?php // phpcs:enable ?>
 			<p>
 				<strong><?php esc_html_e( 'Id: ', 'lemonway' ); ?></strong>
 				<?php echo esc_html( $value['id'] ); ?>

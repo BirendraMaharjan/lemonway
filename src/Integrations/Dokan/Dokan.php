@@ -487,7 +487,7 @@ class Dokan {
 		if ( is_wp_error( $balance ) ) {
 			return sprintf(
 				'<div class="lemonway-balance lemonway-balance-error">%s</div>',
-				var_dump($balance->get_error_message())
+				var_dump( $balance->get_error_message() )
 			);
 		}
 

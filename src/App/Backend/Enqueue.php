@@ -38,7 +38,7 @@ class Enqueue extends Base {
 	}
 
 	/**
-	 * Enqueue scripts function
+	 * Enqueue scripts function.
 	 *
 	 * @since 1.0.0
 	 */

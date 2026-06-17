@@ -15,12 +15,12 @@ use Lemonway\Integrations\Gateway\Helper;
 $lw_dokan         = $args['lw_dokan'];
 $lw_dokan_setting = $lw_dokan->setting_dokan;
 
-// Normalize args first
+// Normalize args first.
 $args = is_array( $args ) &&
 		isset( $args['payment']['lemonway'][ Helper::getPaymentMode() ] ) ?
 		$args['payment']['lemonway'][ Helper::getPaymentMode() ] : array();
 
-// Get merchant account details
+// Get merchant account details.
 $lw_wallet_id      = $lw_dokan->lemonway_wallet_id;
 $lw_account_id     = $lw_dokan->lemonway_account_id;
 $lw_account_status = $lw_dokan->account->getAccountStatus( $lw_account_id );

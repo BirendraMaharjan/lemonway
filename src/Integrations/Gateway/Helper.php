@@ -87,8 +87,6 @@ class Helper {
 
 	public static function getSiteUrl() {
 		$settings = static::getSettings();
-
-		// return ! empty( $settings['site_url'] ) ? $settings['site_url'] : site_url();
 		return ! empty( $settings['site_url'] ) ? $settings['site_url'] : 'santerris.world';
 	}
 
@@ -225,7 +223,6 @@ class Helper {
 	 * @return string Seller merchant ID.
 	 */
 	public static function getMerchantId( $seller_id = null, $test_mode = null ) {
-		// $seller_id = $seller_id ?? get_current_user_id();
 		return get_user_meta( $seller_id, self::getMerchantKey( $test_mode ), true );
 	}
 
@@ -258,7 +255,6 @@ class Helper {
 	 * @return string Seller merchant ID.
 	 */
 	public static function getMerchantAccountId( $seller_id = null, $test_mode = null ) {
-		// $seller_id = $seller_id ?? get_current_user_id();
 		return get_user_meta( $seller_id, self::getMerchantAccountIdKey( $test_mode ), true );
 	}
 
@@ -469,18 +465,6 @@ class Helper {
 
 		// Get logger instance.
 		$logger = wc_get_logger();
-
-		// Prepare message content.
-		/*
-		$data = is_array( $message ) || is_object( $message )
-			? wp_json_encode( $message, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT )
-			: (string) $message;*/
-
-		// Create meaningful log message with category prefix if available.
-		/*
-		$formatted_message = ! empty( $category )
-			? "[{$category}] {$data}"
-			: $data;*/
 
 		// Set context for log entry.
 		$context = array(
