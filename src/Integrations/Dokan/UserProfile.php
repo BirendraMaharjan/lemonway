@@ -44,67 +44,8 @@ class UserProfile extends Dokan {
 			return;
 		}
 
-		?>
-		<h3>
-			<?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?>
-		</h3>
+		$this->lemonway_admin_form_html( $user->ID );
 
-
-		<?php
-		$vendor_id     = $user->ID;
-		$lemonway_args = $this->getLemonwaySettings( $vendor_id );
-
-		echo wp_kses_post( $this->lemonwayConnectionInfo() );
-		?>
-
-		<div class="dokan-dashboard-header"></div>
-		<table class="form-table">
-			<tbody>
-
-			<tr>
-				<th><?php esc_html_e( 'Wallet/Merchant ID', 'lemonway' ); ?></th>
-				<td>
-					<label>
-						<input
-							type="text"
-							name="lemonway_wallet_id"
-							class="regular-text"
-							value="<?php echo esc_attr( Helper::getMerchantId( $vendor_id ) ); ?>"
-						>
-					</label>
-				</td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'Account ID', 'lemonway' ); ?></th>
-				<td>
-					<label>
-						<input
-							type="text"
-							name="lemonway_account_id"
-							class="regular-text"
-							value="<?php echo esc_attr( Helper::getMerchantAccountId( $vendor_id ) ); ?>"
-						>
-					</label>
-				</td>
-			</tr>
-			<?php $this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' ); ?>
-			<tr>
-				<th colspan="2"><?php esc_html_e( 'Documents', 'lemonway' ); ?>
-					<?php $this->getDocumentsHtml( $vendor_id ); ?>
-				</th>
-			</tr>
-			</tbody>
-		</table>
-		<!-- Connect Button -->
-		<!--<button
-			class="button button-secondary lemonway-save-dokan-btn"
-			type="submit"
-			name="dokan_update_payment_settings"
-			data-action="information"
-		>
-			<?php /*esc_html_e( 'Connect Lemonway', 'lemonway' ); */ ?>
-		</button>-->
-		<?php
 	}
 
 	public function saveMetaFields( $user_id ) {

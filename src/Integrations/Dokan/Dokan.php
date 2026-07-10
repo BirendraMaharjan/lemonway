@@ -101,7 +101,7 @@ class Dokan {
 	public $vendor_id = null;
 
 	public $lemonway_account_id = null;
-	public $lemonway_wallet_id  = null;
+	public $lemonway_wallet_id = null;
 
 	/**
 	 * Initialize the class.
@@ -267,7 +267,7 @@ class Dokan {
 	 *
 	 * Modifies the list of required fields for Lemonway payment settings in Dokan.
 	 *
-	 * @param array  $required_fields Current required fields.
+	 * @param array $required_fields Current required fields.
 	 * @param string $payment_method_id Payment method identifier.
 	 *
 	 * @return array Modified list of required fields.
@@ -311,22 +311,36 @@ class Dokan {
 	}
 
 	public function lemonwayConnectionInfo( $vendor_id = null ) {
+		$account_id = Helper::getMerchantAccountId( $vendor_id );
+		$wallet_id  = Helper::getMerchantId( $vendor_id );
 
-		// Get the connection status as a translated string.
-		$connection_status = $this->isSellerConnected( $vendor_id )
-			? esc_html__( 'Connected : ', 'lemonway' )
-			: esc_html__( 'Not Connected', 'lemonway' );
+		$account_status         = $this->account->getAccountStatus( $account_id, 'text' );
+		$account_profile_status = $this->account->getProfileStatus( $account_id, 'text' );
+		$wallet_status          = $this->account->getWalletStatus( $wallet_id, 'text' );
+
+		$is_connected = $this->isSellerConnected( $vendor_id );
 
 		return sprintf(
-			'
-					<div class="lemonway-connection-info">
-						<span class="lemonway-connection-label">%1$s</span>
-						<span class="lemonway-connection-status %3$s">%2$s</span>
-					</div>
-					',
-			esc_html__( 'Connect', 'lemonway' ),
-			$connection_status,
-			$this->isSellerConnected() ? 'is-connected' : 'is-not-connected'
+			'<div class="lemonway-connection-info">
+						<p>
+							<strong>%1$s</strong>
+							<span>%2$s</span>
+						</p>
+						<p>
+							<strong>%3$s</strong>
+							<span>%4$s</span>
+						</p>
+						<p>
+							<strong>%5$s</strong>
+							<span>%6$s</span>
+						</p>
+					</div>',
+			esc_html__( 'Account Status:', 'lemonway' ),
+			esc_html( $account_status ),
+			esc_html__( 'Account Profile Status:', 'lemonway' ),
+			esc_html( $account_profile_status ),
+			esc_html__( 'Wallet Status:', 'lemonway' ),
+			esc_html( $wallet_status )
 		);
 	}
 
@@ -456,7 +470,7 @@ class Dokan {
 						?>
 						<li>
 							<a href="<?php echo esc_url( wp_get_attachment_url( $attachment_id ) ); ?>" target="_blank"
-								rel="noopener noreferrer">
+							   rel="noopener noreferrer">
 								<h4>
 									<?php echo esc_attr( $this->lemonway_api->documentTypes( $value['type'] ) ); ?>
 								</h4>
@@ -470,12 +484,12 @@ class Dokan {
 								</p>
 							<?php endif; ?>
 						</li>
-						<?php
+					<?php
 					endforeach;
 					?>
 				</ul>
 			</div>
-			<?php
+		<?php
 		endif;
 	}
 
@@ -501,5 +515,68 @@ class Dokan {
 			esc_html__( 'Lemonway Balance:', 'lemonway' ),
 			wp_kses_post( wc_price( floatval( $balance / 100 ) ) )
 		);
+	}
+
+	public function lemonway_admin_form_html( $vendor_id = null ) {
+		?>
+		<h3>
+			<?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?>
+		</h3>
+
+		<?php
+		$lemonway_args = $this->getLemonwaySettings( $vendor_id );
+
+		echo wp_kses_post( $this->lemonwayConnectionInfo( $vendor_id ) );
+		?>
+		<table class="form-table  dataviews-view-table">
+			<tbody>
+
+			<tr>
+				<th><?php esc_html_e( 'Wallet/Merchant ID', 'lemonway' ); ?></th>
+				<td>
+					<label>
+						<input
+							type="text"
+							name="lemonway_wallet_id"
+							class="regular-text"
+							value="<?php echo esc_attr( Helper::getMerchantId( $vendor_id ) ); ?>"
+							disabled
+						>
+					</label>
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Account ID', 'lemonway' ); ?></th>
+				<td>
+					<label>
+						<input
+							type="text"
+							name="lemonway_account_id"
+							class="regular-text"
+							value="<?php echo esc_attr( Helper::getMerchantAccountId( $vendor_id ) ); ?>"
+							disabled
+						>
+					</label>
+				</td>
+			</tr>
+			<?php $this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' ); ?>
+			<tr>
+				<th colspan="2">
+					<?php esc_html_e( 'Documents', 'lemonway' ); ?>
+					<?php $this->getDocumentsHtml( $vendor_id ); ?>
+				</th>
+			</tr>
+			</tbody>
+		</table>
+		<!-- Connect Button -->
+		<!--<button
+			class="button button-secondary lemonway-save-dokan-btn"
+			type="submit"
+			name="dokan_update_payment_settings"
+			data-action="information"
+		>
+			<?php /*esc_html_e( 'Connect Lemonway', 'lemonway' ); */ ?>
+		</button>-->
+		<?php
 	}
 }

@@ -566,25 +566,40 @@ class Api {
 	/**
 	 * @param $key
 	 *
-	 * Merchant equal to wallet
-	 *
-	 * Non registered (1)
-	 * Missing documents (2)
-	 * Rejected documents (3)
-	 * Under analysis (5)
-	 * Active - Payment wallet (6)
-	 * In migration (7)
-	 * Expired documents (8)
-	 * Blocked (10)
-	 * Closed (12)
-	 * In migration, missing documents (13)
-	 * One-time customer (14)
-	 * Active - Technical wallet (16)
-	 *
 	 * @return array
 	 */
 	public function accountStatus( $key = null ) {
-		$account_statuts_types = array();
+		$account_statuts_types = array(
+			'ACCEPTED' => esc_html__( 'Accepted', 'lemonway' ),
+			'CREATED'  => esc_html__( 'Created', 'lemonway' ),
+			'DENIED'   => esc_html__( 'Denied', 'lemonway' ),
+			'BLOCKED'  => esc_html__( 'Blocked', 'lemonway' )
+		);
+		if ( $key !== null && array_key_exists( (string) $key, $account_statuts_types ) ) {
+			return $account_statuts_types[ (string) $key ];
+		}
+
+		return $account_statuts_types;
+	}
+
+	/**
+	 * @param $key
+	 *
+	 * @return array
+	 */
+	public function profileStatus( $key = null ) {
+		$account_statuts_types = array(
+			'ACCEPTED'                           => esc_html__( 'Accepted', 'lemonway' ),
+			'AWAITING_INFORMATION'               => esc_html__( 'Awaiting Information', 'lemonway' ),
+			'CREATION_IN_PROGRESS'               => esc_html__( 'Creation in Progress', 'lemonway' ),
+			'DENIED'                             => esc_html__( 'Denied', 'lemonway' ),
+			'IDENTITY_VERIFICATION_IN_PROGRESS'  => esc_html__( 'Identity Verification in Progress', 'lemonway' ),
+			'IDENTITY_VERIFICATION_ABANDONED'    => esc_html__( 'Identity Verification Abandoned', 'lemonway' ),
+			'IDENTITY_VERIFICATION_ERROR'        => esc_html__( 'Identity Verification Error', 'lemonway' ),
+			'INFORMATION_COLLECTION_IN_PROGRESS' => esc_html__( 'Information Collection in Progress', 'lemonway' ),
+			'REJECTED'                           => esc_html__( 'Rejected', 'lemonway' ),
+			'UNDER_ANALYSIS'                     => esc_html__( 'Under Analysis', 'lemonway' ),
+		);
 		if ( $key !== null && array_key_exists( (string) $key, $account_statuts_types ) ) {
 			return $account_statuts_types[ (string) $key ];
 		}

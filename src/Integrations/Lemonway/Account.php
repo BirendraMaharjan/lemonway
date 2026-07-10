@@ -322,7 +322,35 @@ class Account extends Api {
 		return $this->makeRequest( $args );
 	}
 
-	public function getAccountStatus( $account_id ) {
+	public function getAccountStatus( $account_id, $type = null ) {
+
+		if ( empty( $account_id ) ) {
+			return false;
+		}
+
+		$response = $this->getLegalAccount( $account_id );
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		// Validate structure to avoid PHP notices.
+		if ( empty( $response['status'] ) ) {
+			return new WP_Error(
+				'account_status_missing',
+				__( 'Unable to retrieve account status from the response.', 'lemonway' )
+			);
+		}
+
+		if ( $type === 'text' ) {
+			return $this->accountStatus( $response['status'] );
+		}
+
+
+		return $response['status'];
+	}
+
+	public function getProfileStatus( $account_id, $type = null ) {
 
 		if ( empty( $account_id ) ) {
 			return false;
@@ -338,8 +366,12 @@ class Account extends Api {
 		if ( empty( $response['profiles'][0]['status']['type'] ) ) {
 			return new WP_Error(
 				'account_status_missing',
-				__( 'Unable to retrieve account status from the response.', 'lemonway' )
+				__( 'Unable to retrieve account profile status from the response.', 'lemonway' )
 			);
+		}
+
+		if ( $type === 'text' ) {
+			return $this->profileStatus( $response['profiles'][0]['status']['type'] );
 		}
 
 		return $response['profiles'][0]['status']['type'];

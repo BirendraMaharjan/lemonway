@@ -445,11 +445,18 @@ class BackgroundProcess {
 			foreach ( $sub_orders as $sub_order ) {
 
 				$sub_order_id = $sub_order->get_id();
+				$vendor_id          = dokan_get_seller_id_by_order( $sub_order_id );
+				$vendor_earning     = dokan()->commission->get_earning_by_order( $sub_order, 'seller' );
+				$vendor_merchant_id = Helper::getMerchantId( $vendor_id );
+				$vendor_account_id  = Helper::getMerchantAccountId( $vendor_id );
 
 				$log_message = array_merge(
 					$log_message,
 					array(
-						'Sub Order ID' => $sub_order_id,
+						'Sub Order ID'        => $sub_order_id,
+						'Vendor ID'           => $vendor_id,
+						'Lemeonway Wallet ID' => $vendor_merchant_id,
+						'Lemonway account ID' => $vendor_account_id,
 					)
 				);
 
@@ -475,11 +482,6 @@ class BackgroundProcess {
 
 					continue; // skip for now.
 				}
-
-				$vendor_id          = dokan_get_seller_id_by_order( $sub_order_id );
-				$vendor_earning     = dokan()->commission->get_earning_by_order( $sub_order, 'seller' );
-				$vendor_merchant_id = Helper::getMerchantId( $vendor_id );
-				$vendor_account_id  = Helper::getMerchantAccountId( $vendor_id );
 
 				$Account            = new Account();
 				$has_payment_accept = $Account->hasPaymentAccept( $vendor_account_id, $vendor_merchant_id );

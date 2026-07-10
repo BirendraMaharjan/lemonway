@@ -52,6 +52,9 @@ if ( $lw_account_status === 'ACCEPTED' ) :
 				<strong><?php esc_html_e( 'Lemonway Account ID:', 'lemonway' ); ?></strong>
 				<span><?php echo esc_html( $lw_account_id ); ?></span>
 			</div>
+			<?php
+			echo $lw_dokan->lemonwayConnectionInfo( $lw_dokan->vendor_id );
+			?>
 		</div>
 	</div>
 <?php else : ?>

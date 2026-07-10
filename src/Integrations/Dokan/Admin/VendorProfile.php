@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Lemonway\Integrations\Dokan\Admin;
 
 use Lemonway\Integrations\Dokan\Dokan;
+use Lemonway\Integrations\Dokan\UserProfile;
 use Lemonway\Integrations\Gateway\Helper;
 use WP_Block_Type_Registry;
 use WP_Error;
@@ -49,42 +50,10 @@ class VendorProfile extends Dokan {
 		ob_start();
 		?>
 		<div class="w-full rounded transition-all duration-300 border bg-white shadow p-6">
-		<form class="my-vendor-form" method="post">
-			<h2 class="text-lg"><?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?></h2>
-			<?php
-			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
-			?>
-			<?php echo wp_kses_post( $this->lemonwayConnectionInfo( $vendor_id ) ); ?>
-			<?php echo wp_kses_post( $this->lemonwayBalance( $vendor_id ) ); ?>
-			<div class="dokan-dashboard-header"></div>
-			<table class="form-table dataviews-view-table">
-				<tbody>
-
-				<tr>
-					<th><?php esc_html_e( 'Wallet/Merchant ID', 'lemonway' ); ?></th>
-					<td>
-						<label>
-							<input type="text" name="lemonway_wallet_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantId( $vendor_id ) ); ?>">
-						</label>
-					</td>
-				</tr>
-				<tr>
-					<th><?php esc_html_e( 'Account ID', 'lemonway' ); ?></th>
-					<td>
-						<label>
-							<input type="text" name="lemonway_account_id" class="regular-text" value="<?php echo esc_attr( Helper::getMerchantAccountId( $vendor_id ) ); ?>">
-						</label>
-					</td>
-				</tr>
-				<?php $this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' ); ?>
-				<tr>
-					<th colspan="2"><?php esc_html_e( 'Documents', 'lemonway' ); ?>
-						<?php $this->getDocumentsHtml( $vendor_id ); ?>
-					</th>
-				</tr>
-				</tbody>
-			</table>
-		</form>
+			<form class="my-vendor-form" method="post">
+				<h2 class="text-lg"><?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?></h2>
+				<?php $this->lemonway_admin_form_html( $vendor_id ); ?>
+			</form>
 		</div>
 		<?php
 		return ob_get_clean();
