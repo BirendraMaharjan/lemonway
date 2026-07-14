@@ -11,6 +11,7 @@ namespace Lemonway\Integrations\Gateway;
 
 use Lemonway\Integrations\Lemonway\Payment;
 use Lemonway\Integrations\Lemonway\Transaction;
+use WC_Order;
 
 /**
  * Class Handler
@@ -56,6 +57,8 @@ class Handler {
 		add_filter( 'woocommerce_thankyou_order_received_text', array( $this, 'thankyouPage' ), 10, 2 );
 		add_action( 'woocommerce_thankyou_lemonway-gateway', array( $this, 'addPendingStatus' ), 10, 1 );
 		add_action( 'woocommerce_email_after_order_table', array( $this, 'emailPendingStatusNote' ), 10, 1 );
+
+		add_filter( 'woocommerce_order_get_payment_method_title', array( $this, 'lemonway_payment_method_title' ), 10, 2 );
 	}
 
 	public function addPendingStatus( $order_id ) {
@@ -530,6 +533,30 @@ class Handler {
 		}
 
 		return $order;
+	}
+
+	/**
+	 * Modify Lemonway payment method title.
+	 *
+	 * @param string   $title Payment method title.
+	 * @param WC_Order $order Order object.
+	 *
+	 * @return string
+	 */
+	public function lemonway_payment_method_title( $title, $order ) {
+
+		if ( ! $order instanceof WC_Order ) {
+			return $title;
+		}
+
+		if ( 'lemonway-gateway' !== $order->get_payment_method() ) {
+			return $title;
+		}
+
+
+		$payment_type = $order->get_meta( 'lemonway_payment_type' );
+
+		return $payment_type ? $title . ' ' . $payment_type : $title;
 	}
 
 	public function log( $log_message, $category = 'Payment Handler', $level = 'debug' ) {

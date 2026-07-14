@@ -16,8 +16,6 @@ use Lemonway\Integrations\Gateway\Helper;
 
 $payments = Helper::getSettings( 'payments' ) ?? array();
 $first_payment = ! empty( $payments ) && is_array( $payments ) ? reset( $payments ) : '';
-
-print_r( $first_payment );
 ?>
 <?php if ( ! empty( $payments ) && is_array( $payments ) ): ?>
 	<div id="lemonway-payment-container">
@@ -36,17 +34,17 @@ print_r( $first_payment );
 					<ul class="card-list">
 						<li>
 							<div
-								style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/visa-classic-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 40px; height: 25px;"
+								style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/visa-classic-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 								title="<?php esc_html_e( 'Visa', 'lemonway' ); ?>"></div>
 						</li>
 						<li>
 							<div
-								style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/mastercard-full-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 40px; height: 25px;"
+								style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/mastercard-full-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 								title="<?php esc_html_e( 'Mastercard', 'lemonway' ); ?>"></div>
 						</li>
 						<li>
 							<div class="cross-line"
-							     style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/american-express-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 40px; height: 25px;"
+							     style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/american-express-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 							     title="<?php esc_html_e( 'American Express', 'lemonway' ); ?>"></div>
 						</li>
 					</ul>
@@ -105,8 +103,8 @@ print_r( $first_payment );
 					<ul class="card-list">
 						<li>
 							<div
-								style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/payment-method-bank-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
-								title="<?php esc_html_e( 'Pay by Bank', 'lemonway' ); ?>"></div>
+								style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/tink-visa-black.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px; background-color: #fff; border-radius: 3px;"
+								title="<?php esc_html_e( 'Tink visa', 'lemonway' ); ?>"></div>
 						</li>
 					</ul>
 				</label>
@@ -128,6 +126,11 @@ print_r( $first_payment );
 							<div
 								style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/apple-pay-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 								title="<?php esc_html_e( 'Apple Pay', 'lemonway' ); ?>"></div>
+						</li>
+						<li>
+							<div class="cross-line"
+							     style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/american-express-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+							     title="<?php esc_html_e( 'American Express', 'lemonway' ); ?>"></div>
 						</li>
 					</ul>
 				</label>
