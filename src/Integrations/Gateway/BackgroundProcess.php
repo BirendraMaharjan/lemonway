@@ -58,24 +58,53 @@ class BackgroundProcess {
 		add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
 		add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );*/
 
-		add_action( 'woocommerce_process_shop_order_meta', array( $this, 'order_updated' ), 10, 1 );
-		add_action( 'profile_update', array( $this, 'user_updated' ), 10, 1 );
+		add_action( 'current_screen', array( $this, 'trigger_on_admin_edit_page' ), 10, 1 );
 	}
 
-	private function order_updated( $order_id ) {
-		$order = wc_get_order( $order_id );
-		if ( ! $order instanceof WC_Order ) {
-			return;
+	public function trigger_on_admin_edit_page( $screen ) {
+		// Order edit screen.
+		if ( in_array( $screen->id, array( 'shop_order', 'woocommerce_page_wc-orders' ), true ) ) {
+			$order_id = 0;
+
+			// Legacy orders (CPT).
+			if ( $screen->id === 'shop_order' && isset( $_GET['post'] ) ) {
+				$order_id = absint( $_GET['post'] );
+			}
+
+			// HPOS orders.
+			if ( $screen->id === 'woocommerce_page_wc-orders' && isset( $_GET['id'] ) ) {
+				$order_id = absint( $_GET['id'] );
+			}
+
+			if ( $order_id > 0 ) {
+				do_action( 'lemonway_payment_p2p_transaction', $order_id );
+				do_action( 'lemonway_payment_status_checking', $order_id );
+			}
 		}
 
-		$order_id = $order->get_id();
+		// User edit screen.
+		/*if ( $screen->id === 'user-edit' && isset( $_GET['user_id'] ) ) {
+			$user_id = absint( $_GET['user_id'] );
 
-		do_action( 'lemonway_payment_p2p_transaction', $order_id );
-		do_action( 'lemonway_payment_status_checking', $order_id );
+			if ( $user_id > 0 ) {
+				do_action( 'lemonway_account_status_checking', $user_id );
+			}
+		}*/
+
+		return $screen;
 	}
 
-	private function user_updated( $user_id ) {
-		do_action( 'lemonway_account_status_checking', $user_id );
+	public function trigger_on_user_edit_page( $screen ) {
+		$user_id = 0;
+
+		// User edit screen.
+		if ( $screen->id === 'user-edit' && isset( $_GET['user_id'] ) ) {
+			$user_id = absint( $_GET['user_id'] );
+		}
+
+		if ( $user_id > 0 ) {
+			do_action( 'lemonway_account_status_checking', $user_id );
+		}
 	}
 
 	/**

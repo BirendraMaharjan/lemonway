@@ -171,12 +171,21 @@ class Handler {
 			return;
 		}
 
+		// Already processed payment, no need to process again.
+		if ( ! empty( $order->get_meta( 'lemonway_transaction_payment_status' ) ) ) {
+			return;
+		}
+
 		$lemonway_payment          = isset( $_GET['lemonway-payment'] ) ? sanitize_text_field( wp_unslash( $_GET['lemonway-payment'] ) ) : '';
 		$payment_status            = isset( $_GET['payment'] ) ? sanitize_text_field( wp_unslash( $_GET['payment'] ) ) : '';
 		$payment_response_wk_token = isset( $_GET['response_wkToken'] ) ? sanitize_text_field( wp_unslash( $_GET['response_wkToken'] ) ) : 0;
 		$message                   = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
 
-		if ( empty( $lemonway_payment ) || empty( $payment_status ) || intval( $payment_response_wk_token ) !== intval( $order_id ) ) {
+		if (
+			empty( $lemonway_payment ) ||
+			empty( $payment_status ) ||
+			intval( $payment_response_wk_token ) !== intval( $order_id )
+		) {
 			wc_add_notice( $message, 'error' );
 
 			wp_safe_redirect( $order->get_checkout_payment_url() );
@@ -185,7 +194,14 @@ class Handler {
 
 		$result = $this->lemonwayPaymentHandle( $order );
 
-		if ( '1' === $lemonway_payment && 'success' === strtolower( $payment_status ) && ( $result['status'] === 'completed' || $result['status'] === 'pending' ) ) {
+		if (
+			'1' === $lemonway_payment &&
+			'success' === strtolower( $payment_status ) &&
+			(
+				$result['status'] === 'completed' ||
+				$result['status'] === 'pending'
+			)
+		) {
 			return;
 		}
 
@@ -204,7 +220,7 @@ class Handler {
 		$merchant_id       = Helper::isTestMode() ? 'LR8FJ9ETQ5YC6' : 'KCTDS29WU63AG';
 		$paypal_js_sdk_url = Helper::isTestMode() ? 'https://www.sandbox.paypal.com/sdk/js?' : 'https://www.paypal.com/sdk/js?';
 
-		$currency           = get_woocommerce_currency();
+		$currency          = get_woocommerce_currency();
 		$paypal_js_sdk_url .= "client-id={$client_id}&merchant-id={$merchant_id}&currency={$currency}&intent=capture";
 
 		return esc_url_raw( $paypal_js_sdk_url );
@@ -559,7 +575,7 @@ class Handler {
 	/**
 	 * Modify Lemonway payment method title.
 	 *
-	 * @param string   $title Payment method title.
+	 * @param string $title Payment method title.
 	 * @param WC_Order $order Order object.
 	 *
 	 * @return string
