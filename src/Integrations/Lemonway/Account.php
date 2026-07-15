@@ -5,7 +5,7 @@
  * @package Lemonway
  */
 
-declare(strict_types=1);
+declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Lemonway;
 
@@ -32,6 +32,7 @@ class Account extends Api {
 	 * Retrieves account information by email.
 	 *
 	 * @param string $email The email address associated with the account.
+	 *
 	 * @return WP_Error | false Account information on success, WP_Error on failure.
 	 */
 	public function retrieve( string $email ) {
@@ -97,10 +98,12 @@ class Account extends Api {
 	 * Checks if an email is verified in Lemonway system.
 	 *
 	 * @param string $email The email address to check.
+	 *
 	 * @return bool True if email is verified, false otherwise.
 	 */
 	public function verifiedEmail( string $email ): bool {
 		$result = $this->retrieve( $email );
+
 		return isset( $result['email'] ) && $result['email'] === $email;
 	}
 
@@ -108,7 +111,8 @@ class Account extends Api {
 	 * Generates a unique account ID for sellers.
 	 *
 	 * @param string $seller_id The seller's identifier.
-	 * @param int    $total_length Total length of the generated account ID.
+	 * @param int $total_length Total length of the generated account ID.
+	 *
 	 * @return string The generated unique account ID.
 	 */
 	public function generateSellerUniqueAccountId( string $seller_id, int $total_length = 20 ): string {
@@ -120,13 +124,14 @@ class Account extends Api {
 		}
 
 		$random_string = substr( bin2hex( random_bytes( $random_part_length ) ), 0, $random_part_length );
+
 		return $seller_id . $random_string;
 	}
 
 	/**
 	 * Creates or updates a user account for a merchant.
 	 *
-	 * @param array    $data User account details including email, name, address, birth info, and company details.
+	 * @param array $data User account details including email, name, address, birth info, and company details.
 	 * @param int|null $merchant_id Merchant ID for updating an existing account (optional).
 	 *
 	 * @return mixed API response from the request.
@@ -194,7 +199,7 @@ class Account extends Api {
 	/**
 	 * Creates or updates a user account for a merchant.
 	 *
-	 * @param array    $data User account details including email, name, address, birth info, and company details.
+	 * @param array $data User account details including email, name, address, birth info, and company details.
 	 * @param int|null $merchant_id Merchant ID for updating an existing account (optional).
 	 */
 	public function createLegalAccount( array $data, $account_id = null ) {
@@ -276,9 +281,7 @@ class Account extends Api {
 			);
 
 			$onboarding = $this->onboarding( null, $payload );
-		}
-
-		/**
+		} /**
 		 * 2. Information already submitted, process continues
 		 */
 		elseif ( 'INFORMATION_COLLECTION_IN_PROGRESS' === $account_status || 'IDENTITY_VERIFICATION_IN_PROGRESS' === $account_status ) {
@@ -345,7 +348,6 @@ class Account extends Api {
 		if ( $type === 'text' ) {
 			return $this->accountStatus( $response['status'] );
 		}
-
 
 		return $response['status'];
 	}
@@ -445,8 +447,9 @@ class Account extends Api {
 	 * Uploads a document to a Lemonway account.
 	 *
 	 * @param string $account_id The ID of the account to upload the document to.
-	 * @param int    $upload_id The attachment ID of the document to upload.
+	 * @param int $upload_id The attachment ID of the document to upload.
 	 * @param string $upload_type The type of the document being uploaded.
+	 *
 	 * @return array|WP_Error Uploaded document information on success, WP_Error on failure.
 	 */
 	public function uploadDocument( $wallet_id, $upload_id, $upload_type ) {
@@ -485,6 +488,7 @@ class Account extends Api {
 	 * Retrieves uploaded documents for a Lemonway account.
 	 *
 	 * @param string $account_id The ID of the account to retrieve documents for.
+	 *
 	 * @return array|WP_Error Retrieved document information on success, WP_Error on failure.
 	 */
 	public function retrieveUploadDocument( string $account_id ) {

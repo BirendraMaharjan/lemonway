@@ -361,11 +361,11 @@ class Settings {
 
 			echo '<p>' . sprintf(
 				/* translators: %1$s: Transaction label, %2$s: Transaction link, %3$s: Transaction ID */
-					'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
-					esc_html__( 'Transaction Details', 'lemonway' ),
-					esc_url( $transaction_url ),
-					esc_html( $transaction_id )
-				) . '</p>';
+				'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
+				esc_html__( 'Transaction Details', 'lemonway' ),
+				esc_url( $transaction_url ),
+				esc_html( $transaction_id )
+			) . '</p>';
 		}
 
 		// Settlement URL.
@@ -378,11 +378,11 @@ class Settings {
 
 			echo '<p>' . sprintf(
 				/* translators: %1$s: Settlement label, %2$s: Settlement link, %3$s: Settlement ID */
-					'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
-					esc_html__( 'Settlement Details', 'lemonway' ),
-					esc_url( $settlement_url ),
-					esc_html( $settlement_id )
-				) . '</p>';
+				'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
+				esc_html__( 'Settlement Details', 'lemonway' ),
+				esc_url( $settlement_url ),
+				esc_html( $settlement_id )
+			) . '</p>';
 		}
 	}
 }

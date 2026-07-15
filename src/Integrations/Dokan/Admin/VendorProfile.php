@@ -137,7 +137,7 @@ class VendorProfile extends Dokan {
 			);
 		}
 
-		$user_id  = isset( $_POST['vendor_id'] ) ? absint( wp_unslash( $_POST['vendor_id'] ) ) : 0;
+		$user_id = isset( $_POST['vendor_id'] ) ? absint( wp_unslash( $_POST['vendor_id'] ) ) : 0;
 		if ( ! $user_id ) {
 			wp_send_json_error(
 				array(
@@ -182,7 +182,6 @@ class VendorProfile extends Dokan {
 				'agree_term_condition'          => sanitize_text_field( $data['agree_term_condition'] ?? '' ),
 				'agree_term_condition_lemonway' => sanitize_text_field( $data['agree_term_condition_lemonway'] ?? '' ),
 			);
-
 
 			if ( ! isset( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] ) ) {
 				// Initialize the key if it doesn't exist, here we set it as an empty array.

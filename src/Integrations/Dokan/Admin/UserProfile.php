@@ -46,7 +46,6 @@ class UserProfile extends Dokan {
 		}
 
 		$this->lemonway_admin_form_html( $user->ID );
-
 	}
 
 	public function saveMetaFields( $user_id ) {
@@ -92,7 +91,6 @@ class UserProfile extends Dokan {
 				'agree_term_condition'          => sanitize_text_field( $data['agree_term_condition'] ?? '' ),
 				'agree_term_condition_lemonway' => sanitize_text_field( $data['agree_term_condition_lemonway'] ?? '' ),
 			);
-
 
 			if ( ! isset( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] ) ) {
 				// Initialize the key if it doesn't exist, here we set it as an empty array.

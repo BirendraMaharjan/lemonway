@@ -58,10 +58,15 @@ class Handler {
 		add_action( 'woocommerce_thankyou_lemonway-gateway', array( $this, 'addPendingStatus' ), 10, 1 );
 		add_action( 'woocommerce_email_after_order_table', array( $this, 'emailPendingStatusNote' ), 10, 1 );
 
-		add_filter( 'woocommerce_order_get_payment_method_title', array(
-			$this,
-			'lemonway_payment_method_title'
-		), 10, 2 );
+		add_filter(
+			'woocommerce_order_get_payment_method_title',
+			array(
+				$this,
+				'lemonway_payment_method_title',
+			),
+			10,
+			2
+		);
 	}
 
 	public function addPendingStatus( $order_id ) {
@@ -199,7 +204,7 @@ class Handler {
 		$merchant_id       = Helper::isTestMode() ? 'LR8FJ9ETQ5YC6' : 'KCTDS29WU63AG';
 		$paypal_js_sdk_url = Helper::isTestMode() ? 'https://www.sandbox.paypal.com/sdk/js?' : 'https://www.paypal.com/sdk/js?';
 
-		$currency          = get_woocommerce_currency();
+		$currency           = get_woocommerce_currency();
 		$paypal_js_sdk_url .= "client-id={$client_id}&merchant-id={$merchant_id}&currency={$currency}&intent=capture";
 
 		return esc_url_raw( $paypal_js_sdk_url );
@@ -554,7 +559,7 @@ class Handler {
 	/**
 	 * Modify Lemonway payment method title.
 	 *
-	 * @param string $title Payment method title.
+	 * @param string   $title Payment method title.
 	 * @param WC_Order $order Order object.
 	 *
 	 * @return string
@@ -574,7 +579,7 @@ class Handler {
 			'card'      => __( 'Card', 'lemonway' ),
 			'paypal'    => __( 'PayPal', 'lemonway' ),
 			'paybybank' => __( 'Pay By Bank', 'lemonway' ),
-			'applepay'  => __( 'Apple Pay', 'lemonway' )
+			'applepay'  => __( 'Apple Pay', 'lemonway' ),
 		);
 
 		return $payment_type ? $title . ' ' . $payment_types[ $payment_type ] : $title;

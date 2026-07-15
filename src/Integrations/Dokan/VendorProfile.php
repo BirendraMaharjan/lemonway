@@ -172,7 +172,7 @@ class VendorProfile extends Dokan {
 
 		$vendor_id = $this->vendor_id;
 		update_user_meta( $vendor_id, Helper::getMerchantKey(), sanitize_text_field( $data['id'] ) );
-		//update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
+		// update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
 
 		$response = $this->insertDokanSettingsInfoFromApi( $response );
 
@@ -255,7 +255,7 @@ class VendorProfile extends Dokan {
 
 		update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
 		update_user_meta( $vendor_id, Helper::getMerchantKey(), sanitize_text_field( $data['id'] ) );
-		//update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
+		// update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
 	}
 
 	public function information( $data ) {

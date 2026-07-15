@@ -62,7 +62,7 @@ class BackgroundProcess {
 		add_action( 'profile_update', array( $this, 'user_updated' ), 10, 1 );
 	}
 
-	function order_updated( $order_id ) {
+	private function order_updated( $order_id ) {
 		$order = wc_get_order( $order_id );
 		if ( ! $order instanceof WC_Order ) {
 			return;
@@ -74,7 +74,7 @@ class BackgroundProcess {
 		do_action( 'lemonway_payment_status_checking', $order_id );
 	}
 
-	public function user_updated( $user_id ) {
+	private function user_updated( $user_id ) {
 		do_action( 'lemonway_account_status_checking', $user_id );
 	}
 
@@ -95,10 +95,10 @@ class BackgroundProcess {
 
 	public function account_status_checking( $user_id = null ) {
 
-		$Account = new Account();
+		$account = new Account();
 		$users   = array();
-		// Use WP current timestamp
-		$now = current_time( 'timestamp' );
+		// Use WP current timestamp.
+		$now = time();
 
 		$log_message = array(
 			'Schedule Account Status' => 'account-status-checking',
@@ -109,7 +109,7 @@ class BackgroundProcess {
 
 			$user_id = (int) $user_id;
 
-			// Early guard: already connected
+			// Early guard: already connected.
 			if ( ! empty( Helper::getMerchantId( $user_id ) ) ) {
 				$log_message['Message'] = 'Skipped account sync: merchant wallet already connected';
 				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
@@ -123,7 +123,7 @@ class BackgroundProcess {
 
 			$user_query = new WP_User_Query(
 				array(
-					'meta_query'    => array(
+					'meta_query'    => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 						array(
 							'key'     => Helper::getMerchantAccountIdKey(),
 							'value'   => '',
@@ -183,7 +183,7 @@ class BackgroundProcess {
 				)
 			);
 
-			// Final guard (covers both modes)
+			// Final guard (covers both modes).
 			if ( Helper::getMerchantId( $user_id ) ) {
 				$log_message['Message'] = 'Already Connected';
 				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
@@ -207,7 +207,7 @@ class BackgroundProcess {
 				'debug',
 				'account-status-checking'
 			);
-			$lw_account_details = $Account->getLegalAccount( $lw_account_id );
+			$lw_account_details = $account->getLegalAccount( $lw_account_id );
 			$log_message        = array_merge(
 				$log_message,
 				array(
@@ -228,7 +228,7 @@ class BackgroundProcess {
 				continue;
 			}
 
-			// Final guard: don't overwrite existing merchant ID
+			// Final guard: don't overwrite existing merchant ID.
 			if ( ! empty( Helper::getMerchantId( $user_id ) ) ) {
 				$log_message['Message'] = 'Merchant wallet already exists';
 				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
@@ -378,7 +378,7 @@ class BackgroundProcess {
 				'post_status'    => array( 'wc-processing', 'wc-on-hold', 'wc-completed' ),
 				'posts_per_page' => - 1,
 				'post_parent'    => 0,
-				'meta_query'     => array(
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 					'relation' => 'AND',
 					array(
 						'key'     => 'lemonway_transaction_payment_status',
@@ -478,8 +478,11 @@ class BackgroundProcess {
 			$sub_orders          = Helper::getAllOrdersToProcessed( $order );
 			$transaction_history = $order->get_meta( 'lemonway_payment_settlement_details', true );
 			$transaction_history = ! empty( $transaction_history ) ? $transaction_history : array();
-			$all_success         = true;
-			$data                = $vendor_id = $payment_response = null;
+
+			$all_success      = true;
+			$data             = array();
+			$vendor_id        = null;
+			$payment_response = null;
 
 			foreach ( $sub_orders as $sub_order ) {
 
@@ -522,8 +525,8 @@ class BackgroundProcess {
 					continue; // skip for now.
 				}
 
-				$Account            = new Account();
-				$has_payment_accept = $Account->hasPaymentAccept( $vendor_account_id, $vendor_merchant_id );
+				$account            = new Account();
+				$has_payment_accept = $account->hasPaymentAccept( $vendor_account_id, $vendor_merchant_id );
 
 				if ( ! $has_payment_accept['status'] ) {
 
@@ -534,8 +537,6 @@ class BackgroundProcess {
 					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 					continue;
 				}
-
-				// $iban = $payment_api->ibanStatus($vendor_merchant_id);
 
 				$data = array(
 					'debitAccountId'  => Helper::getTechnicalAccountId(),
