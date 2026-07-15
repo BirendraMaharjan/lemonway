@@ -10,11 +10,8 @@ declare( strict_types=1 );
 namespace Lemonway\Integrations\Dokan\Admin;
 
 use Lemonway\Integrations\Dokan\Dokan;
-use Lemonway\Integrations\Dokan\UserProfile;
 use Lemonway\Integrations\Gateway\Helper;
 use WP_Block_Type_Registry;
-use WP_Error;
-use WP_REST_Request;
 
 /**
  * Class VendorProfile
