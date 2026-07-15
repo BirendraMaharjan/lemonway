@@ -314,11 +314,13 @@ class Dokan {
 		$account_id = Helper::getMerchantAccountId( $vendor_id );
 		$wallet_id  = Helper::getMerchantId( $vendor_id );
 
-		$account_status         = $this->account->getAccountStatus( $account_id, 'text' );
-		$account_profile_status = $this->account->getProfileStatus( $account_id, 'text' );
-		$wallet_status          = $this->account->getWalletStatus( $wallet_id, 'text' );
+		if ( $this->lemonway_api->apiErrorMessage() ) {
+			return $this->lemonway_api->apiErrorMessage( true );
+		}
 
-		$is_connected = $this->isSellerConnected( $vendor_id );
+		$account_status         = $this->get_status_error_message( $this->account->getAccountStatus( $account_id, 'text' ) );
+		$account_profile_status = $this->get_status_error_message( $this->account->getProfileStatus( $account_id, 'text' ) );
+		$wallet_status          = $this->get_status_error_message( $this->account->getWalletStatus( $wallet_id, 'text' ) );
 
 		return sprintf(
 			'<div class="lemonway-connection-info">
@@ -342,6 +344,20 @@ class Dokan {
 			esc_html__( 'Wallet Status:', 'lemonway' ),
 			esc_html( $wallet_status )
 		);
+	}
+
+	private function get_status_error_message( $response ) {
+		if ( ! is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$message = $response->get_error_message();
+
+		if ( is_array( $message ) && isset( $message['message'][0] ) ) {
+			return $message['message'][0];
+		}
+
+		return $message;
 	}
 
 
@@ -501,7 +517,7 @@ class Dokan {
 		if ( is_wp_error( $balance ) ) {
 			return sprintf(
 				'<div class="lemonway-balance lemonway-balance-error">%s</div>',
-				var_dump( $balance->get_error_message() )
+				$balance->get_error_message()
 			);
 		}
 
@@ -522,13 +538,7 @@ class Dokan {
 		<h3>
 			<?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?>
 		</h3>
-
-		<?php
-		$lemonway_args = $this->getLemonwaySettings( $vendor_id );
-
-		echo wp_kses_post( $this->lemonwayConnectionInfo( $vendor_id ) );
-		?>
-		<table class="form-table  dataviews-view-table">
+		<table class="form-table dataviews-view-table">
 			<tbody>
 
 			<tr>
@@ -540,7 +550,6 @@ class Dokan {
 							name="lemonway_wallet_id"
 							class="regular-text"
 							value="<?php echo esc_attr( Helper::getMerchantId( $vendor_id ) ); ?>"
-							disabled
 						>
 					</label>
 				</td>
@@ -554,12 +563,14 @@ class Dokan {
 							name="lemonway_account_id"
 							class="regular-text"
 							value="<?php echo esc_attr( Helper::getMerchantAccountId( $vendor_id ) ); ?>"
-							disabled
 						>
 					</label>
 				</td>
 			</tr>
-			<?php $this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' ); ?>
+			<?php
+			 $lemonway_args = $this->getLemonwaySettings( $vendor_id );
+			 $this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' );
+			?>
 			<tr>
 				<th colspan="2">
 					<?php esc_html_e( 'Documents', 'lemonway' ); ?>
@@ -568,15 +579,23 @@ class Dokan {
 			</tr>
 			</tbody>
 		</table>
-		<!-- Connect Button -->
-		<!--<button
-			class="button button-secondary lemonway-save-dokan-btn"
-			type="submit"
-			name="dokan_update_payment_settings"
-			data-action="information"
-		>
-			<?php /*esc_html_e( 'Connect Lemonway', 'lemonway' ); */ ?>
-		</button>-->
 		<?php
+	}
+
+	public function display_lemonway_data( $vendor_id = null ) {
+
+		if ( ! $vendor_id ) {
+			$vendor_id = $this->vendor_id;
+		}
+
+		echo wp_kses_post( $this->lemonwayConnectionInfo( $vendor_id ) );
+
+		/*$account_id = Helper::getMerchantAccountId( $vendor_id );
+		$account    = $this->account->getLegalAccount( $account_id );
+
+		if ( is_wp_error( $account ) ) {
+			echo '<p>' . esc_html( $account->get_error_message() ) . '</p>';
+			return;
+		}*/
 	}
 }

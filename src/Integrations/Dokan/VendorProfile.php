@@ -172,7 +172,7 @@ class VendorProfile extends Dokan {
 
 		$vendor_id = $this->vendor_id;
 		update_user_meta( $vendor_id, Helper::getMerchantKey(), sanitize_text_field( $data['id'] ) );
-		update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
+		//update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
 
 		$response = $this->insertDokanSettingsInfoFromApi( $response );
 
@@ -188,11 +188,13 @@ class VendorProfile extends Dokan {
 		);
 	}
 
-	public function insertDokanSettingsInfoFromApi( $data ) {
+	public function insertDokanSettingsInfoFromApi( $data, $vendor_id = null ) {
 
-		$vendor_id = $this->vendor_id;
+		if ( null === $vendor_id ) {
+			$vendor_id = $this->vendor_id;
+		}
 
-		if ( ! $this->vendor_id ) {
+		if ( ! $vendor_id ) {
 			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
 		}
 
@@ -253,7 +255,7 @@ class VendorProfile extends Dokan {
 
 		update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
 		update_user_meta( $vendor_id, Helper::getMerchantKey(), sanitize_text_field( $data['id'] ) );
-		update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
+		//update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
 	}
 
 	public function information( $data ) {

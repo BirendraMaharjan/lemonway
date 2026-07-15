@@ -5,7 +5,7 @@
  * @package   lemonway
  */
 
-declare( strict_types = 1 );
+declare( strict_types=1 );
 
 namespace Lemonway\App\Backend;
 
@@ -52,20 +52,21 @@ class Enqueue extends Base {
 				array(
 					'type'      => 'enqueue',
 					'deps'      => array( 'jquery', 'wp-i18n' ),
-					'handle'    => 'lemonway-dokan-payment',
+					'handle'    => 'lemonway-backend',
 					'in_footer' => true,
-					'source'    => plugins_url( '/assets/public/js/lemonway-dokan-payment.js', LEMONWAY_PLUGIN_FILE ),
+					'source'    => plugins_url( '/assets/public/js/backend.js', LEMONWAY_PLUGIN_FILE ),
 					'version'   => $this->plugin->version(),
 				),
-			) as $js ) {
+			) as $js
+		) {
 			$js['type'] === 'enqueue' ?
-			wp_enqueue_script( $js['handle'], $js['source'], $js['deps'], $js['version'], $js['in_footer'] ) :
-			wp_register_script( $js['handle'], $js['source'], $js['deps'], $js['version'], $js['in_footer'] );
+				wp_enqueue_script( $js['handle'], $js['source'], $js['deps'], $js['version'], $js['in_footer'] ) :
+				wp_register_script( $js['handle'], $js['source'], $js['deps'], $js['version'], $js['in_footer'] );
 		}
 
 		// localize script and send variables.
 		wp_localize_script(
-			'lemonway-dokan-payment',
+			'lemonway-backend',
 			'ajaxObj',
 			array(
 				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),

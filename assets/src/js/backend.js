@@ -1,8 +1,151 @@
-/**
- * SASS
+/** Admin vendor
+ * Check page:
+ * https://santerris.local/wp-admin/admin.php?page=dokan-dashboard#/vendors/1
+ *
+ * Working path: src/Integrations/Dokan/Admin/VendorProfile.php
+ *
  */
-import '../sass/backend.scss';
+const { __ } = wp.i18n
+window.wp.hooks.addFilter(
+	'dokan-admin-vendor-tabs',
+	'lemonway/add-lemonway-tab',
+	function ( tabs, vendor ) {
+		tabs.push( {
+			name: 'my_custom_tab',
+			title: __( 'Lemonway Details', 'lemonway' ),
+			component: VendorSettingsTab,
+			position: 10,
+		} )
 
-/**
- * JavaScript
- */
+		return tabs
+	},
+)
+const { useState, useEffect } = wp.element
+const { Spinner } = wp.components
+
+const VendorSettingsTab = ( { vendor } ) => {
+	const [ html, setHtml ] = useState(
+		__( 'loading...', 'lemonway' ),
+	);
+
+	const [ loading, setLoading ] = useState( false )
+
+	const [ notice, setNotice ] = useState( {
+		message: '',
+		type: '',
+	} );
+
+	const loadVendorBlock = () => {
+		setLoading( true )
+
+		wp.apiFetch( {
+			path: `/lemonway-dokan-admin-lemonway-details/v1/vendor-block?vendor_id=${ vendor.id }`,
+		} ).then( ( res ) => {
+			setHtml( res.html || '' )
+		} ).catch( () => {
+			setHtml( __( 'Failed to load Lemonway details.', 'lemonway' ) )
+		} ).finally( () => {
+			setLoading( false )
+		} );
+	}
+
+	const scrollToNotice = () => {
+		setTimeout( () => {
+			const noticeElement = document.getElementById(
+				'lemonway-notice'
+			);
+
+			if ( noticeElement ) {
+				noticeElement.scrollIntoView( {
+					behavior: 'smooth',
+					block: 'center',
+				} );
+			}
+		}, 100 );
+	};
+
+	useEffect( () => {
+		loadVendorBlock()
+	}, [ vendor.id ] );
+
+	useEffect( () => {
+		const form = document.getElementById(
+			'lemonway-dokan-admin-lemonway-details',
+		);
+
+		if ( ! form ) {
+			return
+		}
+
+		const handleSubmit = ( e ) => {
+			e.preventDefault()
+
+			const formData = new FormData( form )
+
+			formData.append(
+				'action',
+				'lemonway_dokan_admin_lemonway_details',
+			)
+			formData.append( 'vendor_id', vendor.id )
+
+			setNotice( {
+				message: '',
+				type: '',
+			} );
+
+			wp.apiFetch( {
+				url: ajaxurl,
+				method: 'POST',
+				body: formData,
+			} ).then( ( response ) => {
+				setNotice( {
+					message: response.data.message,
+					type: response.success ? 'success' : 'danger',
+				} );
+
+				scrollToNotice();
+			} ).catch( ( error ) => {
+				setNotice( {
+					message:
+						error?.message ||
+						__( 'Something went wrong.', 'lemonway' ),
+					type: 'danger',
+				} )
+				scrollToNotice();
+			} );
+		}
+
+		form.addEventListener( 'submit', handleSubmit );
+
+		return () => {
+			form.removeEventListener( 'submit', handleSubmit );
+		}
+	}, [ html, vendor.id ] );
+
+	if ( loading ) {
+		return (
+			<div className="w-full rounded transition-all duration-300 border bg-white shadow p-6">
+				<div className="lemonway-loading">
+					<Spinner/>
+					{ html }
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div>
+			{ notice.message && (
+				<div
+					id="lemonway-notice"
+					className={ `dokan-alert dokan-alert-${ notice.type }` }
+					style={ { marginBottom: '15px' } }
+				>
+					{ notice.message }
+				</div>
+			) }
+
+			<div dangerouslySetInnerHTML={ { __html: html } }/>
+		</div>
+	)
+}
