@@ -5,7 +5,7 @@
  * @package   Lemonway
  */
 
-declare(strict_types=1);
+declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Lemonway;
 
@@ -112,6 +112,7 @@ class Api {
 	 * Constructs a full URL for API requests.
 	 *
 	 * @param string $path The API path.
+	 *
 	 * @return string The full URL.
 	 */
 	public function makeUrl( $path, $type = '' ): string {
@@ -145,6 +146,7 @@ class Api {
 	 *
 	 * @param bool $content_type_json Whether the content type is JSON.
 	 * @param bool $request_with_token Whether to include a bearer token.
+	 *
 	 * @return array|WP_Error|bool|string The headers or WP_Error on failure.
 	 */
 	public function getHeader( bool $content_type_json = true, bool $request_with_token = false ) {
@@ -155,6 +157,7 @@ class Api {
 			$headers['Authorization'] = 'Basic ' . $this->getApiKey();
 			$headers['accept']        = 'application/json';
 			$headers['Ignorecache']   = true;
+
 			return $headers;
 		}
 
@@ -174,6 +177,7 @@ class Api {
 	 * Makes a GET request to the specified URL.
 	 *
 	 * @param string $url The URL to request.
+	 *
 	 * @return WP_Error|bool|array|string The response body or WP_Error on failure.
 	 */
 	public function getRequest( $url ) {
@@ -211,6 +215,7 @@ class Api {
 	 * Makes a request with the specified parameters.
 	 *
 	 * @param array $data The request parameters.
+	 *
 	 * @return array|WP_Error|bool|string The response body or WP_Error on failure.
 	 */
 	public function makeRequest( array $data = array() ) {
@@ -342,6 +347,7 @@ class Api {
 	 */
 	public function checkApi() {
 		$url = $this->makeUrl( '/accounts/' . Helper::getTechnicalAccountId() );
+
 		return $this->getRequest( $url );
 	}
 
@@ -349,6 +355,7 @@ class Api {
 	 * Retrieves the error message from the API response.
 	 *
 	 * @param bool $display Whether to display the error message (default: false).
+	 *
 	 * @return false | array True if no error, otherwise the error message.
 	 */
 	public function apiErrorMessage( $display = false ) {
@@ -358,8 +365,8 @@ class Api {
 		if ( is_wp_error( $api_check ) ) {
 			$error_data = $api_check->get_error_data();
 			$error      = array(
-				'code'    => $error_data['code'],
-				'message' => $this->errorMessage( $error_data['message'] ),
+				'code'    => $error_data['code'] ?? $api_check->get_error_code(),
+				'message' => $this->errorMessage( $error_data['message'] ?? $api_check->get_error_message() ),
 			);
 		} elseif ( ! empty( $api_check['error'] ) ) {
 			$error = array(
@@ -405,6 +412,7 @@ class Api {
 	 * Processes a refund via the API.
 	 *
 	 * @param int|null $key Optional. The key of the document status to retrieve.
+	 *
 	 * @return array|string The response body or WP_Error on failure.
 	 */
 	public function documentTypes( $key = null ) {
@@ -456,6 +464,7 @@ class Api {
 	 * Retrieves the balance from the API.
 	 *
 	 * @param int|null $key Optional. The key of the document status to retrieve.
+	 *
 	 * @return array|string The response body or WP_Error on failure.
 	 */
 	public function documentStatus( $key = null ) {
@@ -488,6 +497,7 @@ class Api {
 
 		return $document_types;
 	}
+
 	public function ibanStatus( $key = null ) {
 		$document_types = array(
 			'1' => esc_html__( 'None', 'lemonway' ),
@@ -609,12 +619,12 @@ class Api {
 
 	public function errorMessage( $key = null ) {
 		$error_types = array(
-			'Forbidden'                               => esc_html__( "We're having trouble connecting right now. Please reload the page and try again.", 'lemonway' ),
-			'Not Found'                               => esc_html__( 'Please reload and try later.', 'lemonway' ),
+			'Forbidden'                                                                       => esc_html__( "We're having trouble connecting right now. Please reload the page and try again.", 'lemonway' ),
+			'Not Found'                                                                       => esc_html__( 'Please reload and try later.', 'lemonway' ),
 			"The requested resource with API version '2' does not support HTTP method 'GET'." => esc_html__( 'Please reload and try later.', 'lemonway' ),
-			'AMOUNT NOT ALLOWED'                      => esc_html__( 'Amount not allowed', 'lemonway' ),
-			'Incorrect URL address format '           => esc_html__( 'Invalid Website URL', 'lemonway' ),
-			'Amount higher than your account balance' => esc_html__( 'Amount higher than your account balance', 'lemonway' ),
+			'AMOUNT NOT ALLOWED'                                                              => esc_html__( 'Amount not allowed', 'lemonway' ),
+			'Incorrect URL address format '                                                   => esc_html__( 'Invalid Website URL', 'lemonway' ),
+			'Amount higher than your account balance'                                         => esc_html__( 'Amount higher than your account balance', 'lemonway' ),
 		);
 		if ( $key !== null && array_key_exists( (string) $key, $error_types ) ) {
 			return $error_types[ $key ];

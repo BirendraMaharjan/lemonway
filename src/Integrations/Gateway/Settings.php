@@ -95,6 +95,7 @@ class Settings {
 
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
+
 			return;
 		}
 
@@ -113,6 +114,7 @@ class Settings {
 
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
+
 			return;
 		}
 
@@ -131,6 +133,7 @@ class Settings {
 
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
+
 			return;
 		}
 
@@ -149,6 +152,7 @@ class Settings {
 
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
+
 			return;
 		}
 
@@ -167,6 +171,7 @@ class Settings {
 
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
+
 			return;
 		}
 
@@ -185,6 +190,7 @@ class Settings {
 
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
+
 			return;
 		}
 
@@ -228,17 +234,17 @@ class Settings {
 				'default'     => '',
 				'desc_tip'    => true,
 			),
-			'payments' => array(
+			'payments'                  => array(
 				'title'       => __( 'Payments', 'lemonway' ),
 				'type'        => 'multiselect',
 				'description' => __( 'Select which payment methods to enable.', 'lemonway' ),
 				'desc_tip'    => true,
 				'default'     => array( 'card' ),
 				'options'     => array(
-					'card'        => __( 'Card', 'lemonway' ),
-					'paypal'        => __( 'PayPal', 'lemonway' ),
-					'paybybank'      => __( 'Pay By Bank Transfer', 'lemonway' ),
-					'applepay'    => __( 'Apple Pay', 'lemonway' ),
+					'card'      => __( 'Card', 'lemonway' ),
+					'paypal'    => __( 'PayPal', 'lemonway' ),
+					'paybybank' => __( 'Pay By Bank Transfer', 'lemonway' ),
+					'applepay'  => __( 'Apple Pay', 'lemonway' ),
 				),
 				'class'       => 'wc-enhanced-select',
 			),
@@ -272,11 +278,11 @@ class Settings {
 				'title' => __( 'Paypal client Id', 'lemonway' ),
 				'type'  => 'textarea',
 			),
-			'site_title'     => array(
+			'site_title'                => array(
 				'title' => __( 'Site Name for Apple Pay', 'lemonway' ),
 				'type'  => 'safe_text',
 			),
-			'site_url'     => array(
+			'site_url'                  => array(
 				'title' => __( 'Site URL for Apple Pay', 'lemonway' ),
 				'type'  => 'safe_text',
 			),
@@ -305,11 +311,11 @@ class Settings {
 				'title' => __( 'Paypal client Id', 'lemonway' ),
 				'type'  => 'textarea',
 			),
-			'test_site_title'     => array(
+			'test_site_title'           => array(
 				'title' => __( 'Site Name for Apple Pay', 'lemonway' ),
 				'type'  => 'safe_text',
 			),
-			'test_site_url'     => array(
+			'test_site_url'             => array(
 				'title' => __( 'Site URL for Apple Pay', 'lemonway' ),
 				'type'  => 'safe_text',
 			),
@@ -326,6 +332,7 @@ class Settings {
 		// Only show to WooCommerce admins.
 		if ( ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.WP.Capabilities.Unknown -- 'manage_woocommerce' is registered by WooCommerce core
 			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
+
 			return;
 		}
 
@@ -333,6 +340,7 @@ class Settings {
 		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'Order not found.', 'lemonway' ) . '</p>';
+
 			return;
 		}
 
@@ -353,11 +361,11 @@ class Settings {
 
 			echo '<p>' . sprintf(
 				/* translators: %1$s: Transaction label, %2$s: Transaction link, %3$s: Transaction ID */
-				'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
-				esc_html__( 'Transaction Details', 'lemonway' ),
-				esc_url( $transaction_url ),
-				esc_html( $transaction_id )
-			) . '</p>';
+					'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
+					esc_html__( 'Transaction Details', 'lemonway' ),
+					esc_url( $transaction_url ),
+					esc_html( $transaction_id )
+				) . '</p>';
 		}
 
 		// Settlement URL.
@@ -370,11 +378,11 @@ class Settings {
 
 			echo '<p>' . sprintf(
 				/* translators: %1$s: Settlement label, %2$s: Settlement link, %3$s: Settlement ID */
-				'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
-				esc_html__( 'Settlement Details', 'lemonway' ),
-				esc_url( $settlement_url ),
-				esc_html( $settlement_id )
-			) . '</p>';
+					'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
+					esc_html__( 'Settlement Details', 'lemonway' ),
+					esc_url( $settlement_url ),
+					esc_html( $settlement_id )
+				) . '</p>';
 		}
 	}
 }

@@ -14,6 +14,7 @@ use Lemonway\Integrations\Lemonway\Account;
 use Lemonway\Integrations\Lemonway\Payment;
 use Lemonway\Integrations\Lemonway\Transaction;
 use WC_Background_Process;
+use WC_Order;
 use WP_Query;
 use WP_User_Query;
 
@@ -57,26 +58,24 @@ class BackgroundProcess {
 		add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
 		add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );*/
 
-		add_action( 'current_screen', array( $this, 'trigger_on_order_edit_page' ) );
+		add_action( 'woocommerce_process_shop_order_meta', array( $this, 'order_updated' ), 10, 1 );
+		add_action( 'profile_update', array( $this, 'user_updated' ), 10, 1 );
 	}
 
-	function trigger_on_order_edit_page( $screen ) {
-		$order_id = 0;
-
-		// For legacy orders (CPT)
-		if ( $screen->id === 'shop_order' && isset( $_GET['post'] ) ) {
-			$order_id = intval( $_GET['post'] );
+	function order_updated( $order_id ) {
+		$order = wc_get_order( $order_id );
+		if ( ! $order instanceof WC_Order ) {
+			return;
 		}
 
-		// For HPOS orders
-		if ( $screen->id === 'woocommerce_page_wc-orders' && isset( $_GET['id'] ) ) {
-			$order_id = intval( $_GET['id'] );
-		}
+		$order_id = $order->get_id();
 
-		if ( $order_id > 0 ) {
-			do_action( 'lemonway_payment_p2p_transaction', $order_id );
-			do_action( 'lemonway_payment_status_checking', $order_id );
-		}
+		do_action( 'lemonway_payment_p2p_transaction', $order_id );
+		do_action( 'lemonway_payment_status_checking', $order_id );
+	}
+
+	public function user_updated( $user_id ) {
+		do_action( 'lemonway_account_status_checking', $user_id );
 	}
 
 	/**
@@ -102,8 +101,8 @@ class BackgroundProcess {
 		$now = current_time( 'timestamp' );
 
 		$log_message = array(
-			'Schedule Account Status' => 'account_status_checking',
-			'Message'                 => 'User Query',
+			'Schedule Account Status' => 'account-status-checking',
+			'Message'                 => 'Started merchant account status synchronization',
 		);
 
 		if ( ! empty( $user_id ) ) {
@@ -112,8 +111,9 @@ class BackgroundProcess {
 
 			// Early guard: already connected
 			if ( ! empty( Helper::getMerchantId( $user_id ) ) ) {
-				$log_message['Message'] = 'Already Connected';
-				Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
+				$log_message['Message'] = 'Skipped account sync: merchant wallet already connected';
+				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
+
 				return true;
 			}
 
@@ -165,8 +165,9 @@ class BackgroundProcess {
 			$users = $user_query->get_results();
 
 			if ( empty( $users ) ) {
-				$log_message['Message'] = 'Not found users';
-				Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
+				$log_message['Message'] = 'No pending merchant accounts found for status synchronization';
+				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
+
 				return true;
 			}
 		}
@@ -185,18 +186,27 @@ class BackgroundProcess {
 			// Final guard (covers both modes)
 			if ( Helper::getMerchantId( $user_id ) ) {
 				$log_message['Message'] = 'Already Connected';
-				Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
+				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
 
 				continue;
 			}
 
 			$lw_account_id = Helper::getMerchantAccountId( $user_id );
 			if ( empty( $lw_account_id ) ) {
-				$log_message['Message'] = 'Merchant Account not found';
-				Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
+				$log_message['Message'] = 'Skipped account sync: Lemonway account ID missing';
+				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
 				continue;
 			}
 
+			Helper::log(
+				array(
+					'Message'    => 'Fetching Lemonway merchant account details',
+					'Account ID' => $lw_account_id,
+				),
+				'Account Status',
+				'debug',
+				'account-status-checking'
+			);
 			$lw_account_details = $Account->getLegalAccount( $lw_account_id );
 			$log_message        = array_merge(
 				$log_message,
@@ -211,8 +221,8 @@ class BackgroundProcess {
 				$lw_account_details['status'] !== 'ACCEPTED' ||
 				empty( $lw_account_details['profiles'][0]['wallets'][0]['id'] )
 			) {
-				$log_message['Message'] = 'Merchant Account blocked for 1 day to sync';
-				Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
+				$log_message['Message'] = 'Merchant account sync postponed: account not ready';
+				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
 
 				update_user_meta( $user_id, 'lemonway_account_blocked_until', strtotime( '+1 day', $now ) );
 				continue;
@@ -220,22 +230,21 @@ class BackgroundProcess {
 
 			// Final guard: don't overwrite existing merchant ID
 			if ( ! empty( Helper::getMerchantId( $user_id ) ) ) {
-				$log_message['Message'] = 'Merchant Account exists';
-				Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
+				$log_message['Message'] = 'Merchant wallet already exists';
+				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
 				continue;
 			}
 
 			$wallet_id = $lw_account_details['profiles'][0]['wallets'][0]['id'];
 
-			$log_message['Message']   = 'Merchant Account Wallet ID updated';
+			$log_message['Message']   = 'Merchant wallet ID synchronized successfully';
 			$log_message['Wallet ID'] = $wallet_id;
-			Helper::log( $log_message, 'account_status', 'info', 'account-status-checking' );
+			Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
 
 			Helper::updateMerchantId( $user_id, $wallet_id );
-
-			return true;
-
 		}
+
+		return true;
 	}
 
 	public function payment_status_checking( $order_id = null ) {
@@ -249,6 +258,16 @@ class BackgroundProcess {
 
 		if ( $order_id ) {
 			$args['post__in'] = array( $order_id );
+		} else {
+			Helper::log(
+				array(
+					'Message'  => 'Started Lemonway payment status synchronization',
+					'Order ID' => $order_id ?? 'Cron Batch',
+				),
+				'Payment Status',
+				'info',
+				'payment-status-checking'
+			);
 		}
 
 		$orders = wc_get_orders( $args );
@@ -274,37 +293,47 @@ class BackgroundProcess {
 				continue;
 			}
 
-			$transaction         = new transaction();
+			$transaction         = new Transaction();
 			$transaction_details = $transaction->retrieve( $lemonway_transaction_id );
 
 			if ( is_wp_error( $transaction_details ) ) {
 
 				$log_message = array(
-					'Parent Order ID'               => $order_id,
-					'Order ID'                      => $order->get_id(),
-					'Vendor ID'                     => dokan_get_seller_id_by_order( $order->get_id() ),
-					'Lemeonway order transition ID' => $lemonway_transaction_id,
-					'Message'                       => __( 'Transaction retrieve fail.', 'lemonway' ),
-					'Status'                        => $status,
-					'Data'                          => $args,
-					'API Response'                  => $transaction_details,
+					'Parent Order ID'        => $order_id,
+					'Order ID'               => $order->get_id(),
+					'Vendor ID'              => dokan_get_seller_id_by_order( $order->get_id() ),
+					'Lemonway transition ID' => $lemonway_transaction_id,
+					'Message'                => 'Failed to retrieve transaction details',
+					'Status'                 => $status,
+					'Data'                   => $args,
+					'API Response'           => $transaction_details,
 				);
-				Helper::log( $log_message, '$transaction->retrieve', 'debug', 'payment_status' );
+				Helper::log( $log_message, 'Lemonway Transaction', 'debug', 'payment-status-checking' );
 
 				continue;
 			}
 
 			$log_message = array(
-				'Parent Order ID'               => $order_id,
-				'Order ID'                      => $order->get_id(),
-				'Vendor ID'                     => dokan_get_seller_id_by_order( $order->get_id() ),
-				'Lemeonway order transition ID' => $lemonway_transaction_id,
-				'Message'                       => __( 'Transaction retrieve success.', 'lemonway' ),
-				'Status'                        => $status,
-				'Data'                          => $args,
-				'API Response'                  => $transaction_details,
+				'Parent Order ID'              => $order_id,
+				'Order ID'                     => $order->get_id(),
+				'Vendor ID'                    => dokan_get_seller_id_by_order( $order->get_id() ),
+				'Lemonway order transition ID' => $lemonway_transaction_id,
+				'Message'                      => 'Lemonway transaction status retrieved successfully',
+				'Status'                       => $status,
+				'Data'                         => $args,
+				'API Response'                 => $transaction_details,
 			);
-			Helper::log( $log_message, '$transaction->retrieve', 'debug', 'payment_status' );
+			Helper::log( $log_message, 'Lemonway Transaction', 'debug', 'payment-status-checking' );
+
+			Helper::log(
+				array(
+					'Message'  => 'Handling Lemonway payment after transaction status check',
+					'Order ID' => $order->get_id(),
+				),
+				'Payment Status',
+				'info',
+				'payment-status-checking'
+			);
 
 			( new Handler() )->lemonwayPaymentHandle( $order );
 		}
@@ -321,12 +350,21 @@ class BackgroundProcess {
 	 * @return bool True if processed at least one order, false otherwise.
 	 */
 	public function schedule_p2p_transaction( $order_id = null ) {
-		$orders = array();
 
 		$log_message = array(
-			'Schedule P2P Transaction' => 'schedule_p2p_transaction',
+			'Message'  => 'Started Lemonway settlement synchronization',
+			'Order ID' => $order_id ?? 'Cron Batch',
 		);
+		if ( ! $order_id ) {
+			Helper::log(
+				$log_message,
+				'Settlement Status',
+				'info',
+				'settlement-p2p-status-checking'
+			);
+		}
 
+		$orders = array();
 		// Load specific order if ID provided.
 		if ( $order_id ) {
 			$order = wc_get_order( $order_id );
@@ -373,8 +411,9 @@ class BackgroundProcess {
 		}
 
 		if ( empty( $orders ) ) {
-			$log_message['Message'] = 'No order to process';
-			Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+			$log_message['Message'] = 'No eligible orders found for Lemonway settlement';
+			Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
+
 			return false;
 		}
 
@@ -393,8 +432,8 @@ class BackgroundProcess {
 
 			if ( $order->get_meta( 'lemonway_p2p_transaction_status' ) === 'completed' ) {
 
-				$log_message['Message'] = 'Order already processed';
-				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+				$log_message['Message'] = 'Skipped settlement: order already completed';
+				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 
 				continue;
 			}
@@ -403,8 +442,8 @@ class BackgroundProcess {
 
 			if ( ! $transition_id ) {
 
-				$log_message['Message'] = 'Order has no Lemonway transaction id';
-				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+				$log_message['Message'] = 'Lemonway transaction ID missing';
+				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 
 				continue;
 			}
@@ -419,9 +458,9 @@ class BackgroundProcess {
 
 			if ( is_wp_error( $response ) ) {
 
-				$log_message['Message']      = 'Transition ID retrieve error';
+				$log_message['Message']      = 'Failed to retrieve Lemonway transaction';
 				$log_message['API Response'] = $response;
-				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 				continue;
 
 			}
@@ -429,9 +468,9 @@ class BackgroundProcess {
 			$transaction_status = $response['transactions']['value'][0]['status'] ?? null;
 			if ( $transaction_status !== 0 ) {
 
-				$log_message['Message']           = 'Transition Status not equal to 0';
+				$log_message['Message']           = 'Skipped settlement: Lemonway transaction is not completed';
 				$log_message['Transition Status'] = $transaction_status;
-				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+				Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 
 				continue;
 			}
@@ -444,7 +483,7 @@ class BackgroundProcess {
 
 			foreach ( $sub_orders as $sub_order ) {
 
-				$sub_order_id = $sub_order->get_id();
+				$sub_order_id       = $sub_order->get_id();
 				$vendor_id          = dokan_get_seller_id_by_order( $sub_order_id );
 				$vendor_earning     = dokan()->commission->get_earning_by_order( $sub_order, 'seller' );
 				$vendor_merchant_id = Helper::getMerchantId( $vendor_id );
@@ -455,7 +494,7 @@ class BackgroundProcess {
 					array(
 						'Sub Order ID'        => $sub_order_id,
 						'Vendor ID'           => $vendor_id,
-						'Lemeonway Wallet ID' => $vendor_merchant_id,
+						'Lemonway Wallet ID'  => $vendor_merchant_id,
 						'Lemonway account ID' => $vendor_account_id,
 					)
 				);
@@ -465,9 +504,9 @@ class BackgroundProcess {
 					$sub_order->get_meta( 'completed', true )
 				) {
 
-					$log_message['Message']      = 'Order already processed';
+					$log_message['Message']      = 'Skipped sub-order: settlement already processed';
 					$log_message['Order Status'] = $sub_order->get_meta( 'completed', true );
-					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 
 					continue;
 				}
@@ -476,9 +515,9 @@ class BackgroundProcess {
 				$retry_after = (int) $sub_order->get_meta( 'lemonway_p2p_retry_after', true );
 				if ( $retry_after && $retry_after > current_datetime()->getTimestamp() ) {
 
-					$log_message['Message']     = 'Order skip to processed';
+					$log_message['Message']     = 'Skipped sub-order: retry already scheduled';
 					$log_message['Retry After'] = $retry_after;
-					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 
 					continue; // skip for now.
 				}
@@ -492,7 +531,7 @@ class BackgroundProcess {
 					$sub_order->save();
 
 					$log_message['Message'] = $has_payment_accept['message'] . ' Will retry in 24 hours.';
-					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 					continue;
 				}
 
@@ -509,6 +548,20 @@ class BackgroundProcess {
 					),
 				);
 
+				Helper::log(
+					array(
+						'Message'           => 'Sending Lemonway P2P settlement request',
+						'Debit Account ID'  => $data['debitAccountId'],
+						'Credit Account ID' => $data['creditAccountId'],
+						'Amount'            => $data['amount'],
+						'Order ID'          => $order_id,
+						'Sub Order ID'      => $sub_order_id,
+					),
+					'Settlement Status',
+					'debug',
+					'settlement-p2p-status-checking'
+				);
+
 				$payment_response = $payment_api->p2p( $data );
 
 				if ( is_wp_error( $payment_response ) || ( $payment_response['transaction']['status'] ?? null ) !== 3 ) {
@@ -516,11 +569,11 @@ class BackgroundProcess {
 					$sub_order->update_meta_data( 'lemonway_p2p_retry_after', current_datetime()->getTimestamp() + DAY_IN_SECONDS );
 					$sub_order->save();
 
-					$log_message['Message']      = 'P2P transition failed & P2P skipped – vendor not found. Will retry after 24h.';
+					$log_message['Message']      = 'P2P settlement failed: retry scheduled after 24 hours';
 					$log_message['Data']         = $data;
 					$log_message['Vendor ID']    = $vendor_id;
 					$log_message['API Response'] = $payment_response;
-					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 
 					continue;
 				}
@@ -538,6 +591,18 @@ class BackgroundProcess {
 				$sub_order->update_meta_data( 'lemonway_p2p_transaction_details', $payment_response );
 				$sub_order->save();
 
+				Helper::log(
+					array(
+						'Message'        => 'Lemonway P2P settlement completed successfully',
+						'Order ID'       => $order_id,
+						'Sub Order ID'   => $sub_order_id,
+						'Transaction ID' => $payment_response['transaction']['id'],
+					),
+					'Settlement Status',
+					'info',
+					'settlement-p2p-status-checking'
+				);
+
 				$transaction_history[] = $payment_response;
 			}
 
@@ -548,11 +613,11 @@ class BackgroundProcess {
 
 				if ( $all_success ) {
 
-					$log_message['Message']      = 'Settlement transition successful';
+					$log_message['Message']      = 'Lemonway settlement completed successfully';
 					$log_message['Data']         = $data;
 					$log_message['Vendor ID']    = $vendor_id;
 					$log_message['API Response'] = $payment_response;
-					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status' );
+					Helper::log( $log_message, 'Settlement Status', 'info', 'settlement-p2p-status-checking' );
 
 					$order->update_meta_data( 'lemonway_p2p_transaction_status', 'completed' );
 				}
@@ -562,234 +627,5 @@ class BackgroundProcess {
 		}
 
 		return true;
-	}
-
-
-	/**
-	 * Regenerate all lookup table data.
-	 */
-	public function schedule_p2p_transaction1( $order_id = null ) {
-		$i    = 0;
-		$args = array(
-			'post_type'      => 'shop_order',
-			'post_status'    => array( 'wc-processing', 'wc-on-hold', 'wc-completed' ),
-			'posts_per_page' => - 1,
-			'post_parent'    => 0,
-			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				'relation' => 'AND',
-				array(
-					'key'     => 'lemonway_transaction_payment_status',
-					'value'   => 'completed',
-					'compare' => '=',
-				),
-				array(
-					'key'     => 'lemonway_payment_type',
-					'compare' => 'EXISTS',
-				),
-				array(
-					'relation' => 'OR',
-					array(
-						'key'     => 'lemonway_p2p_transaction_status',
-						'value'   => 'completed',
-						'compare' => '!=',
-					),
-					array(
-						'key'     => 'lemonway_p2p_transaction_status',
-						'compare' => 'NOT EXISTS',
-					),
-				),
-			),
-		);
-
-		if ( $order_id ) {
-			$order = wc_get_order( $order_id );
-
-			if ( $order && $order instanceof \WC_Order ) {
-				$orders[] = $order;
-			}
-		} else {
-			// Existing logic for fetching all matching orders.
-			$query  = new WP_Query( $args );
-			$orders = array_map( 'wc_get_order', $query->posts );
-		}
-
-		if ( empty( $orders ) ) {
-			return false;
-		}
-
-		$transaction = new Transaction();
-		$payment     = new Payment();
-
-		foreach ( $orders as $order ) {
-
-			$order = wc_get_order( $order->ID );
-
-			if ( $order->get_meta( 'lemonway_p2p_transaction_status' ) === 'completed' ) {
-				continue;
-			}
-
-			if ( ! $order->has_status( 'processing' ) && ! $order->has_status( 'on-hold' ) && ! $order->has_status( 'wc-completed' ) ) {
-				continue;
-			}
-
-			$order_id                     = $order->get_id();
-			$lemonway_order_transition_id = Helper::getOrderTransactionID( $order_id );
-
-			if ( ! $lemonway_order_transition_id ) {
-				continue;
-			}
-
-			$response = $transaction->retrieve( $lemonway_order_transition_id );
-
-			if ( is_wp_error( $response ) ) {
-
-				$message = __( 'Transition ID retrieve error', 'lemonway' );
-
-				$log_message = array(
-					'Order ID'                      => $order_id,
-					'Lemeonway order transition ID' => $lemonway_order_transition_id,
-					'Message'                       => $message,
-					'API Response'                  => $response,
-				);
-				$this->log( $log_message, '$transaction->retrieve' );
-
-				Errors::writeLogCron( $response );
-				continue;
-			}
-
-			$transaction_status = $response['transactions']['value'][0]['status'];
-			if ( $transaction_status !== 0 ) {
-				continue;
-			}
-
-			$all_orders = Helper::getAllOrdersToProcessed( $order );
-
-			$transaction_details = array();
-			foreach ( $all_orders as $tmp_order ) {
-
-				if ( ! empty( $tmp_order->get_meta( 'lemonway_p2p_transaction_id', true ) ) ) {
-					continue;
-				}
-
-				$tmp_order_id       = $tmp_order->get_id();
-				$vendor_id          = dokan_get_seller_id_by_order( $tmp_order_id );
-				$vendor             = dokan()->vendor->get( $vendor_id );
-				$vendor_raw_earning = dokan()->commission->get_earning_by_order( $tmp_order, 'seller' );
-				$total_cost         = Helper::toCents( $tmp_order->get_total() );
-
-				/**
-				 * $store_info = dokan_get_store_info( $vendor_id );
-				 *
-				 * // 19% extra commission for Germany vendor
-				 * $store_country = $store_info['address']['country'] ?? '';
-				 * if ( $store_country === 'DE' ) {
-				 * $vendor_raw_earning = $vendor_raw_earning + ( $vendor_raw_earning * 19 / 100 );
-				 * }
-				 */
-
-				$data = array(
-					'debitAccountId'  => Helper::getTechnicalAccountId(),
-					'creditAccountId' => Helper::getMerchantId( $vendor_id ),
-					'amount'          => Helper::toCents( $vendor_raw_earning ),
-					'comment'         => "Settlement order_id {$order_id} and sub_order_id {$tmp_order_id} ",
-				);
-
-				$payment_response = $payment->p2p( $data );
-
-				if ( is_wp_error( $payment_response ) ) {
-
-					Errors::writeLogCron( $payment_response );
-
-					$message = esc_html__( 'P2P transition has been unsuccessful.', 'lemonway' );
-
-					$log_message = array(
-						'Parent Order ID'               => $order_id,
-						'Order ID'                      => $tmp_order_id,
-						'Vendor ID'                     => $vendor_id,
-						'Lemeonway order transition ID' => $lemonway_order_transition_id,
-						'Message'                       => $message,
-						'Data'                          => $data,
-						'API Response'                  => $payment_response,
-					);
-					$this->log( $log_message, '$payment->p2p' );
-
-					break;
-				}
-
-				if ( $payment_response['transaction']['status'] !== 3 ) {
-
-					Errors::writeLogCron( $payment_response );
-
-					$message = esc_html__( 'P2P transition failed: status is not 3.', 'lemonway' );
-
-					$log_message = array(
-						'Parent Order ID'               => $order_id,
-						'Order ID'                      => $tmp_order_id,
-						'Vendor ID'                     => $vendor_id,
-						'Lemeonway order transition ID' => $lemonway_order_transition_id,
-						'Message'                       => $message,
-						'Data'                          => $data,
-						'API Response'                  => $payment_response,
-					);
-					$this->log( $log_message, '$payment->p2p' );
-
-					continue;
-				}
-
-				$tmp_order->add_order_note(
-					wp_kses_post(
-						sprintf(
-							'Lemonway settlement transition ID: %s',
-							esc_html( $payment_response['transaction']['id'] )
-						)
-					)
-				);
-
-				$message = esc_html__( 'P2P transition has been successful.', 'lemonway' );
-
-				$log_message = array(
-					'Parent Order ID'               => $order_id,
-					'Order ID'                      => $tmp_order_id,
-					'Vendor ID'                     => $vendor_id,
-					'Lemeonway order transition ID' => $lemonway_order_transition_id,
-					'Message'                       => $message,
-					'Data'                          => $data,
-					'API Response'                  => $payment_response,
-				);
-				$this->log( $log_message, '$payment->p2p', 'info' );
-
-				// Get existing transaction history from order meta.
-				$existing_history = $order->get_meta( 'lemonway_payment_settlement_details' );
-
-				// Initialize history array if empty.
-				if ( empty( $existing_history ) ) {
-					$existing_history = array();
-				}
-				// Add new transaction to the history.
-				$existing_history[] = $payment_response;
-
-				$transaction_details[] = $existing_history;
-
-				$tmp_order->update_meta_data( 'lemonway_p2p_transaction_id', $payment_response['transaction']['id'] );
-
-				$tmp_order->update_meta_data( 'lemonway_p2p_transaction_details', $payment_response );
-
-				$tmp_order->save();
-
-				$order->update_meta_data( 'lemonway_p2p_transaction_details', $transaction_details );
-				$order->save();
-			}
-
-			if ( isset( $payment_response['transaction']['id'] ) ) :
-				$order->update_meta_data( 'lemonway_p2p_transaction_status', 'completed' );
-
-				$order->save();
-			endif;
-
-		}
-	}
-
-	public function log( $log_message, $category = 'Settlement', $level = 'debug' ) {
-		Helper::log( $log_message, $category, $level, 'settlement' );
 	}
 }

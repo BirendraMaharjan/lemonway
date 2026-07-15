@@ -58,7 +58,10 @@ class Handler {
 		add_action( 'woocommerce_thankyou_lemonway-gateway', array( $this, 'addPendingStatus' ), 10, 1 );
 		add_action( 'woocommerce_email_after_order_table', array( $this, 'emailPendingStatusNote' ), 10, 1 );
 
-		add_filter( 'woocommerce_order_get_payment_method_title', array( $this, 'lemonway_payment_method_title' ), 10, 2 );
+		add_filter( 'woocommerce_order_get_payment_method_title', array(
+			$this,
+			'lemonway_payment_method_title'
+		), 10, 2 );
 	}
 
 	public function addPendingStatus( $order_id ) {
@@ -69,7 +72,18 @@ class Handler {
 			return;
 		}
 		?>
-		<ul class="woocommerce-order-overview woocommerce-thankyou-order-details order_details">
+		<style>
+			.woocommerce-order-overview.woocommerce-thankyou-order-details.order_details {
+				display: inline-block;
+
+			}
+
+			.woocommerce ul.order_details.lemonway-thankyou-order-payment-status li:last-of-type {
+				border-left: 1px dashed #cfc8d8;
+				padding-left: 2em;
+			}
+		</style>
+		<ul class="woocommerce-order-overview woocommerce-thankyou-order-details order_details lemonway-thankyou-order-payment-status">
 			<li class="woocommerce-order-overview__payment-method method-status">
 				<?php esc_html_e( 'Payment Status:', 'lemonway' ); ?>
 				<strong><?php esc_html_e( 'Pending', 'lemonway' ); ?></strong>
@@ -96,11 +110,13 @@ class Handler {
 
 		return $thankyou_text;
 	}
+
 	public function emailPendingStatusNote( $order ) {
 		$payment_status = $order->get_meta( 'lemonway_transaction_payment_status' );
 		if ( $payment_status !== 'pending' ) {
 			return '';
 		}
+
 		return printf(
 			'<p><strong>%s</strong> %s</p>',
 			esc_html__( 'Payment status note: ', 'lemonway' ),
@@ -183,7 +199,7 @@ class Handler {
 		$merchant_id       = Helper::isTestMode() ? 'LR8FJ9ETQ5YC6' : 'KCTDS29WU63AG';
 		$paypal_js_sdk_url = Helper::isTestMode() ? 'https://www.sandbox.paypal.com/sdk/js?' : 'https://www.paypal.com/sdk/js?';
 
-		$currency           = get_woocommerce_currency();
+		$currency          = get_woocommerce_currency();
 		$paypal_js_sdk_url .= "client-id={$client_id}&merchant-id={$merchant_id}&currency={$currency}&intent=capture";
 
 		return esc_url_raw( $paypal_js_sdk_url );
@@ -416,8 +432,8 @@ class Handler {
 				case 4:
 					$status  = 'pending';
 					$message = $psp_message
-					? esc_html( $this->payment->errorMessage( $psp_message ) )
-					: esc_html__( 'Your payment is pending. Please wait for confirmation.', 'lemonway' );
+						? esc_html( $this->payment->errorMessage( $psp_message ) )
+						: esc_html__( 'Your payment is pending. Please wait for confirmation.', 'lemonway' );
 					$order->update_status( 'on-hold' );
 					break;
 
@@ -489,16 +505,16 @@ class Handler {
 	 */
 	public function do_validation() {
 		/**
-		Nonce check it later
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['nonce'] ) ) ) {
-			wp_send_json_error(
-				array(
-					'type'    => 'nonce',
-					'message' => __( 'Nonce validation failed.', 'lemonway' ),
-				)
-			);
-		}
-		*/
+		 * Nonce check it later
+		 * if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['nonce'] ) ) ) {
+		 * wp_send_json_error(
+		 * array(
+		 * 'type'    => 'nonce',
+		 * 'message' => __( 'Nonce validation failed.', 'lemonway' ),
+		 * )
+		 * );
+		 * }
+		 */
 
 		$order_id = ( isset( $_POST['order_id'] ) ) ? sanitize_key( wp_unslash( $_POST['order_id'] ) ) : 0;
 		$result   = array();
@@ -538,7 +554,7 @@ class Handler {
 	/**
 	 * Modify Lemonway payment method title.
 	 *
-	 * @param string   $title Payment method title.
+	 * @param string $title Payment method title.
 	 * @param WC_Order $order Order object.
 	 *
 	 * @return string
@@ -553,10 +569,15 @@ class Handler {
 			return $title;
 		}
 
+		$payment_type  = $order->get_meta( 'lemonway_payment_type' );
+		$payment_types = array(
+			'card'      => __( 'Card', 'lemonway' ),
+			'paypal'    => __( 'PayPal', 'lemonway' ),
+			'paybybank' => __( 'Pay By Bank', 'lemonway' ),
+			'applepay'  => __( 'Apple Pay', 'lemonway' )
+		);
 
-		$payment_type = $order->get_meta( 'lemonway_payment_type' );
-
-		return $payment_type ? $title . ' ' . $payment_type : $title;
+		return $payment_type ? $title . ' ' . $payment_types[ $payment_type ] : $title;
 	}
 
 	public function log( $log_message, $category = 'Payment Handler', $level = 'debug' ) {
