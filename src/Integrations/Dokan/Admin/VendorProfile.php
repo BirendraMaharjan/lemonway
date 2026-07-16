@@ -45,7 +45,7 @@ class VendorProfile extends Dokan {
 		$vendor_id = isset( $attributes['vendorId'] ) ? absint( $attributes['vendorId'] ) : 0;
 
 		ob_start();
-		// $this->display_lemonway_data($vendor_id);
+		$this->display_lemonway_data($vendor_id);
 		?>
 		<div class="w-full rounded transition-all duration-300 border bg-white shadow p-6">
 			<form class="lemonway-dokan-admin-lemonway-details" id="lemonway-dokan-admin-lemonway-details" method="post">

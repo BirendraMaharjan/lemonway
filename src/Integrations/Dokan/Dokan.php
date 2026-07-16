@@ -568,8 +568,8 @@ class Dokan {
 				</td>
 			</tr>
 			<?php
-			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
-			$this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' );
+			/*$lemonway_args = $this->getLemonwaySettings( $vendor_id );
+			$this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' );*/
 			?>
 			<tr>
 				<th colspan="2">
