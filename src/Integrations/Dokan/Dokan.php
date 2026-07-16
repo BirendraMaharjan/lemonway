@@ -536,13 +536,13 @@ class Dokan {
 	public function lemonway_admin_form_html( $vendor_id = null ) {
 		?>
 		<h3>
-			<?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?>
+			<?php esc_html_e( 'Vendor Lemonway details', 'lemonway' ); ?>
 		</h3>
 		<table class="form-table dataviews-view-table">
 			<tbody>
 
 			<tr>
-				<th><?php esc_html_e( 'Wallet/Merchant ID', 'lemonway' ); ?></th>
+				<th><?php esc_html_e( 'Merchant Wallet ID', 'lemonway' ); ?></th>
 				<td>
 					<label>
 						<input
@@ -555,7 +555,7 @@ class Dokan {
 				</td>
 			</tr>
 			<tr>
-				<th><?php esc_html_e( 'Account ID', 'lemonway' ); ?></th>
+				<th><?php esc_html_e( 'Merchant Account ID', 'lemonway' ); ?></th>
 				<td>
 					<label>
 						<input
@@ -571,12 +571,12 @@ class Dokan {
 			/*$lemonway_args = $this->getLemonwaySettings( $vendor_id );
 			$this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' );*/
 			?>
-			<tr>
+			<!--<tr>
 				<th colspan="2">
-					<?php esc_html_e( 'Documents', 'lemonway' ); ?>
-					<?php $this->getDocumentsHtml( $vendor_id ); ?>
+					<?php /*esc_html_e( 'Documents', 'lemonway' ); */?>
+					<?php /*$this->getDocumentsHtml( $vendor_id ); */?>
 				</th>
-			</tr>
+			</tr>-->
 			</tbody>
 		</table>
 		<?php

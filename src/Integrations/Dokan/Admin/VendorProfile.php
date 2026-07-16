@@ -49,7 +49,6 @@ class VendorProfile extends Dokan {
 		?>
 		<div class="w-full rounded transition-all duration-300 border bg-white shadow p-6">
 			<form class="lemonway-dokan-admin-lemonway-details" id="lemonway-dokan-admin-lemonway-details" method="post">
-				<h2 class="text-lg"><?php esc_html_e( 'Lemonway Payment Options', 'lemonway' ); ?></h2>
 				<?php wp_nonce_field( 'lemonway_dokan_admin_lemonway_details_nonce' ); ?>
 				<?php $this->lemonway_admin_form_html( $vendor_id ); ?>
 
