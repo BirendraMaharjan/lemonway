@@ -47,6 +47,8 @@ class BackgroundProcess {
 	 * Init all the hooks
 	 *
 	 * @return void
+	 *
+	 * @todo mannully check status)
 	 */
 	public function hooks() {
 		add_action( 'lemonway_payment_p2p_transaction', array( $this, 'schedule_p2p_transaction' ) );
@@ -58,7 +60,7 @@ class BackgroundProcess {
 		add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
 		add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );*/
 
-		add_action( 'current_screen', array( $this, 'trigger_on_admin_edit_page' ), 10, 1 );
+		// add_action( 'current_screen', array( $this, 'trigger_on_admin_edit_page' ), 10, 1 );
 	}
 
 	public function trigger_on_admin_edit_page( $screen ) {
