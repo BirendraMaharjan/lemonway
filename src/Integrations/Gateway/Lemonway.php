@@ -204,7 +204,34 @@ class Lemonway extends WC_Payment_Gateway {
 	 * Initialize gateway settings form fields.
 	 */
 	public function init_form_fields() {
-		$this->form_fields = $this->setting_lemonway->fields();
+		$this->form_fields = $this->setting_lemonway->fields( $this->getPayments() );
+	}
+
+	private function getPayments() {
+
+		$saved = (array) $this->get_option( 'payments', array() );
+
+		$payment_options = array(
+			'card'      => __( 'Card', 'lemonway' ),
+			'paypal'    => __( 'PayPal', 'lemonway' ),
+			'paybybank' => __( 'Pay By Bank Transfer', 'lemonway' ),
+			'applepay'  => __( 'Apple Pay', 'lemonway' ),
+		);
+
+		if ( empty( $saved ) ) {
+			return $payment_options;
+		}
+
+		$ordered = array();
+
+		foreach ( $saved as $value ) {
+			if ( isset( $payment_options[ $value ] ) ) {
+				$ordered[ $value ] = $payment_options[ $value ];
+				unset( $payment_options[ $value ] );
+			}
+		}
+
+		return $ordered + $payment_options;
 	}
 
 	/**

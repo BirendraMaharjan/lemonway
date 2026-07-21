@@ -206,7 +206,7 @@ class Settings {
 	/**
 	 * Initialise Gateway Settings Form Fields.
 	 */
-	public function fields() {
+	public function fields( $payments ) {
 		return array(
 			'enabled'                   => array(
 				'title'   => __( 'Enable/Disable', 'lemonway' ),
@@ -240,13 +240,8 @@ class Settings {
 				'description' => __( 'Select which payment methods to enable.', 'lemonway' ),
 				'desc_tip'    => true,
 				'default'     => array( 'card' ),
-				'options'     => array(
-					'card'      => __( 'Card', 'lemonway' ),
-					'paypal'    => __( 'PayPal', 'lemonway' ),
-					'paybybank' => __( 'Pay By Bank Transfer', 'lemonway' ),
-					'applepay'  => __( 'Apple Pay', 'lemonway' ),
-				),
-				'class'       => 'wc-enhanced-select',
+				'options'     => $payments,
+				'class'       => 'wc-enhanced-select lemonway-sortable-select',
 			),
 			'test_mode'                 => array(
 				'title' => __( 'Sandbox', 'lemonway' ),

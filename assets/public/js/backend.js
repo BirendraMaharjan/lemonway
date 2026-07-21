@@ -4204,6 +4204,43 @@ __webpack_require__.r(__webpack_exports__);
 const {
   __
 } = wp.i18n;
+jQuery(function ($) {
+  const $select = $('.lemonway-sortable-select');
+
+  // Initialize WooCommerce SelectWoo
+  $select.selectWoo();
+  $select.on('select2:select', function (e) {
+    const $this = $(this);
+    const value = e.params.data.id;
+    const values = $this.val() || [];
+
+    // Move the selected value to the end.
+    const order = values.filter(v => v !== value);
+    order.push(value);
+
+    // Reorder the option elements.
+    order.forEach(function (id) {
+      $this.find('option[value="' + id + '"]').appendTo($this);
+    });
+
+    // Update SelectWoo.
+    $this.val(order).trigger('change');
+  });
+  const $container = $select.next('.select2-container').find('.select2-selection__rendered');
+  $container.sortable({
+    items: '.select2-selection__choice',
+    stop: function () {
+      const order = [];
+      $container.find('.select2-selection__choice').each(function () {
+        order.push($(this).data('data').id);
+      });
+      order.forEach(function (id) {
+        $select.find('option[value="' + id + '"]').appendTo($select);
+      });
+      $select.val(order).trigger('change');
+    }
+  });
+});
 window.wp.hooks.addFilter('dokan-admin-vendor-tabs', 'lemonway/add-lemonway-tab', function (tabs, vendor) {
   tabs.push({
     name: 'my_custom_tab',

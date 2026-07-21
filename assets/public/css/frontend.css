@@ -343,4 +343,78 @@
   }
 }
 
+/* checkout payments */
+#lemonway-payment-container .cross-line {
+  position: relative;
+  display: inline-block;
+}
+#lemonway-payment-container .cross-line::after, #lemonway-payment-container .cross-line::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: rgb(218, 3, 3);
+  transition: all linear 0.3s;
+}
+#lemonway-payment-container .cross-line:hover::after, #lemonway-payment-container .cross-line:hover::before {
+  background: transparent;
+}
+#lemonway-payment-container .cross-line::before {
+  transform: rotate(30deg);
+}
+#lemonway-payment-container .cross-line::after {
+  transform: rotate(-30deg);
+}
+#lemonway-payment-container .lemonway-payment-method-item label {
+  display: inline;
+}
+#lemonway-payment-container .lemonway-payment-method-item label:after {
+  content: "";
+  display: table;
+  clear: both;
+}
+#lemonway-payment-container .card-list {
+  margin: 0;
+  float: right;
+}
+#lemonway-payment-container .card-list li {
+  display: inline-block;
+  line-height: 0 !important;
+  padding: 1px;
+}
+#lemonway-payment-container form > button {
+  display: block;
+  margin-top: 2em;
+}
+#lemonway-payment-container .field {
+  height: 2rem;
+  padding-inline: 0.5em;
+  max-width: 25em;
+  margin: 0.5em;
+  border: 1px solid gray;
+  border-radius: 0.25em;
+}
+#lemonway-payment-container .field.checkbox {
+  overflow: hidden;
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  margin: 0;
+}
+#lemonway-payment-container .field:hover {
+  border: 1px solid black;
+}
+#lemonway-payment-container .lw-hosted-fields-invalid {
+  border: 1px solid red;
+}
+#lemonway-payment-container .lw-hosted-fields-valid.textbox {
+  background-color: palegreen;
+}
+#lemonway-payment-container .lw-hosted-fields-focused {
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
 /*# sourceMappingURL=frontend.css.map*/
