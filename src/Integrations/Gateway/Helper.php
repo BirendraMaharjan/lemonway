@@ -450,6 +450,24 @@ class Helper {
 		return $all_orders;
 	}
 
+	public static function orderLog( $order, string $meta_key, array $details ) {
+		if ( is_numeric( $order ) ) {
+			$order = wc_get_order( $order );
+		}
+
+		if ( ! $order instanceof \WC_Order ) {
+			return array();
+		}
+
+		$histories = $order->get_meta( $meta_key, true );
+		if ( ! is_array( $histories ) ) {
+			$histories = array();
+		}
+		$histories[] = array( 'time' => current_time( 'mysql' ), 'data' => $details, );
+		$order->update_meta_data( $meta_key, $histories );
+		$order->save();
+	}
+
 
 	/**
 	 * Log messages for Lemonway integration.

@@ -14,12 +14,24 @@
 
 use Lemonway\Integrations\Gateway\Helper;
 
-$payments      = Helper::getSettings( 'payments' ) ?? array();
-$first_payment = ! empty( $payments ) && is_array( $payments ) ? reset( $payments ) : '';
+$available_payment_types      = Helper::getSettings( 'payments' ) ?? array();
+$is_subscription = class_exists( 'WC_Subscriptions_Cart' ) &&
+                   WC_Subscriptions_Cart::cart_contains_subscription();
+
+if ( $is_subscription ) {
+	$available_payment_types = in_array( 'card', $available_payment_types, true ) ? array( 'card' ) : array();
+}
+
+$first_payment = ! empty( $available_payment_types ) && is_array( $available_payment_types ) ? reset( $available_payment_types ) : '';
 ?>
-<?php if ( ! empty( $payments ) && is_array( $payments ) ) : ?>
+<?php if ( ! empty( $available_payment_types ) && is_array( $available_payment_types ) ) : ?>
 	<div id="lemonway-payment-container">
-		<?php foreach ( $payments as $payment ) : ?>
+		<?php if ( $is_subscription ) : ?>
+			<div class="woocommerce-info">
+				<?php esc_html_e( 'Your cart contains a subscription product. Only Card payment is available for subscription purchases.', 'lemonway' ); ?>
+			</div>
+		<?php endif; ?>
+		<?php foreach ( $available_payment_types as $payment ) : ?>
 
 			<?php switch ( $payment ) :
 

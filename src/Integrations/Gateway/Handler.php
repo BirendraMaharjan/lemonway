@@ -354,9 +354,13 @@ class Handler {
 		wp_send_json_error( $result );
 	}
 
-	public function lemonwayPaymentHandle( $order ) {
+	public function lemonwayPaymentHandle( $order, $transaction_id = null ) {
+		if ( $transaction_id ) {
+			$lemonway_transaction_id = $transaction_id;
+		} else {
+			$lemonway_transaction_id = Helper::getOrderTransactionID( $order );
+		}
 
-		$lemonway_transaction_id = Helper::getOrderTransactionID( $order );
 		$lemonway_payment_type   = $order->get_meta( 'lemonway_payment_type', true );
 
 		$status  = 'cancelled';
@@ -411,11 +415,7 @@ class Handler {
 		}
 
 		// Store transaction history.
-		$existing_history = (array) $order->get_meta( 'lemonway_payment_transactions_details', true );
-		if ( is_array( $transaction_details ) && ! empty( $transaction_details ) ) {
-			$existing_history[] = $transaction_details;
-			$order->update_meta_data( 'lemonway_payment_transactions_details', $existing_history );
-		}
+		Helper::orderLog( $order, 'lemonway_payment_transactions_details', $transaction_details );
 
 		// Check transaction amount and status.
 		$transaction_amount = intval( $transaction_details['transactions']['value'][0]['creditAmount'] ) === Helper::toCents( $order->get_total() );
@@ -428,7 +428,7 @@ class Handler {
 		 * 3: Lemonway Error
 		 * 4: Pending
 		 * 6: PSP error
-		 * 7: Cancelled
+		 * 7: Canceled
 		 * 16: Validation pending
 		 */
 		if ( $transaction_amount ) {

@@ -507,8 +507,7 @@ class BackgroundProcess {
 			}
 
 			$sub_orders          = Helper::getAllOrdersToProcessed( $order );
-			$transaction_history = $order->get_meta( 'lemonway_payment_settlement_details', true );
-			$transaction_history = ! empty( $transaction_history ) ? $transaction_history : array();
+			$transaction_history = array();
 
 			$all_success      = true;
 			$data             = array();
@@ -620,7 +619,8 @@ class BackgroundProcess {
 
 				$sub_order->update_meta_data( 'lemonway_p2p_transaction_id', $payment_response['transaction']['id'] );
 				$sub_order->update_meta_data( 'lemonway_p2p_transaction_status', 'completed' );
-				$sub_order->update_meta_data( 'lemonway_p2p_transaction_details', $payment_response );
+				// Store transaction history.
+				Helper::orderLog( $sub_order, 'lemonway_p2p_transaction_details', $payment_response, );
 				$sub_order->save();
 
 				Helper::log(
@@ -641,7 +641,8 @@ class BackgroundProcess {
 			// Update parent order meta.
 			if ( ! empty( $transaction_history ) ) {
 
-				$order->update_meta_data( 'lemonway_payment_settlement_details', $transaction_history );
+				// Store transaction history.
+				Helper::orderLog( $order, 'lemonway_payment_settlement_details', $transaction_history, );
 
 				if ( $all_success ) {
 

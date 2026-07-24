@@ -17,7 +17,7 @@ use WC_Order;
 use WC_Payment_Gateway;
 
 /**
- * Class WcGatewayLemonway
+ * Class Lemonway
  *
  * WooCommerce's payment gateway integration for Lemonway.
  */
@@ -68,7 +68,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @var Payment
 	 */
-	protected $payment;
+	protected Payment $payment;
 
 	/**
 	 * Transaction instance.
@@ -77,7 +77,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @var Transaction
 	 */
-	protected $transaction;
+	protected Transaction $transaction;
 
 	/**
 	 * Constructor for the payment gateway.
@@ -98,6 +98,30 @@ class Lemonway extends WC_Payment_Gateway {
 			'products',
 			'refunds',
 		);
+
+		$payments = (array) $this->get_option( 'payments', array() );
+
+		if ( in_array( 'card', $payments, true ) ) {
+			$this->supports = array_merge(
+				$this->supports,
+				array(
+					'subscriptions',
+					'subscription_cancellation',
+					'subscription_suspension',
+					'subscription_reactivation',
+					'subscription_amount_changes',
+					'subscription_date_changes',
+					'subscription_payment_method_change',
+					'subscription_payment_method_change_customer',
+					'subscription_payment_method_change_admin',
+					'multiple_subscriptions',
+					'tokenization',
+					'add_payment_method',
+				)
+			);
+		}
+
+
 
 		// Load the settings.
 		$this->init_form_fields();
@@ -286,6 +310,24 @@ class Lemonway extends WC_Payment_Gateway {
 			? sanitize_text_field( wp_unslash( $_POST['lemonway_payment_type'] ) )
 			: '';
 
+		if (
+			function_exists( 'wcs_order_contains_subscription' ) &&
+			wcs_order_contains_subscription( $order ) &&
+			'card' !== $payment_type
+		) {
+			$error_message = __( 'Subscriptions can only be purchased using Card.', 'lemonway' );
+			wc_add_notice(
+				$error_message,
+				'error'
+			);
+
+			return array(
+				'result'   => 'failure',
+				'redirect' => false,
+				'messages' => '<ul class="woocommerce-error" role="alert"><li>' . esc_html( $error_message ) . '</li></ul>',
+			);
+		}
+
 		if ( $payment_type === 'paypal' ) {
 			$process_result = $this->paypalProcess( $order_id );
 		} elseif ( $payment_type === 'card' ) {
@@ -298,7 +340,7 @@ class Lemonway extends WC_Payment_Gateway {
 			$process_result = true;
 		}
 
-		if ( is_wp_error( $process_result ) ) {
+		if ( is_wp_error( $process_result ) || empty( $process_result['id'] ) ) {
 			$error_message = $process_result->get_error_message();
 
 			if ( is_array( $error_message ) ) {
@@ -323,14 +365,55 @@ class Lemonway extends WC_Payment_Gateway {
 
 		$order->update_status( 'pending', sprintf( /* translators: %s: Order ID */ __( 'Lemonway %1$s payment pending: Order #%2$s.', 'lemonway' ), esc_attr( $payment_type ), absint( $order_id ) ) );
 
+		$transaction_id = sanitize_text_field( $process_result['id'] );
+
 		$order->update_meta_data( 'lemonway_payment_return_data', $process_result );
-		$order->update_meta_data( Helper::getOrderTransactionIdKey(), esc_html( $process_result['id'] ) );
+		$order->update_meta_data( Helper::getOrderTransactionIdKey(), $transaction_id );
 		$this->add_lemonway_transaction_note(
 			$order,
-			$process_result['id']
+			$transaction_id
 		);
 		$order->update_meta_data( 'lemonway_payment_type', $payment_type );
 		$order->update_meta_data( 'lemonway_payment_mode', Helper::getPaymentMode() );
+
+		/*
+		 * Save card registration ID for future subscription renewals
+		 */
+		if ( $payment_type === 'card' && ! empty( $process_result['cardId'] ) ) {
+
+			$card_id = sanitize_text_field( $process_result['cardId'] );
+
+			// Save on order.
+			$order->update_meta_data(
+				'lemonway_card_registration_id',
+				$card_id
+			);
+
+			// Save on subscription for future renewals.
+			if (
+				function_exists( 'wcs_order_contains_subscription' ) &&
+				wcs_order_contains_subscription( $order )
+			) {
+				$subscriptions = wcs_get_subscriptions_for_order( $order );
+
+				foreach ( $subscriptions as $subscription ) {
+					$subscription->update_meta_data(
+						'lemonway_card_registration_id',
+						$card_id
+					);
+					$this->add_lemonway_transaction_note(
+						$subscription,
+						$transaction_id
+					);
+					$subscription->update_meta_data( 'lemonway_payment_type', $payment_type );
+					$subscription->update_meta_data( 'lemonway_payment_mode', Helper::getPaymentMode() );
+
+
+					$subscription->save();
+				}
+			}
+		}
+
 		$order->save();
 
 		$return = array(
@@ -456,12 +539,13 @@ class Lemonway extends WC_Payment_Gateway {
 	public function cardProcess( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
-
+		$is_subscription = function_exists( 'wcs_order_contains_subscription' )
+		                   && wcs_order_contains_subscription( $order );
 		$data = array(
 			'returnUrl'      => $this->getPaymentReturnUrl( $order_id, 'success' ),
 			'errorUrl'       => $this->getPaymentReturnUrl( $order_id, 'error' ),
 			'cancelUrl'      => $this->getPaymentReturnUrl( $order_id, 'cancel' ),
-			'registerCard'   => false,
+			'registerCard'   => $is_subscription,
 			'reference'      => $order_id,
 			'accountId'      => Helper::getTechnicalAccountId(),
 			'totalAmount'    => Helper::toCents( $order->get_total() ),

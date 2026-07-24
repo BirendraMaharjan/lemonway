@@ -40,22 +40,22 @@ class Settings {
 			'advanced',
 			'default'
 		);
-		add_meta_box(
+		/*add_meta_box(
 			'lemonway_payment_transactions_pending_details',
 			esc_html__( 'Lemonway Transaction Pending Details:', 'lemonway' ),
 			array( $this, 'transactionsPendingDetails' ),
 			$screen,
 			'advanced',
 			'default'
-		);
-		add_meta_box(
+		);*/
+		/*add_meta_box(
 			'lemonway_payment_transactions_error_details',
 			esc_html__( 'Lemonway Transaction Error Details:', 'lemonway' ),
 			array( $this, 'transactionsErrorDetails' ),
 			$screen,
 			'advanced',
 			'default'
-		);
+		);*/
 		add_meta_box(
 			'lemonway_payment_settlement_details',
 			esc_html__( 'Lemonway Settlement Details:', 'lemonway' ),
