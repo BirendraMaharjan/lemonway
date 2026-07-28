@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Gateway;
 
-
 use WC_Order;
 
 /**
@@ -41,29 +40,47 @@ class Subscriptions extends Lemonway {
 	/**
 	 * Process subscription renewal payment.
 	 *
-	 * @param float    $amount        Renewal amount.
+	 * @param float    $renewal_total Renewal amount due.
 	 * @param WC_Order $renewal_order Renewal order.
 	 */
-	public function process_renewal( $amount, $renewal_order ) {
+	public function process_renewal( float $renewal_total, WC_Order $renewal_order ): void {
 		if ( ! $renewal_order instanceof WC_Order ) {
 			Helper::log(
+				array( 'Reason' => 'Invalid renewal order' ),
+				'Subscription renewal failed',
+				'error',
+				'subscription-status'
+			);
+			return;
+		}
+
+		if ( $renewal_order->has_status( array( 'processing', 'completed' ) ) ) {
+			return;
+		}
+
+		// Reject non-positive amounts before ever calling the payment API.
+		if ( $renewal_total <= 0 ) {
+			Helper::log(
 				array(
-					'Reason' => 'Invalid renewal order',
+					'Reason'   => 'Invalid renewal amount',
+					'Order ID' => $renewal_order->get_id(),
+					'Amount'   => $renewal_total,
 				),
 				'Subscription renewal failed',
 				'error',
 				'subscription-status'
 			);
-
+			$renewal_order->update_status(
+				'failed',
+				__( 'Lemonway subscription renewal payment failed.', 'lemonway' )
+			);
 			return;
 		}
 
-		$order_id = $renewal_order->get_id();
+		$order_id      = $renewal_order->get_id();
 		$subscriptions = wcs_get_subscriptions_for_order(
 			$renewal_order,
-			array(
-				'order_type' => 'renewal',
-			)
+			array( 'order_type' => 'renewal' )
 		);
 
 		if ( empty( $subscriptions ) ) {
@@ -76,20 +93,17 @@ class Subscriptions extends Lemonway {
 				'error',
 				'subscription-status'
 			);
-
 			return;
 		}
 
 		$subscription = reset( $subscriptions );
+		$card_id      = $subscription->get_meta( 'lemonway_card_registration_id' );
 
-		$card_id = $subscription->get_meta(
-			'lemonway_card_registration_id'
-		);
-
-		if ( empty( $card_id ) ) {
+		// Validate the card ID shape before sending it to the API.
+		if ( empty( $card_id ) || ! is_string( $card_id ) || ! ctype_alnum( str_replace( array( '-', '_' ), '', $card_id ) ) ) {
 			Helper::log(
 				array(
-					'Reason'   => 'Missing Lemonway card ID',
+					'Reason'   => 'Missing or malformed Lemonway card ID',
 					'Order ID' => $order_id,
 				),
 				'Subscription payment failed',
@@ -101,30 +115,28 @@ class Subscriptions extends Lemonway {
 				'failed',
 				__( 'Lemonway subscription renewal payment failed.', 'lemonway' )
 			);
-			$renewal_order->save();
 
 			return;
 		}
 
-		/**
-		 * Process Lemonway rebill.
-		 */
 		$payment_response = $this->payment->rebill(
 			array(
 				'accountId'   => Helper::getTechnicalAccountId(),
-				'totalAmount' => Helper::toCents( $amount ),
-				'reference'   => $order_id,
+				'totalAmount' => Helper::toCents( $renewal_total ),
+				'reference'   => $order_id . '-' . time(),
 			),
 			$card_id
 		);
-		//$payment_response = map_deep( $payment_response, 'sanitize_text_field' );
+
 		if ( is_wp_error( $payment_response ) || empty( $payment_response['transaction']['id'] ) ) {
 			Helper::log(
 				array(
 					'Reason'       => 'Subscription renewal failed',
 					'Order ID'     => $order_id,
 					'Card ID'      => $card_id,
-					'Error'        => $payment_response->get_error_message(),
+					'Error'        => is_wp_error( $payment_response ) ?
+						$payment_response->get_error_message() :
+						'Missing transaction ID in response',
 					'API Response' => $payment_response,
 				),
 				'Subscription renewal failed',
@@ -136,18 +148,15 @@ class Subscriptions extends Lemonway {
 				'failed',
 				__( 'Lemonway subscription renewal payment failed.', 'lemonway' )
 			);
-			$renewal_order->save();
 
 			return;
 		}
 
 		$transaction_id = sanitize_text_field( $payment_response['transaction']['id'] );
-		$renewal_order->update_meta_data( Helper::getOrderTransactionIdKey(),  $transaction_id );
-		$this->add_lemonway_transaction_note(
-			$renewal_order,
-			$transaction_id
-		);
+		$renewal_order->update_meta_data( Helper::getOrderTransactionIdKey(), $transaction_id );
+		$this->add_lemonway_transaction_note( $renewal_order, $transaction_id );
 		$renewal_order->save();
+
 		$result = $this->get_handler()->lemonwayPaymentHandle( $renewal_order, $transaction_id );
 
 		Helper::log(
@@ -155,9 +164,9 @@ class Subscriptions extends Lemonway {
 				'Message'        => 'Subscription renewal completed.',
 				'Order ID'       => $order_id,
 				'Transaction ID' => $transaction_id,
-				'Amount'         => $amount,
-				'API Response'   => $payment_response,
+				'Amount'         => $renewal_total,
 				'Order result'   => $result,
+				'API Response'   => $payment_response,
 			),
 			'Subscription renewal completed',
 			'info',
