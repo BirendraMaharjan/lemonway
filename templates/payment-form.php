@@ -15,8 +15,35 @@
 use Lemonway\Integrations\Gateway\Helper;
 
 $available_payment_types      = Helper::getSettings( 'payments' ) ?? array();
-$is_subscription = class_exists( 'WC_Subscriptions_Cart' ) &&
-                   WC_Subscriptions_Cart::cart_contains_subscription();
+$is_subscription = false;
+
+// Cart checkout.
+if ( class_exists( 'WC_Subscriptions_Cart' ) &&
+     WC_Subscriptions_Cart::cart_contains_subscription() ) {
+
+	$is_subscription = true;
+} elseif ( is_checkout_pay_page() ) { // Pay for order / change payment method.
+	global $wp;
+	$order_id = absint( $wp->query_vars['order-pay'] ?? 0 );
+
+	// Change payment method uses subscription ID.
+	if ( isset( $_GET['change_payment_method'] ) ) {
+		$subscription = wcs_get_subscription(
+			absint( $_GET['change_payment_method'] )
+		);
+
+		if ( $subscription ) {
+			$is_subscription = true;
+		}
+
+	} elseif ( $order_id ) {
+		$order = wc_get_order( $order_id );
+
+		if ( $order && wcs_order_contains_subscription( $order ) ) {
+			$is_subscription = true;
+		}
+	}
+}
 
 if ( $is_subscription ) {
 	$available_payment_types = in_array( 'card', $available_payment_types, true ) ? array( 'card' ) : array();

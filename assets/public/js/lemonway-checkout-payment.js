@@ -682,7 +682,8 @@ jQuery(function ($) {
         order_id: lemonway_payment.order_id,
         action: 'lemonway_create_order',
         nonce: lemonway_payment.nonce,
-        lemonway_payment_type: this.paymentType
+        lemonway_payment_type: this.paymentType,
+        form_data: $(this.checkoutForm).serialize()
       } : $(this.checkoutForm).serialize();
       return $.ajax({
         type: 'POST',

@@ -24,13 +24,16 @@ class Subscriptions extends Lemonway {
 	 */
 	public function init() {
 		add_action(
-			'woocommerce_scheduled_subscription_payment_lemonway-gateway',
+			'woocommerce_scheduled_subscription_payment_' . $this->id,
 			array( $this, 'process_renewal' ),
 			10,
 			2
 		);
 	}
 
+	/**
+	 * Get handler instance.
+	 */
 	private function get_handler() {
 		return new Handler();
 	}
@@ -49,14 +52,13 @@ class Subscriptions extends Lemonway {
 				),
 				'Subscription renewal failed',
 				'error',
-				'lemonway-subscription'
+				'subscription-status'
 			);
 
 			return;
 		}
 
 		$order_id = $renewal_order->get_id();
-
 		$subscriptions = wcs_get_subscriptions_for_order(
 			$renewal_order,
 			array(
