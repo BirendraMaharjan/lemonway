@@ -15,10 +15,12 @@ $lw_wallet_id      = $lw_dokan->lemonway_wallet_id;
 $lw_linked_bank    = $lw_dokan->iban->isLinkedIban( $lw_wallet_id );
 $lw_documents      = $lw_dokan->account->retrieveUploadDocument( $lw_wallet_id );
 $lw_iban_documents = array();
-foreach ( $lw_documents['documents'] as $document ) {
-	if ( 2 === (int) $document['type'] ) {
-		$lw_iban_documents = $document;
-		break;
+if ( ! empty( $lw_documents ) && is_array( $lw_documents ) ) {
+	foreach ( $lw_documents['documents'] as $document ) {
+		if ( 2 === (int) $document['type'] ) {
+			$lw_iban_documents = $document;
+			break;
+		}
 	}
 }
 ?>

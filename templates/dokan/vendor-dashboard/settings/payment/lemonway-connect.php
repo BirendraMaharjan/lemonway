@@ -25,9 +25,9 @@ $lw_wallet_id      = $lw_dokan->lemonway_wallet_id;
 $lw_account_id     = $lw_dokan->lemonway_account_id;
 $lw_account_status = $lw_dokan->account->getAccountStatus( $lw_account_id );
 
-$lw_button_text = empty( $lw_account_id )
-	? __( 'Connect &amp; Start Lemonway Onboarding', 'lemonway' )
-	: __( 'Continue Lemonway Onboarding', 'lemonway' );
+$lw_button_text = empty( $lw_account_id ) ?
+	__( 'Connect &amp; Start Lemonway Onboarding', 'lemonway' ) :
+	__( 'Continue Lemonway Onboarding', 'lemonway' );
 
 $is_connected = isset( $args['connected'] ) && $args['connected'];
 
