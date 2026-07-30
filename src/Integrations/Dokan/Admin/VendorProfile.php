@@ -23,7 +23,7 @@ class VendorProfile extends Dokan {
 		add_action( 'init', array( $this, 'register_vendor_block' ) );
 		add_action( 'rest_api_init', array( $this, 'register_vendor_block_rest' ) );
 		add_filter( 'dokan-admin-vendor-tabs', array( $this, 'add_vendor_tab' ) );
-		add_action( 'wp_ajax_' . 'lemonway_dokan_admin_lemonway_details', array( $this, 'save_vendor_form' ) );
+		add_action( 'wp_ajax_lemonway_dokan_admin_lemonway_details', array( $this, 'save_vendor_form' ) );
 	}
 
 	/**
@@ -45,7 +45,7 @@ class VendorProfile extends Dokan {
 		$vendor_id = isset( $attributes['vendorId'] ) ? absint( $attributes['vendorId'] ) : 0;
 
 		ob_start();
-		$this->display_lemonway_data($vendor_id);
+		$this->display_lemonway_data( $vendor_id );
 		?>
 		<div class="w-full rounded transition-all duration-300 border bg-white shadow p-6">
 			<form class="lemonway-dokan-admin-lemonway-details" id="lemonway-dokan-admin-lemonway-details" method="post">
@@ -114,7 +114,7 @@ class VendorProfile extends Dokan {
 		$tabs[] = array(
 			'name'      => 'vendor_settings',
 			'title'     => __( 'Vendor Settings', 'lemonway' ),
-			'component' => 'VendorSettingsTab', // JS component
+			'component' => 'VendorSettingsTab', // JS component.
 			'position'  => 30,
 		);
 
@@ -165,7 +165,7 @@ class VendorProfile extends Dokan {
 		if ( isset( $_POST['settings']['lemonway'] ) ) {
 
 			$dokan_settings = $this->getDokanSettings();
-			$data           = wp_unslash( $_POST['settings']['lemonway'] ) ?? array();
+			$data           = map_deep( wp_unslash( $_POST['settings']['lemonway'] ) ?? array(), 'sanitize_text_field' );
 
 			$new_data = array(
 				'email'                         => sanitize_email( $data['email'] ?? '' ),

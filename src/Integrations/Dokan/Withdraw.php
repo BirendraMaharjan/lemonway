@@ -24,6 +24,11 @@ use WP_Error;
  */
 class Withdraw extends Dokan {
 
+	/**
+	 * The cached IBAN information for the vendor.
+	 *
+	 * @var Iban
+	 */
 	protected $iban_cache = null;
 
 	/**
@@ -36,7 +41,6 @@ class Withdraw extends Dokan {
 		add_filter( 'dokan_get_seller_balance', array( $this, 'sellerBalance' ), PHP_INT_MAX, 1 );
 
 		// add_filter( 'dokan_get_formatted_seller_balance', array($this, 'sellerBalance'), PHP_INT_MAX, 1 );
-
 		// add_filter( 'dokan_withdraw_is_valid_request', array( $this, 'processWithdraw_approve' ), PHP_INT_MAX, 2 );
 		add_filter( 'dokan_withdraw_manual_request_enable', array( $this, 'validateWithdrawRequest' ), PHP_INT_MAX, 1 );
 		add_action( 'dokan_withdraw_content_after_balance_button', array( $this, 'renderWithdrawMessage' ), PHP_INT_MAX, 1 );
@@ -96,14 +100,14 @@ class Withdraw extends Dokan {
 			}
 
 			echo '<p class="iban-status">' .
-				esc_html__( $iban->get_error_message() ) .
+				esc_html( $iban->get_error_message() ) .
 				'</p>';
 			return;
 		}
 
 		foreach ( $iban as $item ) {
 			if ( isset( $item['status'] ) && (int) $item['status'] === 5 ) {
-				return; // verified → no message
+				return;
 			}
 		}
 

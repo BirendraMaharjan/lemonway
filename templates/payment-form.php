@@ -14,12 +14,12 @@
 
 use Lemonway\Integrations\Gateway\Helper;
 
-$available_payment_types      = Helper::getSettings( 'payments' ) ?? array();
-$is_subscription = false;
+$available_payment_types = Helper::getSettings( 'payments' ) ?? array();
+$is_subscription         = false;
 
 // Cart checkout.
 if ( class_exists( 'WC_Subscriptions_Cart' ) &&
-     WC_Subscriptions_Cart::cart_contains_subscription() ) {
+	WC_Subscriptions_Cart::cart_contains_subscription() ) {
 
 	$is_subscription = true;
 } elseif ( is_checkout_pay_page() ) { // Pay for order / change payment method.
@@ -35,11 +35,10 @@ if ( class_exists( 'WC_Subscriptions_Cart' ) &&
 		if ( $subscription ) {
 			$is_subscription = true;
 		}
-
 	} elseif ( $order_id ) {
-		$order = wc_get_order( $order_id );
+		$lw_order = wc_get_order( $order_id );
 
-		if ( $order && wcs_order_contains_subscription( $order ) ) {
+		if ( $lw_order && wcs_order_contains_subscription( $lw_order ) ) {
 			$is_subscription = true;
 		}
 	}
@@ -60,9 +59,11 @@ $first_payment = ! empty( $available_payment_types ) && is_array( $available_pay
 		<?php endif; ?>
 		<?php foreach ( $available_payment_types as $payment ) : ?>
 
-			<?php switch ( $payment ) :
+			<?php
+			switch ( $payment ) :
 
-				case 'card': ?>
+				case 'card':
+					?>
 
 					<div class="lemonway-payment-method-item lemonway-payment-method-card">
 
@@ -200,7 +201,8 @@ $first_payment = ! empty( $available_payment_types ) && is_array( $available_pay
 					<?php
 					break;
 
-			endswitch; ?>
+			endswitch;
+			?>
 		<?php endforeach; ?>
 	</div>
 <?php endif; ?>

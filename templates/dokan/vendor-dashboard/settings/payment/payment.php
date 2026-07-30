@@ -20,8 +20,8 @@ $lw_page = isset( $_GET['lemonway-page'] ) ? sanitize_text_field( wp_unslash( $_
 					<li class="<?php echo ( $lw_page === 'connect' ) ? 'active' : ''; ?>">
 						<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ); ?>"><?php esc_html_e( 'Information', 'lemonway' ); ?></a>
 					</li>
-					<!--<li class="<?php /*echo ( $lw_page === 'upload-document' ) ? 'active' : ''; */?>">
-						<a href="<?php /*echo esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?lemonway-page=upload-document' ); */?>"><?php /*esc_html_e( 'Upload Document', 'lemonway' ); */?></a>
+					<!--<li class="<?php /*echo ( $lw_page === 'upload-document' ) ? 'active' : ''; */ ?>">
+						<a href="<?php /*echo esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?lemonway-page=upload-document' ); */ ?>"><?php /*esc_html_e( 'Upload Document', 'lemonway' ); */ ?></a>
 					</li>-->
 					<li class="<?php echo ( $lw_page === 'bank-link' ) ? 'active' : ''; ?>">
 						<a href="<?php echo esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) . '?lemonway-page=bank-link' ); ?>"><?php esc_html_e( 'Link Bank', 'lemonway' ); ?></a>

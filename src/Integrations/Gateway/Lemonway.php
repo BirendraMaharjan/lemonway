@@ -121,8 +121,6 @@ class Lemonway extends WC_Payment_Gateway {
 			);
 		}
 
-
-
 		// Load the settings.
 		$this->init_form_fields();
 		$this->init_settings();
@@ -408,7 +406,6 @@ class Lemonway extends WC_Payment_Gateway {
 					$subscription->update_meta_data( 'lemonway_payment_type', $payment_type );
 					$subscription->update_meta_data( 'lemonway_payment_mode', Helper::getPaymentMode() );
 
-
 					$subscription->save();
 				}
 			}
@@ -537,11 +534,11 @@ class Lemonway extends WC_Payment_Gateway {
 	}
 
 	public function cardProcess( $order_id ) {
-		$order_id = absint( $order_id );
-		$order    = wc_get_order( $order_id );
+		$order_id        = absint( $order_id );
+		$order           = wc_get_order( $order_id );
 		$is_subscription = function_exists( 'wcs_order_contains_subscription' )
-		                   && wcs_order_contains_subscription( $order );
-		$data = array(
+							&& wcs_order_contains_subscription( $order );
+		$data            = array(
 			'returnUrl'      => $this->getPaymentReturnUrl( $order_id, 'success' ),
 			'errorUrl'       => $this->getPaymentReturnUrl( $order_id, 'error' ),
 			'cancelUrl'      => $this->getPaymentReturnUrl( $order_id, 'cancel' ),

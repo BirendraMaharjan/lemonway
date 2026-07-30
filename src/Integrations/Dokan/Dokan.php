@@ -100,8 +100,19 @@ class Dokan {
 	 */
 	public $vendor_id = null;
 
+	/**
+	 * Lemonway account id.
+	 *
+	 * @var string|null
+	 */
 	public $lemonway_account_id = null;
-	public $lemonway_wallet_id  = null;
+
+	/**
+	 * Lemonway wallet id.
+	 *
+	 * @var string|null
+	 */
+	public $lemonway_wallet_id = null;
 
 	/**
 	 * Initialize the class.
@@ -312,7 +323,7 @@ class Dokan {
 
 	public function lemonwayConnectionInfo( $vendor_id = null ) {
 
-		if( ! $vendor_id ) {
+		if ( ! $vendor_id ) {
 			return '<div class="lemonway-connection-info">
 				<p>' . esc_html__( 'Vendor ID is not provided.', 'lemonway' ) . '</p>
 			</div>';
@@ -578,13 +589,14 @@ class Dokan {
 				</td>
 			</tr>
 			<?php
-			/*$lemonway_args = $this->getLemonwaySettings( $vendor_id );
+			/*
+			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
 			$this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' );*/
 			?>
 			<!--<tr>
 				<th colspan="2">
-					<?php /*esc_html_e( 'Documents', 'lemonway' ); */?>
-					<?php /*$this->getDocumentsHtml( $vendor_id ); */?>
+					<?php /*esc_html_e( 'Documents', 'lemonway' ); */ ?>
+					<?php /*$this->getDocumentsHtml( $vendor_id ); */ ?>
 				</th>
 			</tr>-->
 			</tbody>

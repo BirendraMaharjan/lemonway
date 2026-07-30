@@ -75,7 +75,7 @@ class UserProfile extends Dokan {
 		if ( isset( $_POST['settings']['lemonway'] ) ) {
 
 			$dokan_settings = $this->getDokanSettings();
-			$data           = wp_unslash( $_POST['settings']['lemonway'] ) ?? array();
+			$data           = map_deep( wp_unslash( $_POST['settings']['lemonway'] ) ?? array(), 'sanitize_text_field' );
 
 			$new_data = array(
 				'email'                         => sanitize_email( $data['email'] ?? '' ),

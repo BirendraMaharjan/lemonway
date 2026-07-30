@@ -53,7 +53,7 @@ if ( $lw_account_status === 'ACCEPTED' ) :
 				<span><?php echo esc_html( $lw_account_id ); ?></span>
 			</div>
 			<?php
-			echo $lw_dokan->lemonwayConnectionInfo( $lw_dokan->vendor_id );
+			echo wp_kses_post( $lw_dokan->lemonwayConnectionInfo( $lw_dokan->vendor_id ) );
 			?>
 		</div>
 	</div>

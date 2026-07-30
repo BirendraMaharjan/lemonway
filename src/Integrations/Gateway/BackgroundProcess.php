@@ -61,7 +61,6 @@ class BackgroundProcess {
 		/*
 		add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
 		add_action( 'wp_ajax_nopriv_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );*/
-
 		// add_action( 'current_screen', array( $this, 'trigger_on_admin_edit_page' ), 10, 1 );
 	}
 
@@ -87,7 +86,8 @@ class BackgroundProcess {
 		}
 
 		// User edit screen.
-		/*if ( $screen->id === 'user-edit' && isset( $_GET['user_id'] ) ) {
+		/*
+		if ( $screen->id === 'user-edit' && isset( $_GET['user_id'] ) ) {
 			$user_id = absint( $_GET['user_id'] );
 
 			if ( $user_id > 0 ) {
@@ -130,8 +130,8 @@ class BackgroundProcess {
 		$account = new Account();
 		$users   = array();
 		// Use WP current timestamp.
-		$now = time();
-		$referrer = isset( $_SERVER['HTTP_REFERER'] ) ?
+		$now         = time();
+		$referrer    = isset( $_SERVER['HTTP_REFERER'] ) ?
 			sanitize_url( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) :
 			'N/A';
 		$log_message = array(
@@ -227,7 +227,7 @@ class BackgroundProcess {
 				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
 				continue;
 			}
-			$log_message['Message'] = 'Fetching Lemonway merchant account details';
+			$log_message['Message']    = 'Fetching Lemonway merchant account details';
 			$log_message['Account ID'] = $lw_account_id;
 
 			Helper::log(
@@ -305,7 +305,7 @@ class BackgroundProcess {
 
 			Helper::log(
 				array(
-					'Message'  => 'Orders not found for pending payment status',
+					'Message' => 'Orders not found for pending payment status',
 				),
 				'Payment Status',
 				'info',

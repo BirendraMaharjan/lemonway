@@ -33,7 +33,10 @@ class VendorProfile extends Dokan {
 		}
 
 		$form_step = sanitize_text_field( wp_unslash( $_POST['form_step'] ) );
-		$post_data = wp_unslash( $_POST['settings']['lemonway'] );
+		$post_data = array();
+		if ( isset( $_POST['settings']['lemonway'] ) ) {
+			$post_data = map_deep( wp_unslash( $_POST['settings']['lemonway'] ), 'sanitize_text_field' );
+		}
 		if ( isset( $_POST['settings']['lemonway'] ) ) {
 			$post_data = array_map( 'sanitize_text_field', $post_data );
 		} elseif ( $form_step !== 'disconnect' ) {
@@ -47,6 +50,7 @@ class VendorProfile extends Dokan {
 			case 'information':
 				$result = $this->information( $post_data );
 				break;
+
 			/*
 				case 'step1':
 			$result = $this->checkEmail( $post_data );
@@ -175,7 +179,6 @@ class VendorProfile extends Dokan {
 
 		$vendor_id = $this->vendor_id;
 		update_user_meta( $vendor_id, Helper::getMerchantKey(), sanitize_text_field( $data['id'] ) );
-		// update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
 
 		$response = $this->insertDokanSettingsInfoFromApi( $response );
 
@@ -258,7 +261,6 @@ class VendorProfile extends Dokan {
 
 		update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
 		update_user_meta( $vendor_id, Helper::getMerchantKey(), sanitize_text_field( $data['id'] ) );
-		// update_user_meta( $vendor_id, Helper::getMerchantInternalKey(), sanitize_text_field( $data['internalId'] ) );
 	}
 
 	public function information( $data ) {
@@ -303,12 +305,9 @@ class VendorProfile extends Dokan {
 			$new_data[ $key ] = sanitize_text_field( $data[ $key ] ?? '' );
 		}
 
-		// $account_id = '';
 		$account_id = get_user_meta( $vendor_id, Helper::getMerchantAccountIdKey(), true );
-		// $account_id = '36f1fa1c-cf30-4bbd-bbb6-fa999ae64eb7';
-		$account = $this->account->createLegalAccount( $new_data, $account_id );
+		$account    = $this->account->createLegalAccount( $new_data, $account_id );
 
-		// print_r($account->get_error_message()['message'][0]);
 		if ( is_wp_error( $account ) ) {
 			$error_message = $account->get_error_message();
 
@@ -441,7 +440,6 @@ class VendorProfile extends Dokan {
 
 		$file_size = $file['size'];
 
-
 		if ( ! in_array( $file_type, $allowed_types, true ) ) {
 			return new WP_Error( 'invalid_file_type', $value['label'] . ': ' . esc_html__( 'Sorry, only JPG, JPEG, PNG, & PDF files are allowed.', 'lemonway' ) );
 		}
@@ -459,7 +457,6 @@ class VendorProfile extends Dokan {
 		}
 
 		$upload_document = $this->account->uploadDocument( $wallet_id, $upload_id, $document_type );
-		// var_dump($upload_document);
 
 		$code = 'upload_failed';
 		if ( is_wp_error( $upload_document ) ) {
@@ -468,7 +465,7 @@ class VendorProfile extends Dokan {
 			$message = $upload_document->get_error_message();
 
 			if ( 'DUPLICATED_DOCUMENT_FOUND' === $upload_document->get_error_message() ) {
-				$code = 'duplicate_document';
+				$code    = 'duplicate_document';
 				$message = esc_html__( 'This document has already been uploaded.', 'lemonway' );
 			}
 
@@ -570,7 +567,6 @@ class VendorProfile extends Dokan {
 
 		$vendor_id = $this->vendor_id;
 
-
 		if ( ! $this->vendor_id ) {
 			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
 		}
@@ -617,7 +613,6 @@ class VendorProfile extends Dokan {
 	public function ibanUploadDocument( $data ) {
 		$vendor_id = $this->vendor_id;
 
-
 		if ( ! $this->vendor_id ) {
 			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
 		}
@@ -640,10 +635,13 @@ class VendorProfile extends Dokan {
 			}
 			$new_data[ $key ] = sanitize_text_field( $data[ $key ] );
 
-
 			if ( $value['type'] === 'file' ) {
 
-				$file = $_FILES[ $value['name'] ];
+				if ( empty( $_FILES[ $value['name'] ] ) || ! is_array( $_FILES[ $value['name'] ] ) ) {
+					wp_send_json_error( $value['label'] . ': ' . $message );
+				}
+
+				$file = sanitize_text_field( wp_unslash( $_FILES[ $value['name'] ] ) );
 				if ( ! empty( $value['required'] ) && empty( $file ) ) {
 					wp_send_json_error( $value['label'] . ': ' . $message );
 				}
@@ -655,7 +653,7 @@ class VendorProfile extends Dokan {
 				$upload = $this->validateAndUploadFile(
 					$file,
 					$value,
-					2, // Document type for IBAN verification
+					2, // Document type for IBAN verification.
 					$merchant_id
 				);
 
@@ -669,8 +667,6 @@ class VendorProfile extends Dokan {
 				$upload_document[ $data['upload_document_type'] ][ $key ] = sanitize_text_field( $data[ $key ] );
 			}
 		}
-
-		//print_r($upload_document); exit;
 
 		$document = array_merge( $document, $upload_document );
 
@@ -717,24 +713,27 @@ class VendorProfile extends Dokan {
 	}
 
 	public function customUploadFolder( $uploads ) {
-		$subdir = '/lemonway/' . date( 'Y' ) . '/' . date( 'm' );
+		$subdir = '/lemonway/' . wp_date( 'Y' ) . '/' . wp_date( 'm' );
 
-		// Ensure folder exists
 		$full_path = $uploads['basedir'] . $subdir;
-
 		if ( ! file_exists( $full_path ) ) {
 			$created = wp_mkdir_p( $full_path );
 			if ( ! $created ) {
-				error_log( 'Failed to create directory: ' . $full_path );
 				$uploads['error'] = 'Could not create upload directory';
 				return $uploads;
 			}
 		}
 
-		// Check if writable
-		if ( ! is_writable( $full_path ) ) {
-			error_log( 'Directory not writable: ' . $full_path );
-			$uploads['error'] = 'Upload directory is not writable';
+		global $wp_filesystem;
+
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		WP_Filesystem();
+
+		if ( ! $wp_filesystem->is_writable( $full_path ) ) {
+			$uploads['error'] = __( 'Upload directory is not writable.', 'lemonway' );
 			return $uploads;
 		}
 

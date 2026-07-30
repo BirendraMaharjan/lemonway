@@ -43,7 +43,7 @@ class Enqueue extends Base {
 	 * @since 1.0.0
 	 */
 	public function enqueueScripts() {
-		// jQuery UI Datepicker
+		// jQuery UI Datepicker.
 		wp_enqueue_script( 'jquery-ui-datepicker' );
 
 		// Enqueue JS.

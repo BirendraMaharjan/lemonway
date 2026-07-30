@@ -62,6 +62,8 @@ class Account extends Api {
 	}
 
 	/**
+	 * Get Details.
+	 *
 	 * @param string $wallet_id
 	 * @param $key
 	 *
@@ -111,7 +113,7 @@ class Account extends Api {
 	 * Generates a unique account ID for sellers.
 	 *
 	 * @param string $seller_id The seller's identifier.
-	 * @param int $total_length Total length of the generated account ID.
+	 * @param int    $total_length Total length of the generated account ID.
 	 *
 	 * @return string The generated unique account ID.
 	 */
@@ -131,7 +133,7 @@ class Account extends Api {
 	/**
 	 * Creates or updates a user account for a merchant.
 	 *
-	 * @param array $data User account details including email, name, address, birth info, and company details.
+	 * @param array    $data User account details including email, name, address, birth info, and company details.
 	 * @param int|null $merchant_id Merchant ID for updating an existing account (optional).
 	 *
 	 * @return mixed API response from the request.
@@ -199,19 +201,19 @@ class Account extends Api {
 	/**
 	 * Creates or updates a user account for a merchant.
 	 *
-	 * @param array $data User account details including email, name, address, birth info, and company details.
-	 * @param int|null $merchant_id Merchant ID for updating an existing account (optional).
+	 * @param array    $data User account details including email, name, address, birth info, and company details.
+	 * @param int|null $account_id Account ID for updating an existing account (optional).
 	 */
 	public function createLegalAccount( array $data, $account_id = null ) {
 		$url    = $this->makeUrl( $this->type . '/legal-entity', 'onboarding' );
 		$method = 'post';
 
-
-
 		$args = array(
 			'method' => $method,
 			'url'    => $url,
-			/*'data'   => array(
+
+			/*
+			'data'   => array(
 				'redirectUrl' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
 				'legalEntity'         => array(
 					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
@@ -236,6 +238,7 @@ class Account extends Api {
 				'profile'             => sanitize_text_field( 'MERCHANT' ),
 			),
 			*/
+
 			'data'   => array(
 				'redirectUrl'         => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
 				'legalEntity'         => array(
@@ -250,7 +253,8 @@ class Account extends Api {
 					'firstName'     => sanitize_text_field( $data['firstname'] ?? '' ),
 					'lastName'      => sanitize_text_field( $data['lastname'] ?? '' ),
 					'birthDate'     => sanitize_text_field( current_time( 'Y-m-d' ) ),
-					'nationalities' => array( sanitize_text_field( $data['nationality'] ?? '' ),
+					'nationalities' => array(
+						sanitize_text_field( $data['nationality'] ?? '' ),
 					),
 					'birthCountry'  => sanitize_text_field( $data['nationality'] ?? '' ),
 					'address'       => array(
@@ -258,7 +262,7 @@ class Account extends Api {
 					),
 				),
 				'profile'             => sanitize_text_field( 'MERCHANT' ),
-			)
+			),
 		);
 
 		/*
@@ -277,7 +281,6 @@ class Account extends Api {
 		 * Existing account flow
 		 */
 		$result = $this->getLegalAccount( $account_id );
-
 
 		// Safety check.
 		if (
@@ -304,6 +307,7 @@ class Account extends Api {
 			);
 
 			$onboarding = $this->onboarding( null, $payload );
+
 		}
 
 		/**
@@ -471,14 +475,14 @@ class Account extends Api {
 	/**
 	 * Uploads a document to a Lemonway account.
 	 *
-	 * @param string $account_id The ID of the account to upload the document to.
-	 * @param int $upload_id The attachment ID of the document to upload.
+	 * @param string $wallet_id The ID of the wallet to upload the document to.
+	 * @param int    $upload_id The attachment ID of the document to upload.
 	 * @param string $upload_type The type of the document being uploaded.
 	 *
 	 * @return array|WP_Error Uploaded document information on success, WP_Error on failure.
 	 */
 	public function uploadDocument( $wallet_id, $upload_id, $upload_type ) {
-		// Get the actual file path instead of URL
+		// Get the actual file path instead of URL.
 		$file_path = get_attached_file( $upload_id );
 
 		if ( ! $file_path || ! file_exists( $file_path ) ) {
@@ -487,8 +491,16 @@ class Account extends Api {
 
 		$document_name = basename( $file_path );
 
-		// Read directly from file path (more reliable)
-		$file_content = file_get_contents( $file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		// Read directly from file path (more reliable).
+		global $wp_filesystem;
+
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		WP_Filesystem();
+
+		$file_content = $wp_filesystem->get_contents( $file_path );
 
 		if ( $file_content === false ) {
 			return new WP_Error( 'lemonway_document_error', 'Failed to read the file content.' );

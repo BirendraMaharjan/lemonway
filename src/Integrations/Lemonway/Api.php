@@ -574,6 +574,8 @@ class Api {
 	}
 
 	/**
+	 * Account status types:
+	 *
 	 * @param $key
 	 *
 	 * @return array
@@ -593,6 +595,8 @@ class Api {
 	}
 
 	/**
+	 * Profile status.
+	 *
 	 * @param $key
 	 *
 	 * @return array

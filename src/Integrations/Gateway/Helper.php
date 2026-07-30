@@ -463,7 +463,10 @@ class Helper {
 		if ( ! is_array( $histories ) ) {
 			$histories = array();
 		}
-		$histories[] = array( 'time' => current_time( 'mysql' ), 'data' => $details, );
+		$histories[] = array(
+			'time' => current_time( 'mysql' ),
+			'data' => $details,
+		);
 		$order->update_meta_data( $meta_key, $histories );
 		$order->save();
 	}

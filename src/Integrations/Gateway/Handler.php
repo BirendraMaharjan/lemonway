@@ -220,7 +220,7 @@ class Handler {
 		$merchant_id       = Helper::isTestMode() ? 'LR8FJ9ETQ5YC6' : 'KCTDS29WU63AG';
 		$paypal_js_sdk_url = Helper::isTestMode() ? 'https://www.sandbox.paypal.com/sdk/js?' : 'https://www.paypal.com/sdk/js?';
 
-		$currency          = get_woocommerce_currency();
+		$currency           = get_woocommerce_currency();
 		$paypal_js_sdk_url .= "client-id={$client_id}&merchant-id={$merchant_id}&currency={$currency}&intent=capture";
 
 		return esc_url_raw( $paypal_js_sdk_url );
@@ -361,7 +361,7 @@ class Handler {
 			$lemonway_transaction_id = Helper::getOrderTransactionID( $order );
 		}
 
-		$lemonway_payment_type   = $order->get_meta( 'lemonway_payment_type', true );
+		$lemonway_payment_type = $order->get_meta( 'lemonway_payment_type', true );
 
 		$status  = 'cancelled';
 		$message = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
@@ -575,7 +575,7 @@ class Handler {
 	/**
 	 * Modify Lemonway payment method title.
 	 *
-	 * @param string $title Payment method title.
+	 * @param string   $title Payment method title.
 	 * @param WC_Order $order Order object.
 	 *
 	 * @return string

@@ -36,11 +36,10 @@ class Settings {
 			'lemonway_payment_transactions_details',
 			esc_html__( 'Lemonway Transaction Details:', 'lemonway' ),
 			array( $this, 'transactionsDetails' ),
-			$screen,
-			'advanced',
-			'default'
+			$screen
 		);
-		/*add_meta_box(
+		/*
+		add_meta_box(
 			'lemonway_payment_transactions_pending_details',
 			esc_html__( 'Lemonway Transaction Pending Details:', 'lemonway' ),
 			array( $this, 'transactionsPendingDetails' ),
@@ -48,7 +47,8 @@ class Settings {
 			'advanced',
 			'default'
 		);*/
-		/*add_meta_box(
+		/*
+		add_meta_box(
 			'lemonway_payment_transactions_error_details',
 			esc_html__( 'Lemonway Transaction Error Details:', 'lemonway' ),
 			array( $this, 'transactionsErrorDetails' ),
@@ -60,17 +60,13 @@ class Settings {
 			'lemonway_payment_settlement_details',
 			esc_html__( 'Lemonway Settlement Details:', 'lemonway' ),
 			array( $this, 'settlementDetails' ),
-			$screen,
-			'advanced',
-			'default'
+			$screen
 		);
 		add_meta_box(
 			'lemonway_payment_refund_details',
 			esc_html__( 'Lemonway Refund Details:', 'lemonway' ),
 			array( $this, 'refundDetails' ),
-			$screen,
-			'advanced',
-			'default'
+			$screen
 		);
 		add_meta_box(
 			'lemonway_payment_refund_settlement_details',

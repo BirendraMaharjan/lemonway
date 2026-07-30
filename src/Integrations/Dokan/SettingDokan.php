@@ -155,7 +155,8 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid Nationality', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
-			/*'company_registrationNumber'    => array(
+			/*
+			'company_registrationNumber'    => array(
 				'name'          => 'settings[lemonway][company_registrationNumber]',
 				'type'          => 'text',
 				'label'         => esc_html__( 'Company Registration Number', 'lemonway' ),
@@ -185,7 +186,8 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid Country', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),*/
-			/*'birth_date'                    => array(
+			/*
+			'birth_date'                    => array(
 				'name'          => 'settings[lemonway][birth_date]',
 				'type'          => 'date',
 				'label'         => esc_html__( 'Date of Birth', 'lemonway' ),
@@ -224,7 +226,8 @@ class SettingDokan {
 					sprintf(
 						'<a href="%1$s" target="_blank">%2$s</a>',
 						esc_url( 'https://www.lemonway.com/de/allgemeine-nutzungsbedingungen' ),
-						esc_html__( ' Terms & Policies', 'lemonway' ) )
+						esc_html__( ' Terms & Policies', 'lemonway' )
+					)
 				),
 				'default'       => '1',
 				'required'      => true,
@@ -308,7 +311,7 @@ class SettingDokan {
 				'required'      => true,
 				'class'         => 'dokan-form-group',
 			),
-			'iban_upload_document' => array(
+			'iban_upload_document'      => array(
 				'name'          => 'iban_upload_document',
 				'type'          => 'file',
 				'label'         => 'Upload the proof of IBAN',
@@ -316,9 +319,8 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Please select a document.', 'lemonway' ),
 				'required'      => true,
 				'class'         => 'dokan-form-group',
-			)
+			),
 		);
-
 
 		$fields['bank'] = array(
 			'bank_account_type'    => array(
