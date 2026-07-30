@@ -311,8 +311,18 @@ class Dokan {
 	}
 
 	public function lemonwayConnectionInfo( $vendor_id = null ) {
+
+		if( ! $vendor_id ) {
+			return '<div class="lemonway-connection-info">
+				<p>' . esc_html__( 'Vendor ID is not provided.', 'lemonway' ) . '</p>
+			</div>';
+		}
 		$account_id = Helper::getMerchantAccountId( $vendor_id );
 		$wallet_id  = Helper::getMerchantId( $vendor_id );
+
+		if ( empty( $wallet_id ) ) {
+			do_action( 'lemonway_account_status_checking', $vendor_id );
+		}
 
 		if ( $this->lemonway_api->apiErrorMessage() ) {
 			return $this->lemonway_api->apiErrorMessage( true );

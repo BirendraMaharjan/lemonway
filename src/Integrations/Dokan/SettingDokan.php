@@ -291,29 +291,15 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid bank country', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
-			/* phpcs:disable */
-			/*
-			'iban_bank_address_line_2' => array(
-				'name'          => 'settings[lemonway][iban_bank_address_line_2]',
-				'type'          => 'text',
-				'label'         => esc_html__( 'Bank Address Line 2', 'lemonway' ),
-				'placeholder'   => esc_html__( 'Bank Address Line 2', 'lemonway' ),
-				'default'       => '',
-				'error_message' => esc_html__( 'Invalid Bank Branch code', 'lemonway' ),
-				'class'         => 'dokan-form-group',
-			),*/
-
-			/* 'iban_upload_document'      => array(
+			 'iban_upload_document'      => array(
 				'name'          => 'upload_document',
 				'type'          => 'file',
 				'label'         => 'Upload the proof of IBAN',
-				'description'   => sprintf( esc_html__( 'Use JPG, JPEG, PNG or PDF', 'lemonway' ) ),
+				'description'   => esc_html__( 'Use JPG, JPEG, PNG or PDF', 'lemonway' ),
 				'error_message' => esc_html__( 'Please select a document.', 'lemonway' ),
 				'required'      => true,
 				'class'         => 'dokan-form-group',
 			),
-			*/
-			/* phpcs:enable */
 		);
 
 		$fields['bank'] = array(

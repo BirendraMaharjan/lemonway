@@ -55,6 +55,8 @@ class BackgroundProcess {
 		add_action( 'lemonway_payment_status_checking', array( $this, 'payment_status_checking' ) );
 
 		add_action( 'lemonway_account_status_checking', array( $this, 'account_status_checking' ) );
+		add_action( 'wp_ajax_nopriv_lemonway_account_status_checking', array( $this, 'account_status_checking' ) );
+		add_action( 'wp_ajax_lemonway_account_status_checking', array( $this, 'account_status_checking' ) );
 
 		/*
 		add_action( 'wp_ajax_test_order_cron_hook', array( $this, 'schedule_p2p_transaction' ) );
@@ -125,15 +127,17 @@ class BackgroundProcess {
 	}
 
 	public function account_status_checking( $user_id = null ) {
-
 		$account = new Account();
 		$users   = array();
 		// Use WP current timestamp.
 		$now = time();
-
+		$referrer = isset( $_SERVER['HTTP_REFERER'] ) ?
+			sanitize_url( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) :
+			'N/A';
 		$log_message = array(
 			'Schedule Account Status' => 'account-status-checking',
 			'Message'                 => 'Started merchant account status synchronization',
+			'Referrer URL'            => $referrer,
 		);
 
 		if ( ! empty( $user_id ) ) {
@@ -207,12 +211,7 @@ class BackgroundProcess {
 
 			$user_id = (int) $user->ID;
 
-			$log_message = array_merge(
-				$log_message,
-				array(
-					'User ID' => $user_id,
-				)
-			);
+			$log_message['User ID'] = $user_id;
 
 			// Final guard (covers both modes).
 			if ( Helper::getMerchantId( $user_id ) ) {
@@ -228,14 +227,13 @@ class BackgroundProcess {
 				Helper::log( $log_message, 'Account Status', 'info', 'account-status-checking' );
 				continue;
 			}
+			$log_message['Message'] = 'Fetching Lemonway merchant account details';
+			$log_message['Account ID'] = $lw_account_id;
 
 			Helper::log(
-				array(
-					'Message'    => 'Fetching Lemonway merchant account details',
-					'Account ID' => $lw_account_id,
-				),
+				$log_message,
 				'Account Status',
-				'debug',
+				'info',
 				'account-status-checking'
 			);
 			$lw_account_details = $account->getLegalAccount( $lw_account_id );
@@ -304,6 +302,15 @@ class BackgroundProcess {
 		$orders = wc_get_orders( $args );
 
 		if ( ! $orders ) {
+
+			Helper::log(
+				array(
+					'Message'  => 'Orders not found for pending payment status',
+				),
+				'Payment Status',
+				'info',
+				'payment-status-checking'
+			);
 			return false;
 		}
 
