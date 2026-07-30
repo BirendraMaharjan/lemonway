@@ -22,6 +22,34 @@ class Subscriptions extends Lemonway {
 	 * Init hooks.
 	 */
 	public function init() {
+
+		add_filter(
+			'wcs_view_subscription_actions',
+			function ( $actions, $subscription ) {
+
+				if ( $this->id === $subscription->get_payment_method() ) {
+					unset( $actions['change_payment_method'] );
+				}
+
+				return $actions;
+			},
+			10,
+			2
+		);
+
+		add_filter(
+			'woocommerce_subscription_payment_method_changeable',
+			function ( $is_changeable, $subscription ) {
+
+				if ( 'lemonway-gateway' === $subscription->get_payment_method() ) {
+					return false;
+				}
+
+				return $is_changeable;
+			},
+			10,
+			2
+		);
 		add_action(
 			'woocommerce_scheduled_subscription_payment_' . $this->id,
 			array( $this, 'process_renewal' ),
