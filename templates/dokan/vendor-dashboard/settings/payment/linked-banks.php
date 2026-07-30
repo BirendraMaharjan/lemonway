@@ -9,12 +9,14 @@
  * @version   1.0.0
  */
 
+use Lemonway\Integrations\Gateway\Helper;
+
 $lw_dokan       = $args['lw_dokan'];
 $lw_wallet_id   = $lw_dokan->lemonway_wallet_id;
 $lw_linked_bank = $lw_dokan->iban->retrieve( $lw_wallet_id );
 ?>
 
-<h2><?php esc_html_e( 'Linked IBAN Account', 'lemonway' ); ?></h2>
+<h4><?php esc_html_e( 'Linked IBAN Account', 'lemonway' ); ?></h4>
 <ul class="grid-list grid-list__iban">
 	<?php
 	foreach ( $lw_linked_bank as $key => $value ) :
@@ -28,7 +30,7 @@ $lw_linked_bank = $lw_dokan->iban->retrieve( $lw_wallet_id );
 			</div> -->
 			<?php // phpcs:enable ?>
 			<p>
-				<strong><?php esc_html_e( 'Id: ', 'lemonway' ); ?></strong>
+				<strong><?php esc_html_e( 'Lemonway IBan Link Id: ', 'lemonway' ); ?></strong>
 				<?php echo esc_html( $value['id'] ); ?>
 			</p>
 			<p>

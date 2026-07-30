@@ -114,6 +114,26 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid email address', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
+			'firstname'                     => array(
+				'name'          => 'settings[lemonway][firstname]',
+				'type'          => 'text',
+				'label'         => esc_html__( 'First Name', 'lemonway' ),
+				'placeholder'   => esc_html__( 'Your first name', 'lemonway' ),
+				'default'       => '',
+				'required'      => true,
+				'error_message' => esc_html__( 'Invalid first name', 'lemonway' ),
+				'class'         => 'dokan-form-group',
+			),
+			'lastname'                      => array(
+				'name'          => 'settings[lemonway][lastname]',
+				'type'          => 'text',
+				'label'         => esc_html__( 'Last Name', 'lemonway' ),
+				'placeholder'   => esc_html__( 'Your last name', 'lemonway' ),
+				'default'       => '',
+				'required'      => true,
+				'error_message' => esc_html__( 'Invalid last name', 'lemonway' ),
+				'class'         => 'dokan-form-group',
+			),
 			'company_name'                  => array(
 				'name'          => 'settings[lemonway][company_name]',
 				'type'          => 'text',
@@ -124,7 +144,18 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid Company name', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
-			'company_registrationNumber'    => array(
+			'nationality'                   => array(
+				'name'          => 'settings[lemonway][nationality]',
+				'type'          => 'select',
+				'label'         => esc_html__( 'Nationality', 'lemonway' ),
+				'options'       => $this->countires->listCountries(),
+				'placeholder'   => esc_html__( 'Select Nationality', 'lemonway' ),
+				'default'       => '',
+				'required'      => true,
+				'error_message' => esc_html__( 'Invalid Nationality', 'lemonway' ),
+				'class'         => 'dokan-form-group',
+			),
+			/*'company_registrationNumber'    => array(
 				'name'          => 'settings[lemonway][company_registrationNumber]',
 				'type'          => 'text',
 				'label'         => esc_html__( 'Company Registration Number', 'lemonway' ),
@@ -153,29 +184,8 @@ class SettingDokan {
 				'required'      => true,
 				'error_message' => esc_html__( 'Invalid Country', 'lemonway' ),
 				'class'         => 'dokan-form-group',
-			),
-
-			'firstname'                     => array(
-				'name'          => 'settings[lemonway][firstname]',
-				'type'          => 'text',
-				'label'         => esc_html__( 'First Name', 'lemonway' ),
-				'placeholder'   => esc_html__( 'Your first name', 'lemonway' ),
-				'default'       => '',
-				'required'      => true,
-				'error_message' => esc_html__( 'Invalid first name', 'lemonway' ),
-				'class'         => 'dokan-form-group',
-			),
-			'lastname'                      => array(
-				'name'          => 'settings[lemonway][lastname]',
-				'type'          => 'text',
-				'label'         => esc_html__( 'Last Name', 'lemonway' ),
-				'placeholder'   => esc_html__( 'Your last name', 'lemonway' ),
-				'default'       => '',
-				'required'      => true,
-				'error_message' => esc_html__( 'Invalid last name', 'lemonway' ),
-				'class'         => 'dokan-form-group',
-			),
-			'birth_date'                    => array(
+			),*/
+			/*'birth_date'                    => array(
 				'name'          => 'settings[lemonway][birth_date]',
 				'type'          => 'date',
 				'label'         => esc_html__( 'Date of Birth', 'lemonway' ),
@@ -193,18 +203,7 @@ class SettingDokan {
 				'placeholder'   => esc_html__( 'Select Country', 'lemonway' ),
 				'error_message' => esc_html__( 'Invalid country of birth', 'lemonway' ),
 				'class'         => 'dokan-form-group',
-			),
-			'nationality'                   => array(
-				'name'          => 'settings[lemonway][nationality]',
-				'type'          => 'select',
-				'label'         => esc_html__( 'Nationality', 'lemonway' ),
-				'options'       => $this->countires->listCountries(),
-				'placeholder'   => esc_html__( 'Select Nationality', 'lemonway' ),
-				'default'       => '',
-				'required'      => true,
-				'error_message' => esc_html__( 'Invalid Nationality', 'lemonway' ),
-				'class'         => 'dokan-form-group',
-			),
+			),*/
 			'agree_term_condition'          => array(
 				'name'          => 'settings[lemonway][agree_term_condition]',
 				'type'          => 'checkbox',
@@ -219,7 +218,14 @@ class SettingDokan {
 				'name'          => 'settings[lemonway][agree_term_condition_lemonway]',
 				'type'          => 'checkbox',
 				'label'         => esc_html__( 'Terms & Policies - Lemonway', 'lemonway' ),
-				'description'   => sprintf( /* translators: %1$s is the link to the terms and policies page, %2$s is the text 'Terms & Policies' */ esc_html__( 'I have read and agree to the website %1$s', 'lemonway' ), sprintf( '<a href="%1$s" target="_blank">%2$s</a>', esc_url( 'https://www.lemonway.com/de/allgemeine-nutzungsbedingungen' ), esc_html__( ' Terms & Policies', 'lemonway' ) ) ),
+				'description'   => sprintf(
+					/* translators: %1$s is the link to the terms and policies page, %2$s is the text 'Terms & Policies' */
+					esc_html__( 'I have read and agree to the website %1$s', 'lemonway' ),
+					sprintf(
+						'<a href="%1$s" target="_blank">%2$s</a>',
+						esc_url( 'https://www.lemonway.com/de/allgemeine-nutzungsbedingungen' ),
+						esc_html__( ' Terms & Policies', 'lemonway' ) )
+				),
 				'default'       => '1',
 				'required'      => true,
 				'error_message' => esc_html__( 'Please read and accept the terms and conditions of Lemonway.', 'lemonway' ),
@@ -232,7 +238,7 @@ class SettingDokan {
 				'type'          => 'select',
 				'label'         => 'Document Type',
 				'options'       => $this->lemonway_api->documentTypes(),
-				'description'   => sprintf( esc_html__( 'If you have previously uploaded a document in a reserved slot(0-13) and need to upload another document of the same type, use the slot Other.', 'lemonway' ) ),
+				'description'   => esc_html__( 'If you have previously uploaded a document in a reserved slot(0-13) and need to upload another document of the same type, use the slot Other.', 'lemonway' ),
 				'error_message' => esc_html__( 'Please select a document type.', 'lemonway' ),
 				'placeholder'   => esc_html__( 'Select document', 'lemonway' ),
 				'required'      => true,
@@ -291,16 +297,28 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid bank country', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
-			 'iban_upload_document'      => array(
-				'name'          => 'upload_document',
+		);
+
+		$fields['iban_upload_document'] = array(
+			'iban_upload_document_type' => array(
+				'name'          => 'settings[lemonway][upload_document_type]',
+				'type'          => 'hidden',
+				'error_message' => esc_html__( 'Please select a document type.', 'lemonway' ),
+				'default'       => 2,
+				'required'      => true,
+				'class'         => 'dokan-form-group',
+			),
+			'iban_upload_document' => array(
+				'name'          => 'iban_upload_document',
 				'type'          => 'file',
 				'label'         => 'Upload the proof of IBAN',
 				'description'   => esc_html__( 'Use JPG, JPEG, PNG or PDF', 'lemonway' ),
 				'error_message' => esc_html__( 'Please select a document.', 'lemonway' ),
 				'required'      => true,
 				'class'         => 'dokan-form-group',
-			),
+			)
 		);
+
 
 		$fields['bank'] = array(
 			'bank_account_type'    => array(

@@ -68,6 +68,9 @@ class VendorProfile extends Dokan {
 			case 'bank_link':
 				$result = $this->bankLink( $post_data );
 				break;
+			case 'iban_upload_document':
+				$result = $this->ibanUploadDocument( $post_data );
+				break;
 			default:
 				$success_msg = esc_html__( 'Your information has been saved successfully', 'lemonway' );
 				$result      = array(
@@ -424,12 +427,20 @@ class VendorProfile extends Dokan {
 	}
 
 	private function validateAndUploadFile( $file, $value, $document_type, $wallet_id ) {
+
+		if ( empty( $file ) ) {
+			return new WP_Error(
+				'invalid_file_type',
+				$value['label'] . ': ' . esc_html__( 'Invalid file.', 'lemonway' )
+			);
+		}
 		$file_type     = strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
 		$allowed_types = array( 'jpg', 'png', 'jpeg', 'pdf' );
 		$max_file_size = 4 * 1024 * 1024; // 4 MB
 		$min_file_size = 10 * 1024; // 100 KB
 
 		$file_size = $file['size'];
+
 
 		if ( ! in_array( $file_type, $allowed_types, true ) ) {
 			return new WP_Error( 'invalid_file_type', $value['label'] . ': ' . esc_html__( 'Sorry, only JPG, JPEG, PNG, & PDF files are allowed.', 'lemonway' ) );
@@ -450,17 +461,19 @@ class VendorProfile extends Dokan {
 		$upload_document = $this->account->uploadDocument( $wallet_id, $upload_id, $document_type );
 		// var_dump($upload_document);
 
+		$code = 'upload_failed';
 		if ( is_wp_error( $upload_document ) ) {
 			$this->deleteAttachment( $upload_id );
 
 			$message = $upload_document->get_error_message();
 
 			if ( 'DUPLICATED_DOCUMENT_FOUND' === $upload_document->get_error_message() ) {
+				$code = 'duplicate_document';
 				$message = esc_html__( 'This document has already been uploaded.', 'lemonway' );
 			}
 
 			return new WP_Error(
-				'upload_failed',
+				$code,
 				sprintf(
 				/* translators: %s: document label */
 					esc_html__( '%1$s: %2$s', 'lemonway' ),
@@ -557,6 +570,7 @@ class VendorProfile extends Dokan {
 
 		$vendor_id = $this->vendor_id;
 
+
 		if ( ! $this->vendor_id ) {
 			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
 		}
@@ -595,7 +609,77 @@ class VendorProfile extends Dokan {
 		return array(
 			'form_step'    => 'bank_link',
 			'msg'          => esc_html__( 'Bank Link successful.', 'lemonway' ),
-			'redirect_url' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit/?link-bank=added' ) ),
+			'redirect_url' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit/' ) ) . '?lemonway-page=bank-link',
+			'btn_text'     => esc_html__( 'Reloading...', 'lemonway' ),
+		);
+	}
+
+	public function ibanUploadDocument( $data ) {
+		$vendor_id = $this->vendor_id;
+
+
+		if ( ! $this->vendor_id ) {
+			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
+		}
+
+		$merchant_id = Helper::getMerchantId( $vendor_id );
+
+		if ( ! $merchant_id ) {
+			wp_send_json_error( esc_html__( 'Merchant not found.', 'lemonway' ) );
+		}
+
+		$document = $this->getLemonwayDocumentSetting();
+
+		$upload_document = array();
+
+		foreach ( $this->setting_dokan->fields()['iban_upload_document'] as $key => $value ) {
+			$message = empty( $value['error_message'] ) ? esc_html__( 'Invalid', 'lemonway' ) : $value['error_message'];
+
+			if ( ! empty( $value['required'] ) && $data[ $key ] === '' ) {
+				wp_send_json_error( $value['label'] . ': ' . $message );
+			}
+			$new_data[ $key ] = sanitize_text_field( $data[ $key ] );
+
+
+			if ( $value['type'] === 'file' ) {
+
+				$file = $_FILES[ $value['name'] ];
+				if ( ! empty( $value['required'] ) && empty( $file ) ) {
+					wp_send_json_error( $value['label'] . ': ' . $message );
+				}
+
+				if ( empty( $file['tmp_name'] ) ) {
+					wp_send_json_error( $value['label'] . ': ' . $message );
+				}
+
+				$upload = $this->validateAndUploadFile(
+					$file,
+					$value,
+					2, // Document type for IBAN verification
+					$merchant_id
+				);
+
+				if ( is_wp_error( $upload ) ) {
+					wp_send_json_error( $upload->get_error_message() );
+				}
+
+				$upload_document[ $data['upload_document_type'] ][ $key ] = sanitize_text_field( $upload );
+				$upload_document[ $data['upload_document_type'] ]['user'] = Helper::getMerchantId( $vendor_id );
+			} else {
+				$upload_document[ $data['upload_document_type'] ][ $key ] = sanitize_text_field( $data[ $key ] );
+			}
+		}
+
+		//print_r($upload_document); exit;
+
+		$document = array_merge( $document, $upload_document );
+
+		update_user_meta( $vendor_id, $this->lemonwayDocumentKey(), $document );
+
+		return array(
+			'form_step'    => 'iban_upload_document',
+			'msg'          => esc_html__( 'Upload successful', 'lemonway' ),
+			'redirect_url' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit/' ) ) . '?lemonway-page=bank-link',
 			'btn_text'     => esc_html__( 'Reloading...', 'lemonway' ),
 		);
 	}

@@ -179,6 +179,8 @@ jQuery( function ( $ ) {
 				form.find( '.ajax_prev.save' ).append( loadingSpan );
 			}
 
+			console.log(formData);
+
 			$.ajax( {
 				type: 'POST',
 				url: ajaxObj.ajaxUrl,
@@ -237,6 +239,14 @@ jQuery( function ( $ ) {
 							}
 						} else if ( response.data.form_step === 'bank_link' ) {
 							form.attr( 'lemonway-action', 'bank_link' );
+							if ( response.data.redirect_url ) {
+								setTimeout( function () {
+									window.location.href =
+										response.data.redirect_url;
+								}, 1000 );
+							}
+						} else if ( response.data.form_step === 'iban_upload_document' ) {
+							form.attr( 'lemonway-action', 'iban_upload_document' );
 							if ( response.data.redirect_url ) {
 								setTimeout( function () {
 									window.location.href =

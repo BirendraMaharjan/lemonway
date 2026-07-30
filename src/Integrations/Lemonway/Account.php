@@ -206,27 +206,25 @@ class Account extends Api {
 		$url    = $this->makeUrl( $this->type . '/legal-entity', 'onboarding' );
 		$method = 'post';
 
-		// Helper: safe date conversion.
-		$parse_date = function ( $date ) {
-			return ! empty( $date ) ? sanitize_text_field( date( 'Y-m-d', strtotime( $date ) ) ) : '';
-		};
+
 
 		$args = array(
 			'method' => $method,
 			'url'    => $url,
-			'data'   => array(
+			/*'data'   => array(
+				'redirectUrl' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
 				'legalEntity'         => array(
 					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
 					'type'               => sanitize_text_field( 'COMPANY' ),
 					'registrationNumber' => sanitize_text_field( $data['company_registrationNumber'] ?? '' ),
-					'registrationDate'   => $parse_date( $data['company_registrationDate'] ?? '' ),
+					'registrationDate'   => sanitize_text_field( wp_date( 'Y-m-d', strtotime( $data['company_registrationDate'] ?? '' ) ) ),
 					'address'            => array( 'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ) ),
 				),
 				'legalRepresentative' => array(
 					'email'         => sanitize_email( $data['email'] ?? '' ),
 					'firstName'     => sanitize_text_field( $data['firstname'] ?? '' ),
 					'lastName'      => sanitize_text_field( $data['lastname'] ?? '' ),
-					'birthDate'     => $parse_date( $data['birth_date'] ?? '' ),
+					'birthDate'     => sanitize_text_field( wp_date( 'Y-m-d', strtotime( $data['birth_date'] ?? '' ) ) ),
 					'nationalities' => array(
 						sanitize_text_field( $data['nationality'] ?? '' ),
 					),
@@ -237,6 +235,30 @@ class Account extends Api {
 				),
 				'profile'             => sanitize_text_field( 'MERCHANT' ),
 			),
+			*/
+			'data'   => array(
+				'redirectUrl'         => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
+				'legalEntity'         => array(
+					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
+					'type'               => sanitize_text_field( 'COMPANY' ),
+					'registrationNumber' => sanitize_text_field( 'R' ),
+					'registrationDate'   => sanitize_text_field( current_time( 'Y-m-d' ) ),
+					'address'            => array( 'country' => sanitize_text_field( $data['nationality'] ?? '' ) ),
+				),
+				'legalRepresentative' => array(
+					'email'         => sanitize_email( $data['email'] ?? '' ),
+					'firstName'     => sanitize_text_field( $data['firstname'] ?? '' ),
+					'lastName'      => sanitize_text_field( $data['lastname'] ?? '' ),
+					'birthDate'     => sanitize_text_field( current_time( 'Y-m-d' ) ),
+					'nationalities' => array( sanitize_text_field( $data['nationality'] ?? '' ),
+					),
+					'birthCountry'  => sanitize_text_field( $data['nationality'] ?? '' ),
+					'address'       => array(
+						'country' => sanitize_text_field( $data['nationality'] ?? '' ),
+					),
+				),
+				'profile'             => sanitize_text_field( 'MERCHANT' ),
+			)
 		);
 
 		/*
@@ -255,6 +277,7 @@ class Account extends Api {
 		 * Existing account flow
 		 */
 		$result = $this->getLegalAccount( $account_id );
+
 
 		// Safety check.
 		if (
@@ -281,7 +304,9 @@ class Account extends Api {
 			);
 
 			$onboarding = $this->onboarding( null, $payload );
-		} /**
+		}
+
+		/**
 		 * 2. Information already submitted, process continues
 		 */
 		elseif ( 'INFORMATION_COLLECTION_IN_PROGRESS' === $account_status || 'IDENTITY_VERIFICATION_IN_PROGRESS' === $account_status ) {
