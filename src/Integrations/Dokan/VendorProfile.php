@@ -641,7 +641,7 @@ class VendorProfile extends Dokan {
 					wp_send_json_error( $value['label'] . ': ' . $message );
 				}
 
-				$file = sanitize_text_field( wp_unslash( $_FILES[ $value['name'] ] ) );
+				$file = map_deep( wp_unslash( $_FILES[ $value['name'] ] ), 'sanitize_text_field' );
 				if ( ! empty( $value['required'] ) && empty( $file ) ) {
 					wp_send_json_error( $value['label'] . ': ' . $message );
 				}
