@@ -58,12 +58,10 @@ if ( $lw_account_status === 'ACCEPTED' ) :
 		</div>
 	</div>
 <?php else : ?>
-
-
-		<div class="lemonway-connecct-form" style="<?php echo ! empty( $lw_account_id ) ? ' display: none' : ''; ?>">
-			<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
-			<?php $lw_dokan_setting->formStep( $args, 'information' ); ?>
-		</div>
+	<div class="lemonway-connecct-form" style="<?php echo ! empty( $lw_account_id ) ? ' display: none' : ''; ?>">
+		<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
+		<?php $lw_dokan_setting->formStep( $args, 'information' ); ?>
+	</div>
 
 	<div class="bottom-actions">
 
@@ -96,7 +94,3 @@ if ( $lw_account_status === 'ACCEPTED' ) :
 		<?php endif; ?>
 	</div>
 <?php endif; ?>
-
-<?php
-$lw_dokan->getDocumentsHtml( $lw_dokan->vendor_id );
-?>

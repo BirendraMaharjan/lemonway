@@ -88,9 +88,6 @@ if ( ! empty( $lw_documents ) && is_array( $lw_documents ) ) {
 			</div>
 		</div>
 	<?php endif; ?>
-	<?php
-	$lw_dokan->getDocumentsHtml( $lw_dokan->vendor_id );
-	?>
 </div><!-- #lemonway-link-bank-section -->
 
 <style>

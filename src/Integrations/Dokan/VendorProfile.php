@@ -633,7 +633,7 @@ class VendorProfile extends Dokan {
 		foreach ( $this->setting_dokan->fields()['iban_upload_document'] as $key => $value ) {
 			$message = empty( $value['error_message'] ) ? esc_html__( 'Invalid', 'lemonway' ) : $value['error_message'];
 
-			if ( ! empty( $value['required'] ) && empty( $data[ $key ] ) && $value[ 'type' ] !== 'file' ) {
+			if ( ! empty( $value['required'] ) && empty( $data[ $key ] ) && $value['type'] !== 'file' ) {
 				wp_send_json_error( $value['label'] . ': ' . $message );
 			}
 
