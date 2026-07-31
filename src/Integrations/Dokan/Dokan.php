@@ -412,7 +412,11 @@ class Dokan {
 	 */
 	public function dokanWithdrawMethodCustom( $store_settings ) {
 		if ( dokan_is_seller_enabled( $this->vendor_id ) ) {
-			$this->setting_dokan->template( $store_settings );
+			lemonway()->templates()->get(
+				'dokan/vendor-dashboard/settings/payment/payment',
+				null,
+					$this
+			);
 		} else {
 			dokan_seller_not_enabled_notice();
 		}

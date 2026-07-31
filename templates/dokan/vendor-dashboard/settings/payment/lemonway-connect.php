@@ -12,13 +12,9 @@
 use Lemonway\Integrations\Gateway\Helper;
 
 // Initialize Lemonway Dokan integration classes.
-$lw_dokan         = $args['lw_dokan'];
+$lw_dokan         = $args;
 $lw_dokan_setting = $lw_dokan->setting_dokan;
-
-// Normalize args first.
-$args = is_array( $args ) &&
-		isset( $args['payment']['lemonway'][ Helper::getPaymentMode() ] ) ?
-		$args['payment']['lemonway'][ Helper::getPaymentMode() ] : array();
+$lw_setting_data = $lw_dokan->getLemonwaySettings();
 
 // Get merchant account details.
 $lw_wallet_id      = $lw_dokan->lemonway_wallet_id;
@@ -28,9 +24,6 @@ $lw_account_status = $lw_dokan->account->getAccountStatus( $lw_account_id );
 $lw_button_text = empty( $lw_account_id ) ?
 	__( 'Connect &amp; Start Lemonway Onboarding', 'lemonway' ) :
 	__( 'Continue Lemonway Onboarding', 'lemonway' );
-
-$is_connected = isset( $args['connected'] ) && $args['connected'];
-
 ?>
 
 <?php
@@ -58,9 +51,9 @@ if ( $lw_account_status === 'ACCEPTED' ) :
 		</div>
 	</div>
 <?php else : ?>
-	<div class="lemonway-connecct-form" style="<?php echo ! empty( $lw_account_id ) ? ' display: none' : ''; ?>">
+	<div class="lemonway-connecct-form" style="<?php echo ! empty( $lw_account_id ) ? ' display: n1one' : ''; ?>">
 		<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
-		<?php $lw_dokan_setting->formStep( $args, 'information' ); ?>
+		<?php $lw_dokan_setting->formStep( $lw_setting_data, 'information' ); ?>
 	</div>
 
 	<div class="bottom-actions">
@@ -83,7 +76,7 @@ if ( $lw_account_status === 'ACCEPTED' ) :
 		</a>
 
 		<!-- Disconnect Button -->
-		<?php if ( isset( $args['connected1'] ) ) : ?>
+		<?php if ( isset( $lw_setting_data['connected1'] ) ) : ?>
 			<button
 				class="ajax_prev disconnect lemonway-disconnect-dokan-btn dokan-btn dokan-btn-danger"
 				type="button"

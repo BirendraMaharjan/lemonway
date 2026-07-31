@@ -5,16 +5,17 @@
 @use 'components/_color';
 @use "components/_form";
 
-.lemonway-datepicker{
+.lemonway-datepicker {
 	&.ui-datepicker {
 		width: 250px; /* Adjust the popup width */
 	}
+
 	.ui-datepicker-year,
 	.ui-datepicker-month {
 		display: inline-block; /* Display inline-block */
-		width: 70px;           /* Adjust the width as needed */
-		margin-right: 1% !important;     /* Optional: Add some spacing between them */
-		text-align: center;    /* Optional: Center the text */
+		width: 70px; /* Adjust the width as needed */
+		margin-right: 1% !important; /* Optional: Add some spacing between them */
+		text-align: center; /* Optional: Center the text */
 	}
 }
 
@@ -32,6 +33,7 @@
 		& > label {
 			display: none;
 		}
+
 		.dokan-w6 {
 			width: 100%;
 		}
@@ -46,11 +48,13 @@
 		display: none;
 	}
 }
-.payment-field-lemonway{
+
+.payment-field-lemonway {
 	padding: 1rem;
 	border: none;
 	border-radius: 0.5rem;
 }
+
 .dokan-dashboard {
 	.lemonway-dokan-vendor-dashboard-wrapper {
 		.navigation {
@@ -58,16 +62,16 @@
 				padding: 0;
 				display: flex;
 				list-style: none;
-				margin:  0 0 1.5rem 0;
-				border-bottom: 1px solid  var(--lemonway-border-color);
+				margin: 0 0 1.5rem 0;
+				border-bottom: 1px solid var(--lemonway-border-color);
 
 				li {
 
 					padding: 0.5rem 0 1rem 0;
 
 					a {
-						border-right: 1px solid  var(--lemonway-border-color);
-						border-left: 1px solid  var(--lemonway-border-color);
+						border-right: 1px solid var(--lemonway-border-color);
+						border-left: 1px solid var(--lemonway-border-color);
 						border-radius: 3px;
 						padding: 0 1rem;
 						text-decoration: none;
@@ -75,10 +79,11 @@
 						display: block;
 						transition: color 0.3s ease;
 
-						&:focus{
+						&:focus {
 							background: none;
 							border-color: var(--lemonway-border-color);
 						}
+
 						&:hover {
 							color: var(--lemonway-border-color);
 						}
@@ -93,46 +98,53 @@
 		}
 	}
 }
-.lemonway-settings-account-type-fields{
-	.form-check{
+
+.lemonway-settings-account-type-fields {
+	.form-check {
 		display: inline-block;
 
-		.form-check-label{
+		.form-check-label {
 			font-weight: 500;
 		}
 	}
 
 }
-.lemonway-settings-company-fields{
+
+.lemonway-settings-company-fields {
 	border: 1px solid var(--lemonway-border-color);
 	padding: 0 15px;
 	border-radius: 5px;
 	margin-bottom: 25px;
 }
-.lemonway-boarder{
+
+.lemonway-boarder {
 	border-bottom: 1px solid var(--lemonway-border-color);
 }
-.lemonway-account-info{
+
+.lemonway-account-info {
 
 }
-.lemonway-status-badge{
+
+.lemonway-status-badge {
 	color: var(--lemonway-primary-color);
 	padding-bottom: 1rem;
-	span{
+
+	span {
 		color: var(--lemonway-success-color)
 	}
 }
 
-.lemonway-account-details{
-	.lemonway-detail-item{
+.lemonway-account-details {
+	.lemonway-detail-item {
 		padding: 0.5rem 0;
 	}
-	strong{
+
+	strong {
 		color: var(--lemonway-primary-color);
 	}
 }
 
-.lemonway-uploaded-document{
+.lemonway-uploaded-document {
 	margin-top: 1rem;
 	border-top: 1px solid var(--lemonway-border-color);
 	padding-top: 1rem;
@@ -200,7 +212,7 @@
 	.lemonway-payment-method-item label {
 		display: inline;
 
-		&:after{
+		&:after {
 			content: '';
 			display: table;
 			clear: both;
@@ -210,6 +222,7 @@
 	.card-list {
 		margin: 0;
 		float: right;
+
 		li {
 			display: inline-block;
 			line-height: 0 !important;
@@ -256,3 +269,97 @@
 		box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
 	}
 }
+
+/** Linked bank */
+#lemonway-link-bank-section {
+	.grid-list {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 10px;
+		list-style-position: inside;
+		padding-left: 0;
+		margin: 0;
+	}
+
+	.grid-list__iban li {
+		background-color: #f0f0f0;
+		border-radius: 5px;
+		text-align: left;
+		padding: 15px !important;
+		position: relative;
+	}
+
+	.grid-list__iban li p {
+		margin: 0 0 5px 0;
+	}
+
+	.link-account-deactivate {
+		display: none;
+		cursor: pointer;
+		position: absolute;
+		top: 1rem;
+		right: 1rem;
+	}
+
+
+	.grid-list__iban li:hover .link-account-deactivate {
+		display: inline-block;
+	}
+
+	#lemonway-modal {
+		position: fixed;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		background-color: rgba(0, 0, 0, 0.5);
+		display: none;
+		justify-content: center;
+		align-items: center;
+		z-index: 9999;
+	}
+
+	#lemonway-modal.active {
+		display: flex;
+	}
+
+	.modal-body {
+		background: #fff;
+		padding: 20px;
+		border-radius: 5px;
+		text-align: center;
+		min-width: 480px;
+		min-height: 250px;
+	}
+
+	.loading-spinner {
+		border: 4px solid #f3f3f3; /* Light grey */
+		border-top: 4px solid #3498db; /* Blue */
+		border-radius: 50%;
+		width: 50px;
+		height: 50px;
+		animation: spin 2s linear infinite;
+	}
+
+	@keyframes spin {
+		0% {
+			transform: rotate(0deg);
+		}
+		100% {
+			transform: rotate(360deg);
+		}
+	}
+
+	@media (max-width: 900px) {
+		.grid-list {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 500px) {
+		.grid-list {
+			grid-template-columns: 1fr;
+		}
+	}
+}
+

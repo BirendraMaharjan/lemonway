@@ -493,17 +493,4 @@ class SettingDokan {
 
 		return $modified_fields;
 	}
-
-	/**
-	 * Render the template with provided arguments.
-	 *
-	 * @param array $args Arguments to pass to the template.
-	 */
-	public function template( $args ): void {
-		lemonway()->templates()->get(
-			'dokan/vendor-dashboard/settings/payment/payment',
-			null,
-			$args
-		);
-	}
 }
