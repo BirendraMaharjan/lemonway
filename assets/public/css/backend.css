@@ -157,25 +157,25 @@
   border-color: var(--lemonway-light-border-color);
 }
 
-.dokan-lemonway-settings-template input[type=checkbox], .dokan-lemonway-settings-template input[type=radio] {
+.payment-field-lemonway input[type=checkbox], .payment-field-lemonway input[type=radio] {
   box-sizing: border-box;
   padding: 0;
   margin: 0 0.3rem 0 1.5rem;
 }
-.dokan-lemonway-settings-template button, .dokan-lemonway-settings-template input {
+.payment-field-lemonway button, .payment-field-lemonway input {
   overflow: visible;
 }
-.dokan-lemonway-settings-template input[type=date],
-.dokan-lemonway-settings-template input[type=email],
-.dokan-lemonway-settings-template input[type=number],
-.dokan-lemonway-settings-template input[type=password],
-.dokan-lemonway-settings-template input[type=search],
-.dokan-lemonway-settings-template input[type=tel],
-.dokan-lemonway-settings-template input[type=text],
-.dokan-lemonway-settings-template input[type=url],
-.dokan-lemonway-settings-template select,
-.dokan-lemonway-settings-template textarea,
-.dokan-lemonway-settings-template .form-control {
+.payment-field-lemonway input[type=date],
+.payment-field-lemonway input[type=email],
+.payment-field-lemonway input[type=number],
+.payment-field-lemonway input[type=password],
+.payment-field-lemonway input[type=search],
+.payment-field-lemonway input[type=tel],
+.payment-field-lemonway input[type=text],
+.payment-field-lemonway input[type=url],
+.payment-field-lemonway select,
+.payment-field-lemonway textarea,
+.payment-field-lemonway .form-control {
   display: block;
   width: 100%;
   padding: 0.5rem 1rem;
@@ -187,20 +187,29 @@
   border: 1px solid #ced4da;
   border-radius: 0.25rem;
 }
-.dokan-lemonway-settings-template .form-check label, .dokan-lemonway-settings-template .form-check input {
+.payment-field-lemonway label {
+  color: var(--lemonway-primary-color);
+  font-weight: normal;
+}
+.payment-field-lemonway .form-check label, .payment-field-lemonway .form-check input {
   cursor: pointer;
 }
-.dokan-lemonway-settings-template {
-  /*.form-check-input {
-      position: absolute;
-      margin-top: .3rem;
-      margin-left: -1.25rem;
-  }*/
+.payment-field-lemonway .field-type-checkbox input {
+  margin-left: 0.3rem;
 }
-
-.field-required label:after {
+.payment-field-lemonway .field-type-checkbox span {
+  margin-right: 0.3rem;
+}
+.payment-field-lemonway .field-required label:after {
   content: " *";
   color: #FF0000;
+}
+.payment-field-lemonway {
+  /*.form-check-input {
+  	position: absolute;
+  	margin-top: .3rem;
+  	margin-left: -1.25rem;
+  }*/
 }
 
 /*# sourceMappingURL=backend.css.map*/

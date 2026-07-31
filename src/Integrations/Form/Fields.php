@@ -134,7 +134,7 @@ class Fields {
 			return sprintf(
 				'<tr class="field-type-%1$s %2$s">
 				<th scope="row">
-					<label for="form-%1$s-%3$s">%4$s</label>
+					<label for="form-field-%3$s">%4$s</label>
 				</th>
 				<td>
 					%5$s
@@ -152,7 +152,7 @@ class Fields {
 
 		// Default div layout.
 		$label = $label_text
-			? '<label for="form-' . esc_attr( $type ) . '-' . esc_attr( $name ) . '">' . $label_text . '</label>'
+			? '<label for="form-field-' . esc_attr( $name ) . '">' . $label_text . '</label>'
 			: '';
 
 		return '<div class="form-group ' . $class . ' field-type-' . esc_attr( $type ) . '">' .
@@ -175,7 +175,7 @@ class Fields {
 		$placeholder = ! empty( $field['placeholder'] ) ? esc_attr( $field['placeholder'] ) : '';
 		$required    = ! empty( $field['required'] ) ? 'required' : '';
 
-		return '<input id="form-input-' . esc_attr( $key ) . '" type="text" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control regular-text" ' . $required . '>';
+		return '<input id="form-field-' . esc_attr( $key ) . '" type="text" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control regular-text" ' . $required . '>';
 	}
 
 	/**
@@ -191,7 +191,7 @@ class Fields {
 		$placeholder = ! empty( $field['placeholder'] ) ? esc_attr( $field['placeholder'] ) : '';
 		$required    = ! empty( $field['required'] ) ? 'required' : '';
 
-		return '<input id="form-input-' . esc_attr( $key ) . '" type="email" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control regular-text" ' . $required . '>';
+		return '<input id="form-field-' . esc_attr( $key ) . '" type="email" name="' . esc_attr( $name ) . '" value="' . $value . '" placeholder="' . $placeholder . '" class="form-control regular-text" ' . $required . '>';
 	}
 
 	/**
@@ -223,7 +223,7 @@ class Fields {
 		$required    = ! empty( $field['required'] ) ? 'required' : '';
 		$value       = ! empty( $field['default'] ) ? esc_html( $field['default'] ) : '';
 
-		return '<textarea id="form-textarea-' . esc_attr( $key ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $placeholder . '" class="form-control" ' . $required . '>' . $value . '</textarea>';
+		return '<textarea id="form-field-' . esc_attr( $key ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $placeholder . '" class="form-control" ' . $required . '>' . $value . '</textarea>';
 	}
 
 	/**
@@ -239,7 +239,7 @@ class Fields {
 		$required = ! empty( $field['required'] ) ? 'required' : '';
 		$label    = ! empty( $field['label'] ) ? esc_html( $field['label'] ) : '';
 
-		return '<input id="form-checkbox-' . esc_attr( $key ) . '" type="checkbox" name="' . esc_attr( $name ) . '" value="1" ' . $checked . ' ' . $required . '>' . $label;
+		return '<input id="form-field-' . esc_attr( $key ) . '" type="checkbox" name="' . esc_attr( $name ) . '" value="1" ' . $checked . ' ' . $required . '>';
 	}
 
 	/**
