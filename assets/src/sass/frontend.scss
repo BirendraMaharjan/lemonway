@@ -7,27 +7,28 @@
 
 .lemonway-datepicker {
 	&.ui-datepicker {
-		width: 250px; /* Adjust the popup width */
+		width: 250px;
 	}
 
 	.ui-datepicker-year,
 	.ui-datepicker-month {
-		display: inline-block; /* Display inline-block */
-		width: 70px; /* Adjust the width as needed */
-		margin-right: 1% !important; /* Optional: Add some spacing between them */
-		text-align: center; /* Optional: Center the text */
+		display: inline-block;
+		width: 70px;
+		margin-right: 1% !important;
+		text-align: center;
 	}
 }
-
 
 .lemonway-hide {
 	display: none;
 }
 
 .payment-field-lemonway {
-	text-align: left;
 	background: #ffffff;
-	font-family: 'Arial', 'Helvetica', sans-serif;
+	padding: 1rem;
+	text-align: left;
+	border-radius: 5px;
+	border: 1px solid var(--lemonway-border-color);
 
 	& > .dokan-form-group:first-child {
 		& > label {
@@ -40,7 +41,6 @@
 	}
 
 	label {
-		color: black;
 		font-weight: bolder;
 	}
 
@@ -49,54 +49,79 @@
 	}
 }
 
-.payment-field-lemonway {
-	padding: 1rem;
-	border: none;
-	border-radius: 0.5rem;
-}
+/* Dokan Lemonway Dashboard */
+.lemonway-dokan-vendor-dashboard-wrapper {
+	.navigation {
+		margin-bottom: 1.5rem;
 
-.dokan-dashboard {
-	.lemonway-dokan-vendor-dashboard-wrapper {
-		.navigation {
-			ul {
-				padding: 0;
-				display: flex;
-				list-style: none;
-				margin: 0 0 1.5rem 0;
-				border-bottom: 1px solid var(--lemonway-border-color);
+		ul {
+			display: flex;
+			align-items: center;
+			gap: 3px;
+			list-style: none;
+			margin: 0;
+			padding: .25rem;
+			border-radius: 5px;
+			border: 1px solid var(--lemonway-border-color);
+		}
 
-				li {
+		li {
+			margin: 0;
 
-					padding: 0.5rem 0 1rem 0;
+			a {
+				display: block;
+				padding: .65rem 1.25rem;
+				font-size: 14px;
+				font-weight: 500;
+				text-decoration: none;
+				border-radius: 5px;
+				transition: all .2s ease;
+				color: var(--lemonway-primary-color);
+				&:focus {
+					outline: none;
+					box-shadow: none;
+				}
+				&:hover{
+					background: var(--lemonway-primary-color);
+					color: #ffffff;
+				}
 
-					a {
-						border-right: 1px solid var(--lemonway-border-color);
-						border-left: 1px solid var(--lemonway-border-color);
-						border-radius: 3px;
-						padding: 0 1rem;
-						text-decoration: none;
-						color: inherit;
-						display: block;
-						transition: color 0.3s ease;
+			}
 
-						&:focus {
-							background: none;
-							border-color: var(--lemonway-border-color);
-						}
-
-						&:hover {
-							color: var(--lemonway-border-color);
-						}
-					}
-
-					&.active a {
-						color: var(--lemonway-primary-color);
-						font-weight: bold;
-					}
+			&.active {
+				a {
+					background: var(--lemonway-primary-color);
+					font-weight: 600;
+					color: #ffffff;
+					box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
 				}
 			}
 		}
 	}
+
+	@media (max-width: 600px) {
+
+		.navigation {
+
+			ul {
+				flex-direction: column;
+				align-items: stretch;
+			}
+
+			li {
+
+				a {
+					text-align: center;
+				}
+			}
+		}
+	}
+}
+
+.lemonway-account-info {
+	padding: 1rem;
+	background: var(--lemonway-light-background-color);
+	border-radius: 5px;
 }
 
 .lemonway-settings-account-type-fields {
@@ -107,7 +132,6 @@
 			font-weight: 500;
 		}
 	}
-
 }
 
 .lemonway-settings-company-fields {
@@ -121,26 +145,13 @@
 	border-bottom: 1px solid var(--lemonway-border-color);
 }
 
-.lemonway-account-info {
-
-}
-
 .lemonway-status-badge {
-	color: var(--lemonway-primary-color);
 	padding-bottom: 1rem;
-
-	span {
-		color: var(--lemonway-success-color)
-	}
 }
 
 .lemonway-account-details {
 	.lemonway-detail-item {
 		padding: 0.5rem 0;
-	}
-
-	strong {
-		color: var(--lemonway-primary-color);
 	}
 }
 
@@ -148,6 +159,10 @@
 	margin-top: 1rem;
 	border-top: 1px solid var(--lemonway-border-color);
 	padding-top: 1rem;
+
+	h4{
+		font-size: 17px;
+	}
 
 	.grid-list {
 		display: grid;
@@ -159,11 +174,11 @@
 	}
 
 	.grid-list li {
-		background-color: #fff;
 		border-radius: 5px;
 		text-align: center;
 		padding: 5px !important;
-		border: 1px solid #ccc;
+		border: 1px solid var(--lemonway-border-color);
+		background: var(--lemonway-light-background-color);
 	}
 
 	@media (max-width: 900px) {
@@ -193,7 +208,7 @@
 		left: 0;
 		width: 100%;
 		height: 3px;
-		background: rgb(218, 3, 3);
+		background: var(--lemonway-error-color);
 		transition: all linear 0.3s;
 	}
 
@@ -241,7 +256,7 @@
 		max-width: 25em;
 		margin: 0.5em;
 		border: 1px solid gray;
-		border-radius: 0.25em;
+		border-radius: 5px;
 	}
 
 	.field.checkbox {
@@ -254,15 +269,15 @@
 	}
 
 	.field:hover {
-		border: 1px solid black;
+		border: 1px solid var(--lemonway-primary-color);
 	}
 
 	.lw-hosted-fields-invalid {
-		border: 1px solid red;
+		border: 1px solid var(--lemonway-error-color);
 	}
 
 	.lw-hosted-fields-valid.textbox {
-		background-color: palegreen;
+		background-color: var(--lemonway-success-color);
 	}
 
 	.lw-hosted-fields-focused {
@@ -279,14 +294,16 @@
 		list-style-position: inside;
 		padding-left: 0;
 		margin: 0;
+
 	}
 
 	.grid-list__iban li {
-		background-color: #f0f0f0;
 		border-radius: 5px;
 		text-align: left;
 		padding: 15px !important;
 		position: relative;
+		border: 1px solid var(--lemonway-border-color);
+		background: var(--lemonway-light-background-color);
 	}
 
 	.grid-list__iban li p {
@@ -312,7 +329,6 @@
 		left: 0;
 		width: 100%;
 		height: 100%;
-		background-color: rgba(0, 0, 0, 0.5);
 		display: none;
 		justify-content: center;
 		align-items: center;
@@ -324,7 +340,6 @@
 	}
 
 	.modal-body {
-		background: #fff;
 		padding: 20px;
 		border-radius: 5px;
 		text-align: center;
@@ -333,8 +348,8 @@
 	}
 
 	.loading-spinner {
-		border: 4px solid #f3f3f3; /* Light grey */
-		border-top: 4px solid #3498db; /* Blue */
+		border: 4px solid #f3f3f3;
+		border-top: 4px solid #3498db;
 		border-radius: 50%;
 		width: 50px;
 		height: 50px;

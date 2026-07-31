@@ -32,6 +32,7 @@ $lw_page = isset( $_GET['lemonway-page'] ) ? sanitize_text_field( wp_unslash( $_
 				<?php
 				$lw_dokan  = $args;
 				$lw_status = $lw_dokan->lemonway_api->apiErrorMessage();
+
 				if ( $lw_status ) {
 					echo '<p>' . esc_html( $lw_status['message'] ) . '</p>';
 				} else {
@@ -46,3 +47,4 @@ $lw_page = isset( $_GET['lemonway-page'] ) ? sanitize_text_field( wp_unslash( $_
 		</div>
 	</div>
 <?php
+$lw_dokan->getDocumentsHtml( $lw_dokan->vendor_id );
