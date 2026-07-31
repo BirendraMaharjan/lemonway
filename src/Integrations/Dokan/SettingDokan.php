@@ -304,17 +304,18 @@ class SettingDokan {
 
 		$fields['iban_upload_document'] = array(
 			'iban_upload_document_type' => array(
-				'name'          => 'settings[lemonway][upload_document_type]',
+				'name'          => 'settings[lemonway][iban_upload_document_type]',
 				'type'          => 'hidden',
-				'error_message' => esc_html__( 'Please select a document type.', 'lemonway' ),
-				'default'       => 2,
+				'label'         => esc_html__( 'IBAN Document', 'lemonway' ),
+				'error_message' => esc_html__( 'Invalid document type.', 'lemonway' ),
+				'default'       => '2', // Document type for IBAN verification.
 				'required'      => true,
 				'class'         => 'dokan-form-group',
 			),
 			'iban_upload_document'      => array(
 				'name'          => 'iban_upload_document',
 				'type'          => 'file',
-				'label'         => 'Upload the proof of IBAN',
+				'label'         => esc_html__( 'Upload the proof of IBAN', 'lemonway' ),
 				'description'   => esc_html__( 'Use JPG, JPEG, PNG or PDF', 'lemonway' ),
 				'error_message' => esc_html__( 'Please select a document.', 'lemonway' ),
 				'required'      => true,

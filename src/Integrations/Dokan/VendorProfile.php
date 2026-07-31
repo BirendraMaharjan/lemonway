@@ -36,11 +36,14 @@ class VendorProfile extends Dokan {
 		$post_data = array();
 		if ( isset( $_POST['settings']['lemonway'] ) ) {
 			$post_data = map_deep( wp_unslash( $_POST['settings']['lemonway'] ), 'sanitize_text_field' );
-		}
-		if ( isset( $_POST['settings']['lemonway'] ) ) {
-			$post_data = array_map( 'sanitize_text_field', $post_data );
 		} elseif ( $form_step !== 'disconnect' ) {
 			wp_send_json_error( __( 'Invalid Account Data', 'lemonway' ) );
+		}
+
+		if ( ! empty( $_FILES ) ) {
+			$post_data['upload_document'] = map_deep( $_FILES, 'sanitize_text_field' );
+		} else {
+			$post_data['upload_document'] = '';
 		}
 
 		switch ( $form_step ) {
@@ -630,30 +633,24 @@ class VendorProfile extends Dokan {
 		foreach ( $this->setting_dokan->fields()['iban_upload_document'] as $key => $value ) {
 			$message = empty( $value['error_message'] ) ? esc_html__( 'Invalid', 'lemonway' ) : $value['error_message'];
 
-			if ( ! empty( $value['required'] ) && $data[ $key ] === '' ) {
+			if ( ! empty( $value['required'] ) && empty( $data[ $key ] ) && $value[ 'type' ] !== 'file' ) {
 				wp_send_json_error( $value['label'] . ': ' . $message );
 			}
-			$new_data[ $key ] = sanitize_text_field( $data[ $key ] );
 
 			if ( $value['type'] === 'file' ) {
 
-				if ( empty( $_FILES[ $value['name'] ] ) || ! is_array( $_FILES[ $value['name'] ] ) ) {
-					wp_send_json_error( $value['label'] . ': ' . $message );
-				}
-
-				$file = map_deep( wp_unslash( $_FILES[ $value['name'] ] ), 'sanitize_text_field' );
-				if ( ! empty( $value['required'] ) && empty( $file ) ) {
-					wp_send_json_error( $value['label'] . ': ' . $message );
-				}
-
-				if ( empty( $file['tmp_name'] ) ) {
+				$file = $data['upload_document'][ $key ] ?? array();
+				if (
+					! empty( $value['required'] ) &&
+					( empty( $file ) || empty( $file['tmp_name'] ) )
+				) {
 					wp_send_json_error( $value['label'] . ': ' . $message );
 				}
 
 				$upload = $this->validateAndUploadFile(
 					$file,
 					$value,
-					2, // Document type for IBAN verification.
+					$data['iban_upload_document_type'], // Document type for IBAN verification.
 					$merchant_id
 				);
 
@@ -661,10 +658,8 @@ class VendorProfile extends Dokan {
 					wp_send_json_error( $upload->get_error_message() );
 				}
 
-				$upload_document[ $data['upload_document_type'] ][ $key ] = sanitize_text_field( $upload );
-				$upload_document[ $data['upload_document_type'] ]['user'] = Helper::getMerchantId( $vendor_id );
-			} else {
-				$upload_document[ $data['upload_document_type'] ][ $key ] = sanitize_text_field( $data[ $key ] );
+				$upload_document[ $data['iban_upload_document_type'] ][ $key ] = sanitize_text_field( $upload );
+				$upload_document[ $data['iban_upload_document_type'] ]['user'] = Helper::getMerchantId( $vendor_id );
 			}
 		}
 
