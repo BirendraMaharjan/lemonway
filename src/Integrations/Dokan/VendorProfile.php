@@ -650,7 +650,7 @@ class VendorProfile extends Dokan {
 				$upload = $this->validateAndUploadFile(
 					$file,
 					$value,
-					$data['iban_upload_document_type'], // Document type for IBAN verification.
+					2, // Document type for IBAN verification.
 					$merchant_id
 				);
 
