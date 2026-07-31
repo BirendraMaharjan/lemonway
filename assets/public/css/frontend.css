@@ -336,7 +336,7 @@
 
 .lemonway-uploaded-document {
   margin-top: 1rem;
-  border-top: 1px solid var(--lemonway-border-color);
+  border-top: 1px solid var(--lemonway-link-color);
   padding-top: 1rem;
 }
 .lemonway-uploaded-document h4 {
@@ -436,7 +436,7 @@
   border: 1px solid var(--lemonway-error-color);
 }
 #lemonway-payment-container .lw-hosted-fields-valid.textbox {
-  background-color: var(--lemonway-success-color);
+  background-color: palegreen;
 }
 #lemonway-payment-container .lw-hosted-fields-focused {
   box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);

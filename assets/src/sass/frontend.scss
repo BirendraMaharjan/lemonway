@@ -157,7 +157,7 @@
 
 .lemonway-uploaded-document {
 	margin-top: 1rem;
-	border-top: 1px solid var(--lemonway-border-color);
+	border-top: 1px solid var(--lemonway-link-color);
 	padding-top: 1rem;
 
 	h4{
@@ -277,7 +277,7 @@
 	}
 
 	.lw-hosted-fields-valid.textbox {
-		background-color: var(--lemonway-success-color);
+		background-color: palegreen;
 	}
 
 	.lw-hosted-fields-focused {
