@@ -313,7 +313,7 @@ class Account extends Api {
 		/**
 		 * 2. Information already submitted, process continues
 		 */
-		elseif ( 'INFORMATION_COLLECTION_IN_PROGRESS' === $account_status || 'IDENTITY_VERIFICATION_IN_PROGRESS' === $account_status ) {
+		elseif ( ! empty( $result['onboardingId'] ) ) {
 			$onboarding = $this->onboarding( $result['onboardingId'] );
 		}
 
