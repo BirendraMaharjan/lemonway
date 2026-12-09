@@ -644,7 +644,7 @@ class Account extends Api {
 		$status['wallet_status']   = $wallet_status;
 		$status['account_id']      = $account_id;
 		$status['wallet_id']       = $wallet_id;
-		$status['onboarding_id']   = sanitize_text_field( (string) ( $response['onboardingId'] ?? '' ) );
+		$status['onboarding_id']   = sanitize_text_field( (string) ( $account_status === 'ACCEPTED' ? 'Completed' : $response['onboardingId'] ?? '' ) );
 
 		set_transient( $cache_key, $status, 5 * MINUTE_IN_SECONDS );
 
