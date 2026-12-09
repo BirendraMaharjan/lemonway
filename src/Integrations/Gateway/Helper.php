@@ -113,6 +113,33 @@ class Helper {
 	}
 
 	/**
+	 * Get the shared secret used to authenticate Lemonway webhooks.
+	 *
+	 * A constant (defined in wp-config.php) always wins so the secret can be
+	 * kept out of the database. Otherwise the gateway setting is used.
+	 *
+	 * @return string Webhook secret, or an empty string when not configured.
+	 */
+	public static function getWebhookSecret() {
+		if ( defined( 'LEMONWAY_WEBHOOK_SECRET' ) && LEMONWAY_WEBHOOK_SECRET ) {
+			return (string) LEMONWAY_WEBHOOK_SECRET;
+		}
+
+		$settings = static::getSettings();
+
+		return ! empty( $settings['webhook_secret'] ) ? (string) $settings['webhook_secret'] : '';
+	}
+
+	/**
+	 * Get the public URL Lemonway should call for webhook notifications.
+	 *
+	 * @return string Webhook endpoint URL.
+	 */
+	public static function getWebhookUrl() {
+		return rest_url( 'lemonway/v1/webhook' );
+	}
+
+	/**
 	 * Get PSU IP address based on test mode.
 	 *
 	 * @return string PSU IP address.

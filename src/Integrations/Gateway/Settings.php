@@ -203,6 +203,13 @@ class Settings {
 	 * Initialise Gateway Settings Form Fields.
 	 */
 	public function fields( $payments ) {
+		$webhook_url    = Helper::getWebhookUrl();
+		$webhook_secret = Helper::getWebhookSecret();
+
+		if ( '' !== $webhook_secret ) {
+			$webhook_url = add_query_arg( 'token', $webhook_secret, $webhook_url );
+		}
+
 		return array(
 			'enabled'                   => array(
 				'title'   => __( 'Enable/Disable', 'lemonway' ),
@@ -309,6 +316,22 @@ class Settings {
 			'test_site_url'             => array(
 				'title' => __( 'Site URL for Apple Pay', 'lemonway' ),
 				'type'  => 'safe_text',
+			),
+			'webhook_title'             => array(
+				'title'       => __( 'Webhooks', 'lemonway' ),
+				'type'        => 'title',
+				'description' => sprintf(
+					/* translators: %s: Lemonway webhook URL (with token when configured). */
+					__( 'Add this URL in Lemonway Dashboard → Developers → Notifications, then enable the profile-status and payment notifications: %s. Webhooks only trigger a fresh API check; they never change an order or vendor on their own.', 'lemonway' ),
+					'<code>' . esc_html( $webhook_url ) . '</code>'
+				),
+			),
+			'webhook_secret'            => array(
+				'title'       => __( 'Webhook Secret', 'lemonway' ),
+				'type'        => 'safe_text',
+				'description' => __( 'Optional shared secret. It is added to the URL above as ?token=... You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended). Save the settings to refresh the URL.', 'lemonway' ),
+				'default'     => '',
+				'desc_tip'    => true,
 			),
 		);
 	}

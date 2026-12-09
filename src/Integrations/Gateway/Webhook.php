@@ -1,0 +1,472 @@
+<?php
+/**
+ * Lemonway webhook receiver.
+ *
+ * @package Lemonway
+ */
+
+declare( strict_types=1 );
+
+namespace Lemonway\Integrations\Gateway;
+
+use Lemonway\Integrations\Lemonway\Account;
+use WP_REST_Request;
+use WP_REST_Response;
+
+/**
+ * Class Webhook
+ *
+ * Receives Lemonway webhook notifications, acknowledges them quickly and then
+ * re-fetches the authoritative state from the Lemonway API. Webhook payloads
+ * are only used as a trigger; they never change an order or vendor directly.
+ */
+class Webhook {
+
+	/**
+	 * Notification categories handled by the onboarding/vendor pipeline.
+	 *
+	 * @var array
+	 */
+	private const ONBOARDING_CATEGORIES = array( '8', '9', '13', '49', '50', '52', '53', '54' );
+
+	/**
+	 * Notification categories handled by the payment/order pipeline.
+	 *
+	 * @var array
+	 */
+	private const PAYMENT_CATEGORIES = array( '10', '11', '12', '14', '15', '17', '19', '20', '21', '22', '37', '42', '45', '47' );
+
+	/**
+	 * Initialize the class.
+	 */
+	public function init() {
+		add_action( 'rest_api_init', array( $this, 'registerRoute' ) );
+		add_action( 'lemonway_process_webhook', array( $this, 'process' ) );
+	}
+
+	/**
+	 * Register the public REST endpoint used by Lemonway.
+	 */
+	public function registerRoute() {
+		register_rest_route(
+			'lemonway/v1',
+			'/webhook',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'receive' ),
+				// Public endpoint: authentication is handled by the shared token below.
+				'permission_callback' => '__return_true',
+			)
+		);
+	}
+
+	/**
+	 * Receive a webhook, validate it and queue the real work.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function receive( WP_REST_Request $request ) {
+		$secret = Helper::getWebhookSecret();
+
+		if ( '' === $secret ) {
+			Helper::log(
+				array( 'Message' => 'Webhook secret is not configured; request accepted without authentication.' ),
+				'Webhook',
+				'warning',
+				'webhook'
+			);
+		} elseif ( ! $this->isAuthorized( $request, $secret ) ) {
+			Helper::log(
+				array( 'Message' => 'Rejected webhook with an invalid token.' ),
+				'Webhook',
+				'warning',
+				'webhook'
+			);
+
+			return new WP_REST_Response( array( 'success' => false ), 401 );
+		}
+
+		if ( $this->isRateLimited() ) {
+			return new WP_REST_Response( array( 'success' => false ), 429 );
+		}
+
+		$payload = $request->get_json_params();
+
+		if ( empty( $payload ) ) {
+			$payload = $request->get_body_params();
+		}
+
+		if ( empty( $payload ) ) {
+			$payload = json_decode( (string) $request->get_body(), true );
+		}
+
+		if ( ! is_array( $payload ) || empty( $payload ) ) {
+			return new WP_REST_Response( array( 'success' => false ), 400 );
+		}
+
+		// Audit log (bounded by WooCommerce's log rotation).
+		Helper::log(
+			array(
+				'Payload' => $payload,
+				'IP'      => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+			),
+			'Webhook',
+			'info',
+			'webhook'
+		);
+
+		// Collapse duplicate deliveries of the exact same payload.
+		$key = 'lemonway_webhook_' . md5( (string) wp_json_encode( $payload ) );
+
+		if ( get_transient( $key ) ) {
+			return new WP_REST_Response(
+				array(
+					'success'   => true,
+					'duplicate' => true,
+				),
+				200
+			);
+		}
+
+		set_transient( $key, 1, 5 * MINUTE_IN_SECONDS );
+
+		// Acknowledge fast; process out of band.
+		wp_schedule_single_event( time() + 1, 'lemonway_process_webhook', array( $payload ) );
+
+		return new WP_REST_Response( array( 'success' => true ), 200 );
+	}
+
+	/**
+	 * Process a queued webhook payload.
+	 *
+	 * @param array $payload Decoded webhook payload.
+	 */
+	public function process( $payload ) {
+		if ( ! is_array( $payload ) ) {
+			return;
+		}
+
+		$category = isset( $payload['NotifCategory'] )
+			? sanitize_text_field( (string) $payload['NotifCategory'] )
+			: '';
+
+		if ( in_array( $category, self::ONBOARDING_CATEGORIES, true ) ) {
+			$this->refreshVendorOnboarding( $payload );
+
+			return;
+		}
+
+		if ( in_array( $category, self::PAYMENT_CATEGORIES, true ) ) {
+			$this->refreshPayment( $payload );
+
+			return;
+		}
+
+		Helper::log(
+			array(
+				'Message'  => 'Ignoring unknown webhook category.',
+				'Category' => $category,
+			),
+			'Webhook',
+			'info',
+			'webhook'
+		);
+	}
+
+	/**
+	 * Refresh a vendor's onboarding status from the API.
+	 *
+	 * @param array $payload Webhook payload.
+	 */
+	private function refreshVendorOnboarding( $payload ) {
+		$account_id = $this->firstValue( $payload, array( 'AccountID', 'AccountId', 'accountID' ) );
+
+		if ( '' === $account_id ) {
+			return;
+		}
+
+		$vendor_ids = $this->findVendorsByAccountId( $account_id );
+
+		if ( empty( $vendor_ids ) ) {
+			Helper::log(
+				array(
+					'Message'    => 'No vendor found for webhook account.',
+					'Account ID' => $account_id,
+				),
+				'Webhook',
+				'info',
+				'webhook'
+			);
+
+			return;
+		}
+
+		$account = new Account();
+
+		foreach ( $vendor_ids as $vendor_id ) {
+			// Force a fresh read so the cached status and vendor UI update.
+			$account->getOnboardingStatus( $account_id, Helper::getMerchantId( $vendor_id ), true );
+
+			/**
+			 * Persist a newly created wallet ID when the account was accepted.
+			 *
+			 * Fires the existing account status sync, which is a no-op when the
+			 * wallet ID is already stored.
+			 *
+			 * @since 1.0.0
+			 */
+			do_action( 'lemonway_account_status_checking', $vendor_id );
+		}
+	}
+
+	/**
+	 * Refresh an order's payment state from the API.
+	 *
+	 * @param array $payload Webhook payload.
+	 */
+	private function refreshPayment( $payload ) {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return;
+		}
+
+		$candidates = $this->transactionCandidates( $payload );
+		$order_ids  = array();
+
+		foreach ( $candidates as $transaction_id ) {
+			foreach ( $this->findOrdersByTransactionId( $transaction_id ) as $order_id ) {
+				$order_ids[ (int) $order_id ] = (int) $order_id;
+			}
+		}
+
+		if ( empty( $order_ids ) ) {
+			$order_id = $this->findOrderFromReference( $payload );
+
+			if ( $order_id ) {
+				$order_ids[ $order_id ] = $order_id;
+			}
+		}
+
+		if ( empty( $order_ids ) ) {
+			Helper::log(
+				array(
+					'Message'    => 'No order found for payment webhook.',
+					'Category'   => isset( $payload['NotifCategory'] ) ? sanitize_text_field( (string) $payload['NotifCategory'] ) : '',
+					'Candidates' => $candidates,
+				),
+				'Webhook',
+				'info',
+				'webhook'
+			);
+
+			return;
+		}
+
+		foreach ( $order_ids as $order_id ) {
+			/**
+			 * Reuse the existing pipelines: verify the transaction, then settle.
+			 *
+			 * Both hooks are idempotent: the status check re-reads the
+			 * transaction and settlement skips already-completed orders.
+			 *
+			 * @since 1.0.0
+			 */
+			do_action( 'lemonway_payment_status_checking', $order_id );
+			do_action( 'lemonway_payment_p2p_transaction', $order_id );
+		}
+	}
+
+	/**
+	 * Find vendors linked to a Lemonway account ID (test and live modes).
+	 *
+	 * @param string $account_id Lemonway legal account ID.
+	 *
+	 * @return array Vendor/user IDs.
+	 */
+	private function findVendorsByAccountId( $account_id ) {
+		$vendor_ids = array();
+
+		foreach ( array( true, false ) as $test_mode ) {
+			$users = get_users(
+				array(
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+					'meta_key'   => Helper::getMerchantAccountIdKey( $test_mode ),
+					'meta_value' => $account_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+					'number'     => 20,
+					'fields'     => 'ID',
+				)
+			);
+
+			foreach ( $users as $user_id ) {
+				$vendor_ids[ (int) $user_id ] = (int) $user_id;
+			}
+		}
+
+		return array_values( $vendor_ids );
+	}
+
+	/**
+	 * Find orders linked to a Lemonway transaction ID (test and live modes).
+	 *
+	 * @param string $transaction_id Lemonway transaction ID.
+	 *
+	 * @return array Order IDs.
+	 */
+	private function findOrdersByTransactionId( $transaction_id ) {
+		if ( '' === $transaction_id || ! function_exists( 'wc_get_orders' ) ) {
+			return array();
+		}
+
+		$meta_query = array( 'relation' => 'OR' );
+
+		foreach ( array( true, false ) as $test_mode ) {
+			$meta_query[] = array(
+				'key'     => Helper::getOrderTransactionIdKey( $test_mode ),
+				'value'   => $transaction_id,
+				'compare' => '=',
+			);
+		}
+
+		$orders = wc_get_orders(
+			array(
+				'limit'      => 5,
+				'return'     => 'ids',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'meta_query' => $meta_query,
+			)
+		);
+
+		return is_array( $orders ) ? $orders : array();
+	}
+
+	/**
+	 * Try to resolve an order from a payment reference / external ID.
+	 *
+	 * Payment references are set to the order ID or "orderId-timestamp".
+	 *
+	 * @param array $payload Webhook payload.
+	 *
+	 * @return int Order ID, or 0 when not found.
+	 */
+	private function findOrderFromReference( $payload ) {
+		if ( ! function_exists( 'wc_get_order' ) ) {
+			return 0;
+		}
+
+		foreach ( array( 'Reference', 'reference', 'ExtId' ) as $key ) {
+			if ( empty( $payload[ $key ] ) || ! is_scalar( $payload[ $key ] ) ) {
+				continue;
+			}
+
+			$reference = (string) $payload[ $key ];
+
+			if ( preg_match( '/^(\d+)(?:-|$)/', $reference, $matches ) ) {
+				$order = wc_get_order( (int) $matches[1] );
+
+				if ( $order ) {
+					return (int) $order->get_id();
+				}
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Collect possible transaction IDs from a webhook payload.
+	 *
+	 * @param array $payload Webhook payload.
+	 *
+	 * @return array Candidate IDs.
+	 */
+	private function transactionCandidates( $payload ) {
+		$keys = array( 'TransactionId', 'TransactionID', 'Transaction', 'IntId', 'Id', 'PaymentId', 'ExtId' );
+		$out  = array();
+
+		foreach ( $keys as $key ) {
+			if ( isset( $payload[ $key ] ) && is_scalar( $payload[ $key ] ) ) {
+				$value = sanitize_text_field( (string) $payload[ $key ] );
+
+				if ( '' !== $value ) {
+					$out[] = $value;
+				}
+			}
+		}
+
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * Return the first non-empty scalar value for a list of keys.
+	 *
+	 * @param array $payload Webhook payload.
+	 * @param array $keys    Candidate keys.
+	 *
+	 * @return string
+	 */
+	private function firstValue( $payload, $keys ) {
+		foreach ( $keys as $key ) {
+			if ( isset( $payload[ $key ] ) && is_scalar( $payload[ $key ] ) ) {
+				$value = sanitize_text_field( (string) $payload[ $key ] );
+
+				if ( '' !== $value ) {
+					return $value;
+				}
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Simple per-IP rate limit to protect the public endpoint.
+	 *
+	 * Allows 120 requests per 5 minutes per IP, which is far above Lemonway's
+	 * normal delivery volume but stops trivial flooding.
+	 *
+	 * @return bool True when the caller has exceeded the limit.
+	 */
+	private function isRateLimited() {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+
+		$key   = 'lemonway_webhook_rate_' . md5( $ip );
+		$count = (int) get_transient( $key );
+
+		if ( $count >= 120 ) {
+			return true;
+		}
+
+		set_transient( $key, $count + 1, 5 * MINUTE_IN_SECONDS );
+
+		return false;
+	}
+
+	/**
+	 * Check the webhook token against the configured secret.
+	 *
+	 * Accepts the x-lemonway-token header, a ?token= query arg, or a bearer token.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @param string          $secret  Configured secret.
+	 *
+	 * @return bool
+	 */
+	private function isAuthorized( WP_REST_Request $request, $secret ) {
+		$provided = (string) $request->get_header( 'x-lemonway-token' );
+
+		if ( '' === $provided ) {
+			$provided = (string) $request->get_param( 'token' );
+		}
+
+		if ( '' === $provided ) {
+			$authorization = (string) $request->get_header( 'authorization' );
+
+			if ( 0 === stripos( $authorization, 'bearer ' ) ) {
+				$provided = trim( substr( $authorization, 7 ) );
+			}
+		}
+
+		return '' !== $provided && hash_equals( (string) $secret, $provided );
+	}
+}
