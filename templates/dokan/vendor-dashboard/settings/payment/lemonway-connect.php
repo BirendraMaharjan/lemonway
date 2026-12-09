@@ -105,9 +105,15 @@ if ( $lw_onboarding['can_accept_payments'] ) :
 			</button>
 		<?php endif; ?>
 	</div>
-<?php elseif ( 'action_required' === $lw_onboarding['state'] ) : ?>
+<?php elseif ( ! empty( $lw_onboarding['can_continue_onboarding'] ) ) : ?>
 	<p class="lemonway-onboarding-hint">
-		<?php esc_html_e( 'Continue to the secure Lemonway form to update your information or re-upload the required documents.', 'lemonway' ); ?>
+		<?php if ( 'rejected' === $lw_onboarding['state'] ) : ?>
+			<?php esc_html_e( 'Your previous verification was not accepted. Continue to the secure Lemonway form to try again, or contact support if you are unable to continue.', 'lemonway' ); ?>
+		<?php elseif ( 'under_review' === $lw_onboarding['state'] ) : ?>
+			<?php esc_html_e( 'Your onboarding is not complete yet. Continue to the secure Lemonway form to finish providing your information, or pick up where you left off.', 'lemonway' ); ?>
+		<?php else : ?>
+			<?php esc_html_e( 'Continue to the secure Lemonway form to update your information or re-upload the required documents.', 'lemonway' ); ?>
+		<?php endif; ?>
 	</p>
 
 	<div class="bottom-actions">

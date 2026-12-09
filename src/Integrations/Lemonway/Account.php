@@ -303,9 +303,23 @@ class Account extends Api {
 		$onboarding     = false;
 
 		/**
-		 * 1. Need to resend required info
+		 * 1. Need to (re)send required info. Covers every status where the
+		 * vendor still has to provide information/documents, matching
+		 * Account::resumeOnboarding().
 		 */
-		if ( 'AWAITING_INFORMATION' === $account_status ) {
+		if (
+			in_array(
+				$account_status,
+				array(
+					'AWAITING_INFORMATION',
+					'INFORMATION_COLLECTION_IN_PROGRESS',
+					'CREATION_IN_PROGRESS',
+					'IDENTITY_VERIFICATION_IN_PROGRESS',
+					'IDENTITY_VERIFICATION_ABANDONED',
+				),
+				true
+			)
+		) {
 
 			$payload                = $args['data'];
 			$payload['accountId']   = sanitize_text_field( $account_id );
@@ -402,9 +416,20 @@ class Account extends Api {
 		}
 
 		/**
-		 * 2. No resumable session: start a new one when Lemonway awaits info.
+		 * 2. No resumable session: start a new one for every profile status
+		 * where the vendor still has to provide information/documents.
+		 * UNDER_ANALYSIS / ACCEPTED / DENIED are intentionally excluded:
+		 * Lemonway is reviewing, already finished, or has rejected them.
 		 */
-		if ( 'AWAITING_INFORMATION' === $profile_status ) {
+		$resumable_statuses = array(
+			'AWAITING_INFORMATION',
+			'INFORMATION_COLLECTION_IN_PROGRESS',
+			'CREATION_IN_PROGRESS',
+			'IDENTITY_VERIFICATION_IN_PROGRESS',
+			'IDENTITY_VERIFICATION_ABANDONED',
+		);
+
+		if ( in_array( $profile_status, $resumable_statuses, true ) ) {
 			$result = $this->createLegalAccount( is_array( $settings ) ? $settings : array(), $account_id );
 
 			if ( is_wp_error( $result ) ) {
@@ -698,7 +723,7 @@ class Account extends Api {
 				'tone'                => 'info',
 				'icon'                => 'dashicons-update',
 				'label'               => esc_html__( 'Verification in progress', 'lemonway' ),
-				'description'         => esc_html__( 'Lemonway is reviewing your information. You will be able to receive payouts once verification is complete.', 'lemonway' ),
+				'description'         => esc_html__( 'Your onboarding is not complete yet. Lemonway may still be waiting for information from you, or is reviewing what you submitted.', 'lemonway' ),
 				'action_required'     => false,
 				'can_accept_payments' => false,
 			),
@@ -750,6 +775,14 @@ class Account extends Api {
 		);
 
 		$state_data = $states[ $state ] ?? $states['error'];
+
+		// An unfinished onboarding can be continued/resumed unless it is
+		// blocked or the status itself could not be retrieved.
+		$state_data['can_continue_onboarding'] = in_array(
+			$state_data['state'],
+			array( 'under_review', 'action_required', 'rejected' ),
+			true
+		);
 
 		$state_data['account_status'] = $state_data['account_status'] ?? '';
 		$state_data['profile_status'] = $state_data['profile_status'] ?? '';
