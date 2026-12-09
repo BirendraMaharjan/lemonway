@@ -25,9 +25,19 @@ class Webhook {
 	/**
 	 * Notification categories handled by the onboarding/vendor pipeline.
 	 *
+	 * Includes the wallet categories: 8 (wallet status changed), 13 (blocked
+	 * wallet) and 52 (wallet creation state changed).
+	 *
 	 * @var array
 	 */
 	private const ONBOARDING_CATEGORIES = array( '8', '9', '13', '49', '50', '52', '53', '54' );
+
+	/**
+	 * Notification categories that report a wallet status change.
+	 *
+	 * @var array
+	 */
+	private const WALLET_CATEGORIES = array( '8', '13', '52' );
 
 	/**
 	 * Notification categories handled by the payment/order pipeline.
@@ -181,18 +191,36 @@ class Webhook {
 	 * @param array $payload Webhook payload.
 	 */
 	private function refreshVendorOnboarding( $payload ) {
+		$category = isset( $payload['NotifCategory'] )
+			? sanitize_text_field( (string) $payload['NotifCategory'] )
+			: '';
+
 		$account_id = $this->firstValue( $payload, array( 'AccountID', 'AccountId', 'accountID' ) );
+		$vendor_ids = '' !== $account_id ? $this->findVendorsByAccountId( $account_id ) : array();
 
-		if ( '' === $account_id ) {
-			return;
+		// Wallet notifications (8/13) may identify the wallet instead of the
+		// legal account, so fall back to a wallet ID lookup.
+		if ( empty( $vendor_ids ) ) {
+			$wallet_candidates = array( 'WalletID', 'WalletId', 'AccountID', 'AccountId', 'IntId', 'ExtId' );
+
+			foreach ( $wallet_candidates as $key ) {
+				if ( ! isset( $payload[ $key ] ) || ! is_scalar( $payload[ $key ] ) ) {
+					continue;
+				}
+
+				$vendor_ids = $this->findVendorsByWalletId( sanitize_text_field( (string) $payload[ $key ] ) );
+
+				if ( ! empty( $vendor_ids ) ) {
+					break;
+				}
+			}
 		}
-
-		$vendor_ids = $this->findVendorsByAccountId( $account_id );
 
 		if ( empty( $vendor_ids ) ) {
 			Helper::log(
 				array(
 					'Message'    => 'No vendor found for webhook account.',
+					'Category'   => $category,
 					'Account ID' => $account_id,
 				),
 				'Webhook',
@@ -206,8 +234,57 @@ class Webhook {
 		$account = new Account();
 
 		foreach ( $vendor_ids as $vendor_id ) {
+			// Resolve the legal account ID (payload value or stored meta).
+			$legal_account_id = Helper::getMerchantAccountId( $vendor_id );
+
+			if ( '' === (string) $legal_account_id ) {
+				$legal_account_id = Helper::getMerchantAccountId( $vendor_id, ! Helper::isTestMode() );
+			}
+
+			if ( '' === (string) $legal_account_id ) {
+				$legal_account_id = $account_id;
+			}
+
+			$wallet_id = Helper::getMerchantId( $vendor_id );
+
 			// Force a fresh read so the cached status and vendor UI update.
-			$account->getOnboardingStatus( $account_id, Helper::getMerchantId( $vendor_id ), true );
+			$status = $account->getOnboardingStatus( $legal_account_id, $wallet_id, true );
+
+			// Persist a newly created wallet ID immediately; the account
+			// status sync only stores it once the account is ACCEPTED.
+			if ( ! empty( $status['wallet_id'] ) && empty( $wallet_id ) ) {
+				Helper::updateMerchantId( $vendor_id, $status['wallet_id'] );
+
+				Helper::log(
+					array(
+						'Message'   => 'Persisted Lemonway wallet ID discovered via webhook refresh.',
+						'Vendor ID' => $vendor_id,
+						'Wallet ID' => $status['wallet_id'],
+					),
+					'Webhook',
+					'info',
+					'webhook'
+				);
+			}
+
+			if ( in_array( $category, self::WALLET_CATEGORIES, true ) ) {
+				Helper::log(
+					array(
+						'Message'          => 'Wallet status refreshed from Lemonway API.',
+						'Category'         => $category,
+						'Payload Status'   => isset( $payload['Status'] ) && is_scalar( $payload['Status'] )
+							? sanitize_text_field( (string) $payload['Status'] )
+							: '',
+						'Vendor ID'        => $vendor_id,
+						'Wallet ID'        => $status['wallet_id'] ?? '',
+						'Wallet Status'    => $status['wallet_status'] ?? '',
+						'Onboarding State' => $status['state'] ?? '',
+					),
+					'Webhook',
+					'info',
+					'webhook'
+				);
+			}
 
 			/**
 			 * Persist a newly created wallet ID when the account was accepted.
@@ -293,6 +370,42 @@ class Webhook {
 					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 					'meta_key'   => Helper::getMerchantAccountIdKey( $test_mode ),
 					'meta_value' => $account_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+					'number'     => 20,
+					'fields'     => 'ID',
+				)
+			);
+
+			foreach ( $users as $user_id ) {
+				$vendor_ids[ (int) $user_id ] = (int) $user_id;
+			}
+		}
+
+		return array_values( $vendor_ids );
+	}
+
+	/**
+	 * Find vendors linked to a Lemonway wallet ID (test and live modes).
+	 *
+	 * Used by wallet notifications (categories 8/13), which may carry the
+	 * wallet ID rather than the legal account ID.
+	 *
+	 * @param string $wallet_id Lemonway wallet ID.
+	 *
+	 * @return array Vendor/user IDs.
+	 */
+	private function findVendorsByWalletId( $wallet_id ) {
+		$vendor_ids = array();
+
+		if ( '' === (string) $wallet_id ) {
+			return $vendor_ids;
+		}
+
+		foreach ( array( true, false ) as $test_mode ) {
+			$users = get_users(
+				array(
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+					'meta_key'   => Helper::getMerchantKey( $test_mode ),
+					'meta_value' => $wallet_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 					'number'     => 20,
 					'fields'     => 'ID',
 				)

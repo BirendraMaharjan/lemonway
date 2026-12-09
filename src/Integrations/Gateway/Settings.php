@@ -322,7 +322,7 @@ class Settings {
 				'type'        => 'title',
 				'description' => sprintf(
 					/* translators: %s: Lemonway webhook URL (with token when configured). */
-					__( 'Add this URL in Lemonway Dashboard → Developers → Notifications, then enable the profile-status and payment notifications: %s. Webhooks only trigger a fresh API check; they never change an order or vendor on their own.', 'lemonway' ),
+					__( 'Add this URL in Lemonway Dashboard → Developers → Notifications, then enable the profile-status (49, 50), wallet-status (8, 13, 52) and payment notifications: %s. Webhooks only trigger a fresh API check; they never change an order or vendor on their own.', 'lemonway' ),
 					'<code>' . esc_html( $webhook_url ) . '</code>'
 				),
 			),
