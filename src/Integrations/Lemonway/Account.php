@@ -612,7 +612,11 @@ class Account extends Api {
 
 		if ( is_wp_error( $response ) ) {
 			// Never expose raw API errors to the vendor and never cache them.
-			return $this->onboardingState( 'error' );
+			$state               = $this->onboardingState( 'error' );
+			$state['account_id'] = $account_id;
+			$state['wallet_id']  = $wallet_id;
+
+			return $state;
 		}
 
 		$account_status = sanitize_text_field( (string) ( $response['status'] ?? '' ) );
@@ -635,9 +639,12 @@ class Account extends Api {
 
 		$status = $this->resolveOnboardingState( $account_status, $profile_status, $wallet_status );
 
-		$status['account_status'] = $account_status;
-		$status['profile_status'] = $profile_status;
-		$status['wallet_status']  = $wallet_status;
+		$status['account_status']  = $account_status;
+		$status['profile_status']  = $profile_status;
+		$status['wallet_status']   = $wallet_status;
+		$status['account_id']      = $account_id;
+		$status['wallet_id']       = $wallet_id;
+		$status['onboarding_id']   = sanitize_text_field( (string) ( $response['onboardingId'] ?? '' ) );
 
 		set_transient( $cache_key, $status, 5 * MINUTE_IN_SECONDS );
 
@@ -787,6 +794,9 @@ class Account extends Api {
 		$state_data['account_status'] = $state_data['account_status'] ?? '';
 		$state_data['profile_status'] = $state_data['profile_status'] ?? '';
 		$state_data['wallet_status']  = $state_data['wallet_status'] ?? '';
+		$state_data['account_id']     = $state_data['account_id'] ?? '';
+		$state_data['wallet_id']      = $state_data['wallet_id'] ?? '';
+		$state_data['onboarding_id']  = $state_data['onboarding_id'] ?? '';
 
 		return $state_data;
 	}

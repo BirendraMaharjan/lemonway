@@ -16,8 +16,7 @@ $lw_dokan         = $args;
 $lw_dokan_setting = $lw_dokan->setting_dokan;
 $lw_setting_data  = $lw_dokan->getLemonwaySettings();
 
-// Get merchant account details (fresh values, the constructor may have synced them).
-$lw_wallet_id  = Helper::getMerchantId( $lw_dokan->vendor_id );
+// Get merchant account ID (fresh value, the constructor may have synced it).
 $lw_account_id = Helper::getMerchantAccountId( $lw_dokan->vendor_id );
 
 // Allow the vendor to bypass the 5 minute status cache.
@@ -50,26 +49,21 @@ $lw_refresh_url = add_query_arg(
 	</div>
 </div>
 
-<?php
-if ( $lw_onboarding['can_accept_payments'] ) :
-	?>
-	<!-- Account Status Section -->
+<?php if ( 'not_started' !== $lw_onboarding['state'] ) : ?>
+	<!-- Lemonway account details: onboarding/account/profile/wallet status and IDs -->
 	<div class="lemonway-account-info">
 		<div class="lemonway-account-details">
-			<div class="lemonway-detail-item">
-				<strong><?php esc_html_e( 'Lemonway Wallet ID:', 'lemonway' ); ?></strong>
-				<span><?php echo esc_html( $lw_wallet_id ); ?></span>
-			</div>
-			<div class="lemonway-detail-item">
-				<strong><?php esc_html_e( 'Lemonway Account ID:', 'lemonway' ); ?></strong>
-				<span><?php echo esc_html( $lw_account_id ); ?></span>
-			</div>
 			<?php
 			echo wp_kses_post( $lw_dokan->lemonwayConnectionInfo( $lw_dokan->vendor_id ) );
 			?>
 		</div>
 	</div>
-<?php elseif ( 'not_started' === $lw_onboarding['state'] ) : ?>
+<?php endif; ?>
+
+<?php
+if ( $lw_onboarding['can_accept_payments'] ) :
+	// Approved: account details are shown above, nothing further to do.
+elseif ( 'not_started' === $lw_onboarding['state'] ) : ?>
 	<div class="lemonway-connecct-form">
 		<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
 		<?php $lw_dokan_setting->formStep( $lw_setting_data, 'information' ); ?>

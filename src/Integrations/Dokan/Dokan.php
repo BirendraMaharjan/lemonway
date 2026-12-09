@@ -351,17 +351,58 @@ class Dokan {
 		// Single API request shared by all statuses (cached for 5 minutes).
 		$status = $this->getOnboardingStatus( $vendor_id );
 
-		$account_status = ! empty( $status['account_status'] )
-			? $this->lemonway_api->accountStatus( $status['account_status'] )
+		// Resolve a human-readable label for a raw Lemonway status. Unknown
+		// (e.g. newly introduced) values fall back to the raw value itself.
+		$status_label = function ( $raw_value, $labels ) {
+			if ( '' === (string) $raw_value ) {
+				return esc_html__( 'N/A', 'lemonway' );
+			}
+
+			$label = $labels( (string) $raw_value );
+
+			return is_array( $label ) ? (string) $raw_value : $label;
+		};
+
+		$onboarding_status = ! empty( $status['label'] )
+			? $status['label']
 			: esc_html__( 'N/A', 'lemonway' );
 
-		$profile_status = ! empty( $status['profile_status'] )
-			? $this->lemonway_api->profileStatus( $status['profile_status'] )
-			: esc_html__( 'N/A', 'lemonway' );
+		$account_status = $status_label(
+			$status['account_status'] ?? '',
+			function ( $key ) {
+				return $this->lemonway_api->accountStatus( $key );
+			}
+		);
 
-		$wallet_status = ( '' !== (string) $status['wallet_status'] )
-			? $this->lemonway_api->walletStatus( $status['wallet_status'] )
-			: esc_html__( 'N/A', 'lemonway' );
+		$profile_status = $status_label(
+			$status['profile_status'] ?? '',
+			function ( $key ) {
+				return $this->lemonway_api->profileStatus( $key );
+			}
+		);
+
+		$wallet_status = $status_label(
+			$status['wallet_status'] ?? '',
+			function ( $key ) {
+				return $this->lemonway_api->walletStatus( $key );
+			}
+		);
+
+		// Fall back to the stored user meta for caches created before the
+		// IDs were added to the onboarding status array.
+		$account_id    = ! empty( $status['account_id'] )
+			? $status['account_id']
+			: Helper::getMerchantAccountId( $vendor_id );
+		$wallet_id     = ! empty( $status['wallet_id'] )
+			? $status['wallet_id']
+			: Helper::getMerchantId( $vendor_id );
+		$onboarding_id = ! empty( $status['onboarding_id'] )
+			? $status['onboarding_id']
+			: '';
+
+		$id_or_na = function ( $id ) {
+			return '' !== (string) $id ? (string) $id : esc_html__( 'N/A', 'lemonway' );
+		};
 
 		return sprintf(
 			'<div class="lemonway-connection-info">
@@ -377,13 +418,37 @@ class Dokan {
 							<strong>%5$s</strong>
 							<span>%6$s</span>
 						</p>
+						<p>
+							<strong>%7$s</strong>
+							<span>%8$s</span>
+						</p>
+						<p>
+							<strong>%9$s</strong>
+							<span>%10$s</span>
+						</p>
+						<p>
+							<strong>%11$s</strong>
+							<span>%12$s</span>
+						</p>
+						<p>
+							<strong>%13$s</strong>
+							<span>%14$s</span>
+						</p>
 					</div>',
+			esc_html__( 'Onboarding Status:', 'lemonway' ),
+			esc_html( $onboarding_status ),
 			esc_html__( 'Account Status:', 'lemonway' ),
-			esc_html( is_array( $account_status ) ? esc_html__( 'N/A', 'lemonway' ) : $account_status ),
+			esc_html( $account_status ),
 			esc_html__( 'Account Profile Status:', 'lemonway' ),
-			esc_html( is_array( $profile_status ) ? esc_html__( 'N/A', 'lemonway' ) : $profile_status ),
+			esc_html( $profile_status ),
 			esc_html__( 'Wallet Status:', 'lemonway' ),
-			esc_html( is_array( $wallet_status ) ? esc_html__( 'N/A', 'lemonway' ) : $wallet_status )
+			esc_html( $wallet_status ),
+			esc_html__( 'Lemonway Account ID:', 'lemonway' ),
+			esc_html( $id_or_na( $account_id ) ),
+			esc_html__( 'Lemonway Wallet ID:', 'lemonway' ),
+			esc_html( $id_or_na( $wallet_id ) ),
+			esc_html__( 'Onboarding ID:', 'lemonway' ),
+			esc_html( $id_or_na( $onboarding_id ) )
 		);
 	}
 
