@@ -36,7 +36,7 @@ class VendorProfile extends Dokan {
 		$post_data = array();
 		if ( isset( $_POST['settings']['lemonway'] ) ) {
 			$post_data = map_deep( wp_unslash( $_POST['settings']['lemonway'] ), 'sanitize_text_field' );
-		} elseif ( $form_step !== 'disconnect' ) {
+		} elseif ( ! in_array( $form_step, array( 'disconnect', 'resume_onboarding' ), true ) ) {
 			wp_send_json_error( __( 'Invalid Account Data', 'lemonway' ) );
 		}
 
@@ -49,6 +49,9 @@ class VendorProfile extends Dokan {
 		switch ( $form_step ) {
 			case 'disconnect':
 				$result = $this->disconnect();
+				break;
+			case 'resume_onboarding':
+				$result = $this->resumeOnboarding();
 				break;
 			case 'information':
 				$result = $this->information( $post_data );
@@ -116,6 +119,65 @@ class VendorProfile extends Dokan {
 			'msg'          => esc_html__( 'Disconnect Successfully!', 'lemonway' ),
 			'redirect_url' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
 			'btn_text'     => esc_html__( 'Redirecting...', 'lemonway' ),
+		);
+	}
+
+	/**
+	 * Resumes (or starts) a Lemonway onboarding session for the current vendor.
+	 *
+	 * Unlike information(), this does not require the vendor to submit the form
+	 * again. It reuses the stored Lemonway data and the account's onboardingId,
+	 * so the "Continue onboarding" button always resolves to a valid URL.
+	 *
+	 * @return array
+	 */
+	public function resumeOnboarding() {
+		$vendor_id = $this->vendor_id;
+
+		if ( ! $vendor_id ) {
+			wp_send_json_error( esc_html__( 'Vendor not found.', 'lemonway' ) );
+		}
+
+		$account_id = Helper::getMerchantAccountId( $vendor_id );
+
+		if ( ! $account_id ) {
+			wp_send_json_error( esc_html__( 'Lemonway account not found. Please start the onboarding again.', 'lemonway' ) );
+		}
+
+		$settings = $this->getLemonwaySettings( $vendor_id );
+		$result   = $this->account->resumeOnboarding( $account_id, $settings );
+
+		if ( is_wp_error( $result ) ) {
+			$error_message = $result->get_error_message();
+
+			if ( is_array( $error_message ) ) {
+				$error_message = $error_message['message'][0] ?? __( 'Unknown error.', 'lemonway' );
+			}
+
+			Helper::log(
+				array(
+					'Message'    => 'Lemonway onboarding resume failed',
+					'Vendor ID'  => $vendor_id,
+					'Account ID' => $account_id,
+					'Error'      => $error_message,
+				),
+				'Onboarding Resume',
+				'error',
+				'resume-onboarding'
+			);
+
+			wp_send_json_error( esc_html__( 'Unable to continue your Lemonway onboarding right now. Please try again later or contact support.', 'lemonway' ) );
+		}
+
+		if ( empty( $result['url'] ) ) {
+			wp_send_json_error( esc_html__( 'Unable to generate an onboarding link. Please try again later.', 'lemonway' ) );
+		}
+
+		return array(
+			'form_step'    => 'onboarding',
+			'msg'          => esc_html__( 'Redirecting to Lemonway Onboarding...', 'lemonway' ),
+			'redirect_url' => esc_url( $result['url'] ),
+			'btn_text'     => esc_html__( 'Onboarding...', 'lemonway' ),
 		);
 	}
 

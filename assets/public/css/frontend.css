@@ -308,6 +308,11 @@
   border-radius: 5px;
 }
 
+.lemonway-onboarding-hint {
+  margin: 0 0 1rem;
+  color: var(--lemonway-text-color);
+}
+
 .lemonway-settings-account-type-fields .form-check {
   display: inline-block;
 }
@@ -328,6 +333,72 @@
 
 .lemonway-status-badge {
   padding-bottom: 1rem;
+}
+
+.lemonway-onboarding-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  background: var(--lemonway-light-background-color);
+  border-left: 4px solid var(--lemonway-info-color);
+  border-radius: 5px;
+}
+.lemonway-onboarding-status .dashicons {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
+  margin-top: 2px;
+  color: var(--lemonway-info-color);
+}
+.lemonway-onboarding-status__content {
+  flex: 1 1 auto;
+}
+.lemonway-onboarding-status__label {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 0.25rem;
+}
+.lemonway-onboarding-status__description {
+  margin: 0;
+  color: var(--lemonway-text-color);
+}
+.lemonway-onboarding-status__refresh {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 13px;
+}
+.lemonway-onboarding-status--success {
+  border-left-color: var(--lemonway-success-color);
+}
+.lemonway-onboarding-status--success .dashicons {
+  color: var(--lemonway-success-color);
+}
+.lemonway-onboarding-status--warning {
+  border-left-color: var(--lemonway-warning-color);
+}
+.lemonway-onboarding-status--warning .dashicons {
+  color: var(--lemonway-warning-color);
+}
+.lemonway-onboarding-status--danger {
+  border-left-color: var(--lemonway-error-color);
+}
+.lemonway-onboarding-status--danger .dashicons {
+  color: var(--lemonway-error-color);
+}
+.lemonway-onboarding-status--info {
+  border-left-color: var(--lemonway-info-color);
+}
+.lemonway-onboarding-status--info .dashicons {
+  color: var(--lemonway-info-color);
+}
+.lemonway-onboarding-status--neutral {
+  border-left-color: var(--lemonway-light-border-color);
+}
+.lemonway-onboarding-status--neutral .dashicons {
+  color: var(--lemonway-light-text-color);
 }
 
 .lemonway-account-details .lemonway-detail-item {

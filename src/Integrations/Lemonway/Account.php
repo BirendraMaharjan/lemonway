@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Lemonway;
 
+use Lemonway\Integrations\Gateway\Helper;
 use WP_Error;
 
 /**
@@ -240,7 +241,13 @@ class Account extends Api {
 			*/
 
 			'data'   => array(
-				'redirectUrl'         => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
+				'redirectUrl'         => esc_url(
+					add_query_arg(
+						'lemonway-refresh',
+						'1',
+						dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' )
+					)
+				),
 				'legalEntity'         => array(
 					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
 					'type'               => sanitize_text_field( 'COMPANY' ),
@@ -303,7 +310,11 @@ class Account extends Api {
 			$payload                = $args['data'];
 			$payload['accountId']   = sanitize_text_field( $account_id );
 			$payload['redirectUrl'] = esc_url(
-				dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' )
+				add_query_arg(
+					'lemonway-refresh',
+					'1',
+					dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' )
+				)
 			);
 
 			$onboarding = $this->onboarding( null, $payload );
@@ -340,6 +351,75 @@ class Account extends Api {
 		}
 
 		return $this->makeRequest( $args );
+	}
+
+	/**
+	 * Resumes or starts a Lemonway onboarding session for an existing account.
+	 *
+	 * The account overview returns the current onboardingId (which changes for
+	 * KYC updates). When no session exists but Lemonway is awaiting information,
+	 * a new onboarding session is started using the stored vendor data.
+	 *
+	 * @param string $account_id Lemonway legal account ID.
+	 * @param array  $settings   Stored Lemonway vendor settings.
+	 *
+	 * @return array|WP_Error Onboarding response (contains `url`) or WP_Error.
+	 */
+	public function resumeOnboarding( $account_id, $settings = array() ) {
+		$account_id = sanitize_text_field( (string) $account_id );
+
+		if ( '' === $account_id ) {
+			return new WP_Error(
+				'account_id_missing',
+				__( 'Lemonway account ID is missing.', 'lemonway' )
+			);
+		}
+
+		$response = $this->getLegalAccount( $account_id );
+
+		if ( is_wp_error( $response ) ) {
+			return new WP_Error(
+				'account_unavailable',
+				__( 'Unable to retrieve your Lemonway account. Please try again later.', 'lemonway' )
+			);
+		}
+
+		$onboarding_id  = sanitize_text_field( (string) ( $response['onboardingId'] ?? '' ) );
+		$profile_status = sanitize_text_field( (string) ( $response['profiles'][0]['status']['type'] ?? '' ) );
+
+		/**
+		 * 1. Resume the existing session.
+		 *
+		 * The onboardingId changes for KYC updates, so always read it from the
+		 * account overview instead of relying on a stored value.
+		 */
+		if ( '' !== $onboarding_id ) {
+			$resume = $this->onboarding( $onboarding_id );
+
+			if ( ! is_wp_error( $resume ) && ! empty( $resume['url'] ) ) {
+				return $resume;
+			}
+		}
+
+		/**
+		 * 2. No resumable session: start a new one when Lemonway awaits info.
+		 */
+		if ( 'AWAITING_INFORMATION' === $profile_status ) {
+			$result = $this->createLegalAccount( is_array( $settings ) ? $settings : array(), $account_id );
+
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+
+			if ( is_array( $result ) && ! empty( $result['url'] ) ) {
+				return $result;
+			}
+		}
+
+		return new WP_Error(
+			'onboarding_unavailable',
+			__( 'No active onboarding session was found. Please contact support to continue your verification.', 'lemonway' )
+		);
 	}
 
 	public function getLegalAccount( $account_id ) {
@@ -435,6 +515,18 @@ class Account extends Api {
 		return $response['status'];
 	}
 
+	/**
+	 * Authoritative server-side check used before settling funds to a vendor.
+	 *
+	 * Uses the same resolver as the vendor profile so the "approved" state can
+	 * never drift from the actual settlement gate. The status is fetched fresh
+	 * (cache bypassed) because this guards a financial transfer.
+	 *
+	 * @param string $account_id Lemonway legal account ID.
+	 * @param string $wallet_id  Lemonway wallet ID (merchant ID).
+	 *
+	 * @return array{status: bool, message: string}
+	 */
 	public function hasPaymentAccept( $account_id, $wallet_id ) {
 		if ( empty( $account_id ) || empty( $wallet_id ) ) {
 			return array(
@@ -443,23 +535,9 @@ class Account extends Api {
 			);
 		}
 
-		$account_status = $this->getAccountStatus( $account_id );
-		if ( is_wp_error( $account_status ) ) {
-			return array(
-				'status'  => false,
-				'message' => $account_status->get_error_message(),
-			);
-		}
+		$status = $this->getOnboardingStatus( $account_id, $wallet_id, true );
 
-		$wallet_status = $this->getWalletStatus( $wallet_id );
-		if ( is_wp_error( $wallet_status ) ) {
-			return array(
-				'status'  => false,
-				'message' => $wallet_status->get_error_message(),
-			);
-		}
-
-		if ( $account_status === 'ACCEPTED' && $wallet_status === 6 ) {
+		if ( 'approved' === $status['state'] ) {
 			return array(
 				'status'  => true,
 				'message' => __( 'Vendor is ready to accept payments.', 'lemonway' ),
@@ -470,6 +548,214 @@ class Account extends Api {
 			'status'  => false,
 			'message' => __( 'Vendor has not accepted payments yet.', 'lemonway' ),
 		);
+	}
+
+	/**
+	 * Returns a normalized onboarding status for the vendor profile.
+	 *
+	 * This is the single source of truth for the onboarding state. It is used
+	 * for the vendor-facing display and, via {@see Account::hasPaymentAccept()},
+	 * for the server-side settlement gate.
+	 *
+	 * @param string      $account_id Lemonway legal account ID.
+	 * @param string|null $wallet_id  Lemonway wallet ID (merchant ID).
+	 * @param bool        $force      Whether to bypass the short-lived cache.
+	 *
+	 * @return array Normalized onboarding status.
+	 */
+	public function getOnboardingStatus( $account_id, $wallet_id = null, $force = false ) {
+		$account_id = sanitize_text_field( (string) $account_id );
+		$wallet_id  = sanitize_text_field( (string) $wallet_id );
+
+		if ( '' === $account_id ) {
+			return $this->onboardingState( 'not_started' );
+		}
+
+		$cache_key = 'lemonway_onboarding_' . md5(
+			$account_id . '|' . $wallet_id . '|' . ( Helper::isTestMode() ? 'test' : 'live' )
+		);
+
+		if ( ! $force ) {
+			$cached = get_transient( $cache_key );
+
+			if ( is_array( $cached ) && ! empty( $cached['state'] ) ) {
+				return $cached;
+			}
+		}
+
+		$response = $this->getLegalAccount( $account_id );
+
+		if ( is_wp_error( $response ) ) {
+			// Never expose raw API errors to the vendor and never cache them.
+			return $this->onboardingState( 'error' );
+		}
+
+		$account_status = sanitize_text_field( (string) ( $response['status'] ?? '' ) );
+		$profile_status = sanitize_text_field( (string) ( $response['profiles'][0]['status']['type'] ?? '' ) );
+
+		// Fall back to the wallet ID returned by the account when not stored yet.
+		if ( '' === $wallet_id && ! empty( $response['profiles'][0]['wallets'][0]['id'] ) ) {
+			$wallet_id = sanitize_text_field( (string) $response['profiles'][0]['wallets'][0]['id'] );
+		}
+
+		$wallet_status = '';
+
+		if ( '' !== $wallet_id ) {
+			$wallet = $this->getDetails( $wallet_id );
+
+			if ( is_array( $wallet ) && ! empty( $wallet['status'] ) ) {
+				$wallet_status = (string) $wallet['status'];
+			}
+		}
+
+		$status = $this->resolveOnboardingState( $account_status, $profile_status, $wallet_status );
+
+		$status['account_status'] = $account_status;
+		$status['profile_status'] = $profile_status;
+		$status['wallet_status']  = $wallet_status;
+
+		set_transient( $cache_key, $status, 5 * MINUTE_IN_SECONDS );
+
+		return $status;
+	}
+
+	/**
+	 * Resolves a single vendor-friendly onboarding state from Lemonway statuses.
+	 *
+	 * Account status: ACCEPTED | CREATED | DENIED | BLOCKED.
+	 * Profile status: ACCEPTED | AWAITING_INFORMATION | CREATION_IN_PROGRESS |
+	 *                 DENIED | IDENTITY_VERIFICATION_IN_PROGRESS |
+	 *                 IDENTITY_VERIFICATION_ABANDONED |
+	 *                 IDENTITY_VERIFICATION_ERROR |
+	 *                 INFORMATION_COLLECTION_IN_PROGRESS | REJECTED | UNDER_ANALYSIS.
+	 * Wallet status: numeric (6 = Active payment wallet).
+	 *
+	 * @param string $account_status Account status.
+	 * @param string $profile_status Profile status.
+	 * @param string $wallet_status  Wallet status.
+	 *
+	 * @return array Normalized onboarding state.
+	 */
+	private function resolveOnboardingState( $account_status, $profile_status, $wallet_status ) {
+		$wallet_status = (string) $wallet_status;
+
+		// Hard blocks first.
+		if ( 'BLOCKED' === $account_status || in_array( $wallet_status, array( '10', '12' ), true ) ) {
+			return $this->onboardingState( 'blocked' );
+		}
+
+		// Rejected / denied accounts.
+		if ( 'DENIED' === $account_status || in_array( $profile_status, array( 'DENIED', 'REJECTED' ), true ) ) {
+			return $this->onboardingState( 'rejected' );
+		}
+
+		// Identity verification error (action needed from Lemonway/support).
+		if ( 'IDENTITY_VERIFICATION_ERROR' === $profile_status ) {
+			return $this->onboardingState( 'error' );
+		}
+
+		// Fully verified and able to receive payouts.
+		if (
+			'ACCEPTED' === $account_status &&
+			'ACCEPTED' === $profile_status &&
+			'6' === $wallet_status
+		) {
+			return $this->onboardingState( 'approved' );
+		}
+
+		// Vendor still needs to provide information/documents.
+		if (
+			in_array( $profile_status, array( 'AWAITING_INFORMATION', 'IDENTITY_VERIFICATION_ABANDONED' ), true ) ||
+			in_array( $wallet_status, array( '2', '3', '8', '13' ), true )
+		) {
+			return $this->onboardingState( 'action_required' );
+		}
+
+		// Everything else is being processed by Lemonway.
+		return $this->onboardingState( 'under_review' );
+	}
+
+	/**
+	 * Returns the display definition for a normalized onboarding state.
+	 *
+	 * @param string $state Onboarding state key.
+	 *
+	 * @return array
+	 */
+	private function onboardingState( $state ) {
+		$states = array(
+			'not_started'     => array(
+				'state'               => 'not_started',
+				'tone'                => 'neutral',
+				'icon'                => 'dashicons-info-outline',
+				'label'               => esc_html__( 'Not connected', 'lemonway' ),
+				'description'         => esc_html__( 'Connect your Lemonway account to start receiving payouts.', 'lemonway' ),
+				'action_required'     => false,
+				'can_accept_payments' => false,
+			),
+			'under_review'    => array(
+				'state'               => 'under_review',
+				'tone'                => 'info',
+				'icon'                => 'dashicons-update',
+				'label'               => esc_html__( 'Verification in progress', 'lemonway' ),
+				'description'         => esc_html__( 'Lemonway is reviewing your information. You will be able to receive payouts once verification is complete.', 'lemonway' ),
+				'action_required'     => false,
+				'can_accept_payments' => false,
+			),
+			'action_required' => array(
+				'state'               => 'action_required',
+				'tone'                => 'warning',
+				'icon'                => 'dashicons-warning',
+				'label'               => esc_html__( 'Action required', 'lemonway' ),
+				'description'         => esc_html__( 'Some information or documents are missing. Continue the onboarding to complete verification.', 'lemonway' ),
+				'action_required'     => true,
+				'can_accept_payments' => false,
+			),
+			'approved'        => array(
+				'state'               => 'approved',
+				'tone'                => 'success',
+				'icon'                => 'dashicons-yes-alt',
+				'label'               => esc_html__( 'Connected', 'lemonway' ),
+				'description'         => esc_html__( 'Your Lemonway account is verified and ready to receive payouts.', 'lemonway' ),
+				'action_required'     => false,
+				'can_accept_payments' => true,
+			),
+			'rejected'        => array(
+				'state'               => 'rejected',
+				'tone'                => 'danger',
+				'icon'                => 'dashicons-dismiss',
+				'label'               => esc_html__( 'Verification rejected', 'lemonway' ),
+				'description'         => esc_html__( 'Your verification was rejected. Please contact support for assistance.', 'lemonway' ),
+				'action_required'     => true,
+				'can_accept_payments' => false,
+			),
+			'blocked'         => array(
+				'state'               => 'blocked',
+				'tone'                => 'danger',
+				'icon'                => 'dashicons-lock',
+				'label'               => esc_html__( 'Account blocked', 'lemonway' ),
+				'description'         => esc_html__( 'Your account is currently blocked. Please contact support for assistance.', 'lemonway' ),
+				'action_required'     => false,
+				'can_accept_payments' => false,
+			),
+			'error'           => array(
+				'state'               => 'error',
+				'tone'                => 'danger',
+				'icon'                => 'dashicons-warning',
+				'label'               => esc_html__( 'Status unavailable', 'lemonway' ),
+				'description'         => esc_html__( 'We could not retrieve your verification status right now. Please try again later.', 'lemonway' ),
+				'action_required'     => false,
+				'can_accept_payments' => false,
+			),
+		);
+
+		$state_data = $states[ $state ] ?? $states['error'];
+
+		$state_data['account_status'] = $state_data['account_status'] ?? '';
+		$state_data['profile_status'] = $state_data['profile_status'] ?? '';
+		$state_data['wallet_status']  = $state_data['wallet_status'] ?? '';
+
+		return $state_data;
 	}
 
 	/**

@@ -321,6 +321,25 @@ class Dokan {
 		return $method_info;
 	}
 
+	/**
+	 * Returns the normalized onboarding status for a vendor.
+	 *
+	 * @param int|null $vendor_id Vendor ID.
+	 * @param bool     $force     Whether to bypass the short-lived cache.
+	 *
+	 * @return array
+	 */
+	public function getOnboardingStatus( $vendor_id = null, $force = false ) {
+		if ( ! $vendor_id ) {
+			$vendor_id = $this->vendor_id;
+		}
+
+		$account_id = Helper::getMerchantAccountId( $vendor_id );
+		$wallet_id  = Helper::getMerchantId( $vendor_id );
+
+		return $this->account->getOnboardingStatus( $account_id, $wallet_id, $force );
+	}
+
 	public function lemonwayConnectionInfo( $vendor_id = null ) {
 
 		if ( ! $vendor_id ) {
@@ -328,20 +347,21 @@ class Dokan {
 				<p>' . esc_html__( 'Vendor ID is not provided.', 'lemonway' ) . '</p>
 			</div>';
 		}
-		$account_id = Helper::getMerchantAccountId( $vendor_id );
-		$wallet_id  = Helper::getMerchantId( $vendor_id );
 
-		if ( empty( $wallet_id ) ) {
-			do_action( 'lemonway_account_status_checking', $vendor_id );
-		}
+		// Single API request shared by all statuses (cached for 5 minutes).
+		$status = $this->getOnboardingStatus( $vendor_id );
 
-		if ( $this->lemonway_api->apiErrorMessage() ) {
-			return $this->lemonway_api->apiErrorMessage( true );
-		}
+		$account_status = ! empty( $status['account_status'] )
+			? $this->lemonway_api->accountStatus( $status['account_status'] )
+			: esc_html__( 'N/A', 'lemonway' );
 
-		$account_status         = $this->get_status_error_message( $this->account->getAccountStatus( $account_id, 'text' ) );
-		$account_profile_status = $this->get_status_error_message( $this->account->getProfileStatus( $account_id, 'text' ) );
-		$wallet_status          = $this->get_status_error_message( $this->account->getWalletStatus( $wallet_id, 'text' ) );
+		$profile_status = ! empty( $status['profile_status'] )
+			? $this->lemonway_api->profileStatus( $status['profile_status'] )
+			: esc_html__( 'N/A', 'lemonway' );
+
+		$wallet_status = ( '' !== (string) $status['wallet_status'] )
+			? $this->lemonway_api->walletStatus( $status['wallet_status'] )
+			: esc_html__( 'N/A', 'lemonway' );
 
 		return sprintf(
 			'<div class="lemonway-connection-info">
@@ -359,26 +379,12 @@ class Dokan {
 						</p>
 					</div>',
 			esc_html__( 'Account Status:', 'lemonway' ),
-			esc_html( $account_status ),
+			esc_html( is_array( $account_status ) ? esc_html__( 'N/A', 'lemonway' ) : $account_status ),
 			esc_html__( 'Account Profile Status:', 'lemonway' ),
-			esc_html( $account_profile_status ),
+			esc_html( is_array( $profile_status ) ? esc_html__( 'N/A', 'lemonway' ) : $profile_status ),
 			esc_html__( 'Wallet Status:', 'lemonway' ),
-			esc_html( $wallet_status )
+			esc_html( is_array( $wallet_status ) ? esc_html__( 'N/A', 'lemonway' ) : $wallet_status )
 		);
-	}
-
-	private function get_status_error_message( $response ) {
-		if ( ! is_wp_error( $response ) ) {
-			return $response;
-		}
-
-		$message = $response->get_error_message();
-
-		if ( is_array( $message ) && isset( $message['message'][0] ) ) {
-			return $message['message'][0];
-		}
-
-		return $message;
 	}
 
 
