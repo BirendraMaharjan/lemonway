@@ -1,1182 +1,1870 @@
-# Copyright (C) 2025 lemonway
-# This file is distributed under the same license as the lemonway package.
+# Copyright (C) 2026 Birendra maharjan
+# This file is distributed under the same license as the Lemonway plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: lemonway\n"
+"Project-Id-Version: Lemonway 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/lemonway\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language-Team: '\n"
-"Last-Translator: '\n"
-"POT-Creation-Date: 2025-04-08 08:39+0000\n"
-"Report-Msgid-Bugs-To: facebook.com/aegkr\n"
-"X-Poedit-Basepath: ..\n"
-"X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
-"X-Poedit-SearchPath-0: .\n"
-"X-Poedit-SearchPathExcluded-0: *.js\n"
-"X-Poedit-SourceCharset: UTF-8\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"POT-Creation-Date: 2026-12-22T07:12:58+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: lemonway\n"
 
-#: ../lemonway.php:52
-msgid "Lemonway is unable to find the Bootstrap class."
-msgstr ""
-
-#: ../lemonway.php:65
-msgid "Lemonway is unable to run the Bootstrap class."
-msgstr ""
-
-#. translators: %s: php class namespace
-#: ../src/Bootstrap.php:171
-msgid "Could not load class \"%s\". The \"init\" method is probably missing or try a `composer dumpautoload -o` to refresh the autoloader."
-msgstr ""
-
-#: ../src/Bootstrap.php:177
-msgid "Plugin initialize failed"
-msgstr ""
-
-#: ../src/Config/Plugin.php:48, ../src/Integrations/Gateway/Lemonway.php:143
+#. Plugin Name of the plugin
+#: lemonway.php:7
+#: src/Config/Plugin.php:48
+#: src/Integrations/Gateway/Lemonway.php:269
 msgid "Lemonway"
 msgstr ""
 
-#. translators: %1$1s: required php version, %2$2s: current php version
-#: ../src/Config/Requirements.php:65
-msgid "You must be using PHP %1$1s or greater. You are currently using PHP %2$2s."
+#. Description of the plugin
+#: lemonway.php:9
+msgid "A secure, compliant and modular solution to simplify payments for product, service and financial marketplaces in Europe"
 msgstr ""
 
-#. translators: 1: Required WordPress version, 2: Current WordPress version
-#: ../src/Config/Requirements.php:79
-msgid "You must be using WordPress %1$1s or greater. You are currently using WordPress %2$2s."
+#. Author of the plugin
+#: lemonway.php:11
+msgid "Birendra maharjan"
 msgstr ""
 
-#: ../src/App/Backend/Settings.php:54
-msgid "Settings"
+#: lemonway.php:54
+msgid "Lemonway is unable to find the Bootstrap class."
 msgstr ""
 
-#: ../src/App/Frontend/Enqueue.php:107
+#: lemonway.php:67
+msgid "Lemonway is unable to run the Bootstrap class."
+msgstr ""
+
+#: src/App/Backend/Enqueue.php:74
+#: src/App/Frontend/Enqueue.php:116
 msgid "Loading..."
 msgstr ""
 
+#: src/App/Backend/Settings.php:54
+msgid "Settings"
+msgstr ""
+
+#. translators: %s: php class namespace
+#: src/Bootstrap.php:171
+#, php-format
+msgid "Could not load class \"%s\". The \"init\" method is probably missing or try a `composer dumpautoload -o` to refresh the autoloader."
+msgstr ""
+
+#: src/Bootstrap.php:177
+msgid "Plugin initialize failed"
+msgstr ""
+
 #. translators: %s: request function
-#: ../src/Common/Traits/Requester.php:49
+#: src/Common/Traits/Requester.php:49
+#, php-format
 msgid "Unknown request type: %s"
 msgstr ""
 
-#: ../src/Common/Traits/Requester.php:52
+#: src/Common/Traits/Requester.php:52
 msgid "Classes are not being correctly requested"
 msgstr ""
 
-#: ../src/Common/Traits/Singleton.php:47, ../src/Common/Traits/Singleton.php:57
+#: src/Common/Traits/Singleton.php:47
+#: src/Common/Traits/Singleton.php:57
 msgid "Cheatin&#8217; huh?"
 msgstr ""
 
-#: ../src/Common/Utils/Errors.php:46
+#: src/Common/Utils/Errors.php:46
 msgid "&rsaquo; Fatal Error"
 msgstr ""
 
 #. translators: %s: file path
-#: ../src/Common/Utils/Errors.php:57, ../src/Common/Utils/Errors.php:94
+#: src/Common/Utils/Errors.php:57
+#: src/Common/Utils/Errors.php:94
+#, php-format
 msgid "Error source: %s"
 msgstr ""
 
-#: ../src/Common/Utils/Errors.php:83
+#: src/Common/Utils/Errors.php:83
 msgid "&rsaquo; Plugin Requirement"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Dokan.php:234
+#. translators: %1$1s: required php version, %2$2s: current php version
+#: src/Config/Requirements.php:65
+#: src/Config/Requirements.php:101
+#, php-format
+msgid "You must be using PHP %1$1s or greater. You are currently using PHP %2$2s."
+msgstr ""
+
+#. translators: 1: Required WordPress version, 2: Current WordPress version
+#. translators: %1$1s: required WordPress version, %2$2s: current WordPress version
+#: src/Config/Requirements.php:79
+#: src/Config/Requirements.php:112
+#, php-format
+msgid "You must be using WordPress %1$1s or greater. You are currently using WordPress %2$2s."
+msgstr ""
+
+#: src/Config/Requirements.php:99
+msgid "Invalid PHP version"
+msgstr ""
+
+#: src/Config/Requirements.php:110
+msgid "Invalid WordPress version"
+msgstr ""
+
+#: src/Integrations/Dokan/Admin/VendorProfile.php:63
+msgid "Update Lemonway"
+msgstr ""
+
+#: src/Integrations/Dokan/Admin/VendorProfile.php:116
+msgid "Vendor Settings"
+msgstr ""
+
+#: src/Integrations/Dokan/Admin/VendorProfile.php:134
+msgid "Insufficient user capabilities."
+msgstr ""
+
+#: src/Integrations/Dokan/Admin/VendorProfile.php:143
+msgid "Invalid vendor."
+msgstr ""
+
+#: src/Integrations/Dokan/Admin/VendorProfile.php:196
+msgid "Settings updated successfully."
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:291
 msgid "Setting"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Dokan.php:272
+#: src/Integrations/Dokan/Dokan.php:332
+#: src/Integrations/Lemonway/Account.php:931
 msgid "Connected"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Dokan.php:273, ../src/Integrations/Dokan/UserProfile.php:57
+#: src/Integrations/Dokan/Dokan.php:333
 msgid "Not Connected"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Dokan.php:277, ../templates/dokan-payment-template.php:32
+#: src/Integrations/Dokan/Dokan.php:337
 msgid "Connect"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Dokan.php:444
+#: src/Integrations/Dokan/Dokan.php:367
+msgid "Vendor ID is not provided."
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:378
+#: src/Integrations/Dokan/Dokan.php:388
+#: src/Integrations/Dokan/Dokan.php:424
+#: src/Integrations/Lemonway/Api.php:522
+msgid "N/A"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:458
+msgid "Onboarding Status:"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:460
+msgid "Account Status:"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:462
+msgid "Account Profile Status:"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:464
+msgid "Wallet Status:"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:466
+msgid "Lemonway Account ID:"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:468
+msgid "Lemonway Wallet ID:"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:470
+msgid "Onboarding ID:"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:594
+msgid "Updated Documents"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:611
 msgid "Status:"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Dokan.php:448
-msgid "Document Comments:"
+#: src/Integrations/Dokan/Dokan.php:615
+msgid "Details:"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Refund.php:80, ../src/Integrations/Dokan/Refund.php:262, ../src/Integrations/Dokan/Refund.php:304, ../src/Integrations/Dokan/Refund.php:327
+#: src/Integrations/Dokan/Dokan.php:647
+msgid "Lemonway Balance:"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:655
+msgid "Vendor Lemonway details"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:661
+msgid "Merchant Wallet ID"
+msgstr ""
+
+#: src/Integrations/Dokan/Dokan.php:674
+msgid "Merchant Account ID"
+msgstr ""
+
+#: src/Integrations/Dokan/Refund.php:46
+msgid "Refund has been successful."
+msgstr ""
+
+#: src/Integrations/Dokan/Refund.php:85
+#: src/Integrations/Dokan/Refund.php:264
+#: src/Integrations/Dokan/Refund.php:307
+#: src/Integrations/Dokan/Refund.php:329
 msgid "Refund has been canceled."
 msgstr ""
 
-#: ../src/Integrations/Dokan/Refund.php:82, ../src/Integrations/Dokan/Refund.php:103, ../src/Integrations/Dokan/Refund.php:264, ../src/Integrations/Dokan/Refund.php:306, ../src/Integrations/Dokan/Refund.php:330, ../src/Integrations/Dokan/Withdraw.php:217
+#: src/Integrations/Dokan/Refund.php:86
+#: src/Integrations/Dokan/Refund.php:106
+#: src/Integrations/Dokan/Refund.php:265
+#: src/Integrations/Dokan/Refund.php:308
+#: src/Integrations/Dokan/Refund.php:330
+#: src/Integrations/Dokan/Withdraw.php:480
 msgid "Reason: "
 msgstr ""
 
-#: ../src/Integrations/Dokan/Refund.php:101
+#: src/Integrations/Dokan/Refund.php:105
 msgid "Automatic refund is not possible for this order."
 msgstr ""
 
-#. translators: 1: Refund amount 2: Refund transaction id 3: Refund message
-#: ../src/Integrations/Dokan/Refund.php:123
-msgid "Refunded and settlement: %1$s. Refund ID: %2$s. Reason - %3$s"
+#: src/Integrations/Dokan/Refund.php:124
+msgid "Refunded and settlement has been successful."
 msgstr ""
 
-#: ../src/Integrations/Dokan/Refund.php:187
+#: src/Integrations/Dokan/Refund.php:194
 msgid "This refund is not allowed to approve"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Refund.php:211
+#: src/Integrations/Dokan/Refund.php:215
 msgid "Refund has been canceled. No Lemonway transaction id is found"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Refund.php:232
+#: src/Integrations/Dokan/Refund.php:235
 msgid "Refund has been canceled. No Lemonway Merchant id is found."
 msgstr ""
 
-#: ../src/Integrations/Dokan/Refund.php:265
+#. translators: %s: Lemonway account balance formatted as a currency string.
+#: src/Integrations/Dokan/Refund.php:268
+#, php-format
 msgid "Amount is more than your Lemonway account balance (Lemonway balance: %s)."
 msgstr ""
 
 #. translators: 1: Refund amount 2: Refund transaction id 3: Refund message
-#: ../src/Integrations/Dokan/Refund.php:351
-msgid "Refunded from account: %1$s. Refund ID: %2$s. Reason - %3$s"
+#: src/Integrations/Dokan/Refund.php:351
+#, php-format
+msgid "Refunded Amount: %1$s. Refund Transaction ID: %2$s. Reason - %3$s"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Refund.php:394
+#: src/Integrations/Dokan/Refund.php:404
 msgid "Refund has been canceled. Refund Failed"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:90, ../src/Integrations/Dokan/UserProfile.php:63
+#: src/Integrations/Dokan/ReturnWarranty.php:125
+msgid "No Refund"
+msgstr ""
+
+#: src/Integrations/Dokan/ReturnWarranty.php:126
+msgid "Refund"
+msgstr ""
+
+#: src/Integrations/Dokan/ReturnWarranty.php:148
+msgid "Request Refund"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:90
+#: src/Integrations/Dokan/SettingDokan.php:110
 msgid "Email"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:91
+#: src/Integrations/Dokan/SettingDokan.php:91
+#: src/Integrations/Dokan/SettingDokan.php:111
 msgid "Your email address"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:94
+#: src/Integrations/Dokan/SettingDokan.php:94
+#: src/Integrations/Dokan/SettingDokan.php:114
 msgid "Invalid email address"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:100, ../src/Integrations/Dokan/SettingDokan.php:167, ../src/Integrations/Dokan/UserProfile.php:88
+#: src/Integrations/Dokan/SettingDokan.php:100
+#: src/Integrations/Dokan/SettingDokan.php:191
 msgid "Date of Birth"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:102, ../src/Integrations/Dokan/SettingDokan.php:169
+#: src/Integrations/Dokan/SettingDokan.php:102
+#: src/Integrations/Dokan/SettingDokan.php:193
 msgid "Invalid Date of Birth"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:110, ../src/Integrations/Dokan/SettingDokan.php:111, ../src/Integrations/Gateway/Settings.php:205
-msgid "Title"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:120
-msgid "Invalid Account Title"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:126, ../src/Integrations/Dokan/UserProfile.php:69
+#: src/Integrations/Dokan/SettingDokan.php:120
 msgid "First Name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:127
+#: src/Integrations/Dokan/SettingDokan.php:121
 msgid "Your first name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:130
+#: src/Integrations/Dokan/SettingDokan.php:124
 msgid "Invalid first name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:136
+#: src/Integrations/Dokan/SettingDokan.php:130
 msgid "Last Name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:137
+#: src/Integrations/Dokan/SettingDokan.php:131
 msgid "Your last name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:140
+#: src/Integrations/Dokan/SettingDokan.php:134
 msgid "Invalid last name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:146
-msgid "Phone number"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:147
-msgid "Your phone number"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:150
-msgid "Invalid phone name"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:156
-msgid "Mobile number"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:157
-msgid "Your mobile number"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:160, ../src/Integrations/Dokan/SettingDokan.php:179
-msgid "Invalid mobile name"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:175, ../src/Integrations/Dokan/SettingDokan.php:176
-msgid "City of birth"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:185
-msgid "Country of birth"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:188, ../src/Integrations/Dokan/SettingDokan.php:235
-msgid "Select Country"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:189
-msgid "Invalid country of birth"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:195, ../src/Integrations/Dokan/UserProfile.php:81
-msgid "Nationality"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:197
-msgid "Select Nationality"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:200
-msgid "Invalid Nationality"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:206
-msgid "Address"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:207
-msgid "Your address"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:215
-msgid "Postal Code"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:216
-msgid "Your Postal Code"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:224
-msgid "Your City"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:225
-msgid "Your city"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:233
-msgid "Country"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:238
-msgid "Invalid Country"
-msgstr ""
-
-#: ../src/Integrations/Dokan/SettingDokan.php:244
+#: src/Integrations/Dokan/SettingDokan.php:140
 msgid "Company Name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:245
+#: src/Integrations/Dokan/SettingDokan.php:141
 msgid "Company name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:248
+#: src/Integrations/Dokan/SettingDokan.php:144
 msgid "Invalid Company name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:254, ../src/Integrations/Dokan/SettingDokan.php:255
-msgid "Company Description"
+#: src/Integrations/Dokan/SettingDokan.php:150
+msgid "Nationality"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:258
-msgid "Invalid Company Description"
+#: src/Integrations/Dokan/SettingDokan.php:152
+msgid "Select Nationality"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:264, ../src/Integrations/Dokan/SettingDokan.php:265
-msgid "Company Website URL"
+#: src/Integrations/Dokan/SettingDokan.php:155
+msgid "Invalid Nationality"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:268, ../src/Integrations/Lemonway/Api.php:495
-msgid "Invalid Website URL"
+#: src/Integrations/Dokan/SettingDokan.php:161
+#: src/Integrations/Dokan/SettingDokan.php:162
+msgid "Company Registration Number"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:274, ../src/Integrations/Dokan/SettingDokan.php:275
-msgid "Company identification number"
+#: src/Integrations/Dokan/SettingDokan.php:165
+msgid "Invalid Company Registration Number"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:278
-msgid "Invalid Company identification number"
+#: src/Integrations/Dokan/SettingDokan.php:171
+#: src/Integrations/Dokan/SettingDokan.php:173
+msgid "Company Registration Date"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:284
+#: src/Integrations/Dokan/SettingDokan.php:175
+msgid "Select Company Registration Date"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:180
+msgid "Company Registration Country"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:182
+#: src/Integrations/Dokan/SettingDokan.php:203
+msgid "Select Country"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:185
+msgid "Invalid Country"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:195
+msgid "Select Date of Birth"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:200
+msgid "Country of birth"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:204
+msgid "Invalid country of birth"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:210
 msgid "Terms and Conditions - Santerris"
 msgstr ""
 
 #. translators: %1$s is the link to the terms and policies page, %2$s is the text 'Terms & Policies'
-#: ../src/Integrations/Dokan/SettingDokan.php:285, ../src/Integrations/Dokan/SettingDokan.php:295
+#: src/Integrations/Dokan/SettingDokan.php:211
+#: src/Integrations/Dokan/SettingDokan.php:223
+#, php-format
 msgid "I have read and agree to the website %1$s"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:285, ../src/Integrations/Dokan/SettingDokan.php:295
+#. translators: %1$s is the link to the terms and policies page, %2$s is the text 'Terms & Policies'
+#: src/Integrations/Dokan/SettingDokan.php:211
+#: src/Integrations/Dokan/SettingDokan.php:227
 msgid " Terms & Policies"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:288
+#: src/Integrations/Dokan/SettingDokan.php:214
 msgid "Please read and accept the terms and conditions."
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:294
+#: src/Integrations/Dokan/SettingDokan.php:220
 msgid "Terms & Policies - Lemonway"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:298
+#: src/Integrations/Dokan/SettingDokan.php:232
 msgid "Please read and accept the terms and conditions of Lemonway."
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:308
+#: src/Integrations/Dokan/SettingDokan.php:242
 msgid "If you have previously uploaded a document in a reserved slot(0-13) and need to upload another document of the same type, use the slot Other."
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:309
+#: src/Integrations/Dokan/SettingDokan.php:243
 msgid "Please select a document type."
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:310
+#: src/Integrations/Dokan/SettingDokan.php:244
 msgid "Select document"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:318
+#: src/Integrations/Dokan/SettingDokan.php:252
+#: src/Integrations/Dokan/SettingDokan.php:317
 msgid "Use JPG, JPEG, PNG or PDF"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:319
+#: src/Integrations/Dokan/SettingDokan.php:253
+#: src/Integrations/Dokan/SettingDokan.php:318
 msgid "Please select a document."
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:330
+#: src/Integrations/Dokan/SettingDokan.php:264
 msgid "Registered Bank Account Owner"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:331, ../src/Integrations/Dokan/SettingDokan.php:410
+#: src/Integrations/Dokan/SettingDokan.php:265
+#: src/Integrations/Dokan/SettingDokan.php:344
 msgid "First and Last name, or Company Name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:334, ../src/Integrations/Dokan/SettingDokan.php:413, ../src/Integrations/Dokan/SettingDokan.php:423
+#: src/Integrations/Dokan/SettingDokan.php:268
+#: src/Integrations/Dokan/SettingDokan.php:347
+#: src/Integrations/Dokan/SettingDokan.php:357
 msgid "Invalid Account Owner"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:340, ../src/Integrations/Dokan/SettingDokan.php:341, ../src/Integrations/Dokan/SettingDokan.php:439
+#: src/Integrations/Dokan/SettingDokan.php:274
+#: src/Integrations/Dokan/SettingDokan.php:275
+#: src/Integrations/Dokan/SettingDokan.php:373
 msgid "Bank BIC/SWIFT codes"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:344, ../src/Integrations/Dokan/SettingDokan.php:443
+#: src/Integrations/Dokan/SettingDokan.php:278
+#: src/Integrations/Dokan/SettingDokan.php:377
 msgid "Invalid Bank BIC/SWIFT codes"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:350, ../src/Integrations/Dokan/SettingDokan.php:351
+#: src/Integrations/Dokan/SettingDokan.php:284
+#: src/Integrations/Dokan/SettingDokan.php:285
 msgid "IBAN Number"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:354
+#: src/Integrations/Dokan/SettingDokan.php:288
 msgid "Invalid IBAN Number"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:360, ../src/Integrations/Dokan/SettingDokan.php:361
-msgid "Bank Address Line 1"
+#: src/Integrations/Dokan/SettingDokan.php:294
+#: src/Integrations/Dokan/SettingDokan.php:295
+msgid "Bank Address Line"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:364, ../src/Integrations/Dokan/SettingDokan.php:463
+#: src/Integrations/Dokan/SettingDokan.php:298
+#: src/Integrations/Dokan/SettingDokan.php:397
 msgid "Invalid bank country"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:370, ../src/Integrations/Dokan/SettingDokan.php:371
-msgid "Bank Address Line 2"
+#: src/Integrations/Dokan/SettingDokan.php:307
+msgid "IBAN Document"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:373, ../src/Integrations/Dokan/SettingDokan.php:473, ../src/Integrations/Dokan/SettingDokan.php:483, ../src/Integrations/Dokan/SettingDokan.php:493, ../src/Integrations/Dokan/SettingDokan.php:503
-msgid "Invalid Bank Branch code"
+#: src/Integrations/Dokan/SettingDokan.php:308
+msgid "Invalid document type."
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:394, ../src/Integrations/Dokan/SettingDokan.php:395
+#: src/Integrations/Dokan/SettingDokan.php:316
+msgid "Upload the proof of IBAN"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:328
+#: src/Integrations/Dokan/SettingDokan.php:329
 msgid "Account Type"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:403
+#: src/Integrations/Dokan/SettingDokan.php:337
 msgid "Invalid Account Type"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:409
+#: src/Integrations/Dokan/SettingDokan.php:343
 msgid "Bank Holder Name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:419, ../src/Integrations/Dokan/SettingDokan.php:420
+#: src/Integrations/Dokan/SettingDokan.php:353
+#: src/Integrations/Dokan/SettingDokan.php:354
 msgid "Bank Account Number"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:429
+#: src/Integrations/Dokan/SettingDokan.php:363
 msgid "Bank Holder country"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:430, ../src/Integrations/Dokan/SettingDokan.php:450
+#: src/Integrations/Dokan/SettingDokan.php:364
+#: src/Integrations/Dokan/SettingDokan.php:384
 msgid "Your bank holder country"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:433, ../src/Integrations/Dokan/SettingDokan.php:453
+#: src/Integrations/Dokan/SettingDokan.php:367
+#: src/Integrations/Dokan/SettingDokan.php:387
 msgid "Invalid country"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:440
+#: src/Integrations/Dokan/SettingDokan.php:374
 msgid "Your Bank BIC/SWIFT codes"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:449
+#: src/Integrations/Dokan/SettingDokan.php:383
 msgid "Bank Name"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:459
+#: src/Integrations/Dokan/SettingDokan.php:393
 msgid "Bank country"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:460
+#: src/Integrations/Dokan/SettingDokan.php:394
 msgid "Your bank country"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:469, ../src/Integrations/Dokan/SettingDokan.php:470, ../src/Integrations/Dokan/SettingDokan.php:480, ../src/Integrations/Dokan/SettingDokan.php:490, ../src/Integrations/Dokan/SettingDokan.php:500
+#: src/Integrations/Dokan/SettingDokan.php:403
+#: src/Integrations/Dokan/SettingDokan.php:404
+#: src/Integrations/Dokan/SettingDokan.php:414
+#: src/Integrations/Dokan/SettingDokan.php:424
+#: src/Integrations/Dokan/SettingDokan.php:434
 msgid "Bank Branch code"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:479
+#: src/Integrations/Dokan/SettingDokan.php:407
+#: src/Integrations/Dokan/SettingDokan.php:417
+#: src/Integrations/Dokan/SettingDokan.php:427
+#: src/Integrations/Dokan/SettingDokan.php:437
+msgid "Invalid Bank Branch code"
+msgstr ""
+
+#: src/Integrations/Dokan/SettingDokan.php:413
 msgid "Bank Branch Street Address"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:489
+#: src/Integrations/Dokan/SettingDokan.php:423
 msgid "Bank Branch Zip Code"
 msgstr ""
 
-#: ../src/Integrations/Dokan/SettingDokan.php:499
+#: src/Integrations/Dokan/SettingDokan.php:433
 msgid "Bank Branch City"
 msgstr ""
 
-#: ../src/Integrations/Dokan/UserProfile.php:49
-msgid "Lemonway Payment Options"
-msgstr ""
-
-#: ../src/Integrations/Dokan/UserProfile.php:75
-msgid "Lastname Name"
-msgstr ""
-
-#: ../src/Integrations/Dokan/UserProfile.php:94
-msgid "Address Country"
-msgstr ""
-
-#: ../src/Integrations/Dokan/UserProfile.php:100
-msgid "Account/Merchant ID"
-msgstr ""
-
-#: ../src/Integrations/Dokan/UserProfile.php:106
-msgid "Account Internal ID"
-msgstr ""
-
-#: ../src/Integrations/Dokan/UserProfile.php:111
-msgid "Terms and Conditions"
-msgstr ""
-
-#: ../src/Integrations/Dokan/UserProfile.php:116
-msgid "Terms & Policies"
-msgstr ""
-
-#: ../src/Integrations/Dokan/UserProfile.php:122
-msgid "Documents"
-msgstr ""
-
-#: ../src/Integrations/Dokan/VendorProfile.php:28, ../src/Integrations/Dokan/VendorProfile.php:286
+#: src/Integrations/Dokan/VendorProfile.php:28
 msgid "Are you cheating?"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:32, ../src/Integrations/Dokan/VendorProfile.php:43
+#: src/Integrations/Dokan/VendorProfile.php:32
+#: src/Integrations/Dokan/VendorProfile.php:45
 msgid "Invalid Account Data"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:40
-msgid "Invalid Account Data provided"
+#: src/Integrations/Dokan/VendorProfile.php:37
+msgid "You are not allowed to change payment settings."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:73
+#: src/Integrations/Dokan/VendorProfile.php:80
 msgid "Your information has been saved successfully"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:96, ../src/Integrations/Dokan/VendorProfile.php:197, ../src/Integrations/Dokan/VendorProfile.php:265, ../src/Integrations/Dokan/VendorProfile.php:347, ../src/Integrations/Dokan/VendorProfile.php:515, ../src/Integrations/Dokan/VendorProfile.php:573
+#: src/Integrations/Dokan/VendorProfile.php:91
+#: src/Integrations/Dokan/VendorProfile.php:155
+#: src/Integrations/Dokan/VendorProfile.php:383
+msgid "Unknown error."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:109
+#: src/Integrations/Dokan/VendorProfile.php:139
+#: src/Integrations/Dokan/VendorProfile.php:270
+#: src/Integrations/Dokan/VendorProfile.php:338
+#: src/Integrations/Dokan/VendorProfile.php:523
+#: src/Integrations/Dokan/VendorProfile.php:794
+#: src/Integrations/Dokan/VendorProfile.php:840
+#: src/Integrations/Dokan/VendorProfile.php:912
 msgid "Vendor not found."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:107
+#: src/Integrations/Dokan/VendorProfile.php:120
 msgid "Disconnect Successfully!"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:109, ../src/Integrations/Dokan/VendorProfile.php:188, ../src/Integrations/Dokan/VendorProfile.php:294, ../src/Integrations/Dokan/VendorProfile.php:391
+#: src/Integrations/Dokan/VendorProfile.php:122
+#: src/Integrations/Dokan/VendorProfile.php:259
+#: src/Integrations/Dokan/VendorProfile.php:578
 msgid "Redirecting..."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:123
+#: src/Integrations/Dokan/VendorProfile.php:145
+msgid "Lemonway account not found. Please start the onboarding again."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:170
+msgid "Unable to continue your Lemonway onboarding right now. Please try again later or contact support."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:174
+msgid "Unable to generate an onboarding link. Please try again later."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:179
+#: src/Integrations/Dokan/VendorProfile.php:432
+msgid "Redirecting to Lemonway Onboarding..."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:181
+#: src/Integrations/Dokan/VendorProfile.php:434
+msgid "Onboarding..."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:195
+#: src/Integrations/Dokan/VendorProfile.php:351
 msgid "Invalid email address."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:134
+#: src/Integrations/Dokan/VendorProfile.php:206
 msgid "Please fill out all required fields with valid data."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:135
+#: src/Integrations/Dokan/VendorProfile.php:207
 msgid "Connect Account"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:141
+#: src/Integrations/Dokan/VendorProfile.php:213
 msgid "The email address is already in use. Please enter a Date of Birth to verify Account."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:142
+#: src/Integrations/Dokan/VendorProfile.php:214
 msgid "Verify Account"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:157, ../src/Integrations/Dokan/VendorProfile.php:276, ../src/Integrations/Dokan/VendorProfile.php:355, ../src/Integrations/Dokan/VendorProfile.php:525
+#: src/Integrations/Dokan/VendorProfile.php:229
+#: src/Integrations/Dokan/VendorProfile.php:363
+#: src/Integrations/Dokan/VendorProfile.php:537
+#: src/Integrations/Dokan/VendorProfile.php:804
+#: src/Integrations/Dokan/VendorProfile.php:854
 msgid "Invalid"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:171
-msgid "The email address and date of birth don\'t match."
+#: src/Integrations/Dokan/VendorProfile.php:243
+msgid "The email address and date of birth don\\'t match."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:186
+#: src/Integrations/Dokan/VendorProfile.php:257
 msgid "Connect Successfully!"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:301
-msgid "Account has been created. Please upload document for KYC verification."
-msgstr ""
-
-#: ../src/Integrations/Dokan/VendorProfile.php:302, ../templates/dokan-bank-form.php:56, ../templates/dokan-payment-form.php:42, ../templates/dokan-payment-form.php:105, ../templates/dokan-payment-template.php:43
-msgid "Upload Document"
-msgstr ""
-
-#: ../src/Integrations/Dokan/VendorProfile.php:292
-msgid "Account has been updated."
-msgstr ""
-
-#: ../src/Integrations/Dokan/VendorProfile.php:320
+#: src/Integrations/Dokan/VendorProfile.php:444
 msgid "Lemonway account processing error."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:324
-msgid "Lemonway account error."
+#: src/Integrations/Dokan/VendorProfile.php:468
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:31
+msgid "Continue Lemonway Onboarding"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:389
-msgid "Document upload successful. KYC verification is currently in process."
+#: src/Integrations/Dokan/VendorProfile.php:485
+msgid "Company Registration Number: Invalid Company Registration Number"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:404
-msgid "Sorry, only JPG, JPEG, PNG, & PDF files are allowed."
+#: src/Integrations/Dokan/VendorProfile.php:489
+msgid "Company Registration Date: Invalid Company Registration Date"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:407
-msgid "Sorry, your file is too small. Minimum size is 100 KB."
+#: src/Integrations/Dokan/VendorProfile.php:493
+msgid "Date of Birth: Invalid Date of Birth"
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:410
-msgid "Sorry, your file is too large."
-msgstr ""
-
-#: ../src/Integrations/Dokan/VendorProfile.php:422
-msgid "Document upload failed. Please try again later."
-msgstr ""
-
-#: ../src/Integrations/Dokan/VendorProfile.php:424
-msgid "Document upload failed. This type of document has already been uploaded."
-msgstr ""
-
-#: ../src/Integrations/Dokan/VendorProfile.php:431
-msgid "Document upload failed."
-msgstr ""
-
-#: ../src/Integrations/Dokan/VendorProfile.php:521, ../src/Integrations/Dokan/VendorProfile.php:578, ../src/Integrations/Dokan/VendorProfile.php:589
+#: src/Integrations/Dokan/VendorProfile.php:529
+#: src/Integrations/Dokan/VendorProfile.php:800
+#: src/Integrations/Dokan/VendorProfile.php:846
+#: src/Integrations/Dokan/VendorProfile.php:917
+#: src/Integrations/Dokan/VendorProfile.php:927
 msgid "Merchant not found."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:551
+#: src/Integrations/Dokan/VendorProfile.php:576
+msgid "Document upload successful. KYC verification is currently in process."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:587
+msgid "Invalid file."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:598
+msgid "Sorry, only JPG, JPEG, PNG, & PDF files are allowed."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:601
+msgid "Sorry, your file is too small. Minimum size is 100 KB."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:604
+msgid "Sorry, your file is too large."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:620
+msgid "Sorry, only valid JPG, JPEG, PNG, & PDF files are allowed."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:639
+msgid "This document has already been uploaded."
+msgstr ""
+
+#. translators: %s: document label
+#: src/Integrations/Dokan/VendorProfile.php:646
+#, php-format
+msgid "%1$s: %2$s"
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:654
+msgid "Document upload failed."
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:830
 msgid "Bank Link successful."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:553
+#: src/Integrations/Dokan/VendorProfile.php:832
+#: src/Integrations/Dokan/VendorProfile.php:894
 msgid "Reloading..."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:560
+#: src/Integrations/Dokan/VendorProfile.php:892
+msgid "Upload successful"
+msgstr ""
+
+#: src/Integrations/Dokan/VendorProfile.php:901
 msgid "Nonce verification failed."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:566
+#: src/Integrations/Dokan/VendorProfile.php:907
 msgid "IBAN ID missing."
 msgstr ""
 
-#: ../src/Integrations/Dokan/VendorProfile.php:587
+#: src/Integrations/Dokan/VendorProfile.php:925
 msgid "IBAN has been deactivated."
 msgstr ""
 
-#: ../src/Integrations/Dokan/Withdraw.php:56, ../src/Integrations/Dokan/Withdraw.php:77
-msgid "Please reload and try later."
+#: src/Integrations/Dokan/VendorProfile.php:951
+msgid "Upload directory is not writable."
 msgstr ""
 
-#: ../src/Integrations/Dokan/Withdraw.php:62
-msgid "Lemonway Balance:"
-msgstr ""
-
-#: ../src/Integrations/Dokan/Withdraw.php:83
-msgid "Please connect your bank account first."
-msgstr ""
-
-#: ../src/Integrations/Dokan/Withdraw.php:84, ../templates/dokan-payment-template.php:45
-msgid "Link Bank"
-msgstr ""
-
-#: ../src/Integrations/Dokan/Withdraw.php:96
+#: src/Integrations/Dokan/Withdraw.php:115
 msgid "IBAN has not been verified yet."
 msgstr ""
 
-#: ../src/Integrations/Dokan/Withdraw.php:123
+#: src/Integrations/Dokan/Withdraw.php:119
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:35
+msgid "Status: "
+msgstr ""
+
+#: src/Integrations/Dokan/Withdraw.php:128
+msgid "Please connect your bank account first."
+msgstr ""
+
+#: src/Integrations/Dokan/Withdraw.php:135
+#: templates/dokan/vendor-dashboard/settings/payment/payment.php:27
+msgid "Link Bank"
+msgstr ""
+
+#: src/Integrations/Dokan/Withdraw.php:178
+#: src/Integrations/Dokan/Withdraw.php:329
+msgid "Withdraw has been successful."
+msgstr ""
+
+#: src/Integrations/Dokan/Withdraw.php:186
+#: src/Integrations/Dokan/Withdraw.php:383
 msgid "Withdrawal has been canceled. Reason: No Lemonway Merchant id is found"
 msgstr ""
 
-#: ../src/Integrations/Dokan/Withdraw.php:144
+#: src/Integrations/Dokan/Withdraw.php:209
+#: src/Integrations/Dokan/Withdraw.php:403
 msgid "Withdrawal has been canceled. Reason: No Lemonway IBAN id is found."
 msgstr ""
 
-#: ../src/Integrations/Dokan/Withdraw.php:162
+#: src/Integrations/Dokan/Withdraw.php:231
+#: src/Integrations/Dokan/Withdraw.php:422
 msgid "Withdrawal has been canceled. Reason: IBAN has not been verified yet."
 msgstr ""
 
-#: ../src/Integrations/Dokan/Withdraw.php:192, ../src/Integrations/Dokan/Withdraw.php:213
+#: src/Integrations/Dokan/Withdraw.php:263
+msgid "$this->iban->withdraw API Data"
+msgstr ""
+
+#: src/Integrations/Dokan/Withdraw.php:277
+#: src/Integrations/Dokan/Withdraw.php:306
+#: src/Integrations/Dokan/Withdraw.php:453
+#: src/Integrations/Dokan/Withdraw.php:475
 msgid "Withdrawal has been canceled."
 msgstr ""
 
-#. translators: 1: Withdraw amount
-#: ../src/Integrations/Dokan/Withdraw.php:234
-msgid "Withdraw for amount: %s"
+#: src/Integrations/Dokan/Withdraw.php:311
+msgid "Reason: Withdraw status: "
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:70
+#: src/Integrations/Dokan/Withdraw.php:495
+msgid "Withdraw has been successful!"
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:93
 msgid "Payment Status:"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:71, ../src/Integrations/Lemonway/Api.php:407
+#: src/Integrations/Gateway/Handler.php:94
+#: src/Integrations/Lemonway/Api.php:450
 msgid "Pending"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:87
+#: src/Integrations/Gateway/Handler.php:111
 msgid "Please be aware of that the payment is still in the status \"pending\"."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:98
+#: src/Integrations/Gateway/Handler.php:113
+msgid "Reason:"
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:127
 msgid "Payment status note: "
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:99
+#: src/Integrations/Gateway/Handler.php:128
 msgid "Please be aware that the payment is still in the status \"pending\"."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:153, ../src/Integrations/Gateway/Handler.php:310, ../src/Integrations/Gateway/Handler.php:367
+#: src/Integrations/Gateway/Handler.php:182
+#: src/Integrations/Gateway/Handler.php:367
 msgid "Payment has been unsuccessful!"
 msgstr ""
 
 #. translators: %s: vendor products
-#: ../src/Integrations/Gateway/Handler.php:234
+#: src/Integrations/Gateway/Handler.php:287
+#, php-format
 msgid "<strong>Error!</strong> Remove product %s and continue checkout, this product/vendor is not eligible to be paid with Lemonway"
 msgstr ""
 
 #. translators: 1) Product title.
-#: ../src/Integrations/Gateway/Handler.php:268
+#: src/Integrations/Gateway/Handler.php:321
+#, php-format
 msgid "<strong>Error!</strong> Could not add product %1$s to cart, this product/vendor is not eligible to be paid with %2$s"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:329, ../src/Integrations/Gateway/Handler.php:350
+#: src/Integrations/Gateway/Handler.php:388
+#: src/Integrations/Gateway/Handler.php:412
 msgid "Payment has been failed."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:376
-msgid "Payment has been pending!"
+#: src/Integrations/Gateway/Handler.php:438
+msgid "Payment has been successful!"
 msgstr ""
 
-#. translators: %s: Transaction ID
-#: ../src/Integrations/Gateway/Handler.php:385
-msgid "Lemonway payment transaction id %s. Payment Status: %s"
+#: src/Integrations/Gateway/Handler.php:450
+msgid "Payment failed due to a Lemonway error."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:444
+#: src/Integrations/Gateway/Handler.php:457
+msgid "Your payment is pending. Please wait for confirmation."
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:465
+msgid "Payment has failed due to PSP error."
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:473
+msgid "Payment was cancelled by customer."
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:480
+msgid "Payment validation is pending. Please wait for confirmation."
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:487
+msgid "Payment failed due to unknown status."
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:546
 msgid "Order id not found."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:453
+#: src/Integrations/Gateway/Handler.php:555
+#: src/Integrations/Gateway/Settings.php:340
 msgid "Order not found."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Handler.php:462
+#: src/Integrations/Gateway/Handler.php:564
 msgid "Lemonway transaction id not found."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Helper.php:85, ../src/Integrations/Gateway/Settings.php:208
+#: src/Integrations/Gateway/Handler.php:595
+#: src/Integrations/Gateway/Lemonway.php:237
+msgid "Card"
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:596
+#: src/Integrations/Gateway/Lemonway.php:238
+msgid "PayPal"
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:597
+msgid "Pay By Bank"
+msgstr ""
+
+#: src/Integrations/Gateway/Handler.php:598
+#: src/Integrations/Gateway/Lemonway.php:240
+#: templates/payment-form.php:183
+#: templates/payment-form.php:188
+msgid "Apple Pay"
+msgstr ""
+
+#: src/Integrations/Gateway/Helper.php:85
+#: src/Integrations/Gateway/Settings.php:207
 msgid "Lemonway Payment"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Lemonway.php:177
+#: src/Integrations/Gateway/Lemonway.php:239
+msgid "Pay By Bank Transfer"
+msgstr ""
+
+#: src/Integrations/Gateway/Lemonway.php:303
 msgid "Payment error: No valid order found."
 msgstr ""
 
-#. translators: %s: Order ID
-#: ../src/Integrations/Gateway/Lemonway.php:193
-msgid "Lemonway %s payment pending: Order #%s."
-msgstr ""
-
-#. translators: %1$s: Error message from payment gateway
-#: ../src/Integrations/Gateway/Lemonway.php:198
-msgid "Error while creating lemonway payment order: %1$s"
+#: src/Integrations/Gateway/Lemonway.php:316
+msgid "Subscriptions can only be purchased using Card."
 msgstr ""
 
 #. translators: %s: Order ID
-#: ../src/Integrations/Gateway/Lemonway.php:254, ../src/Integrations/Gateway/Lemonway.php:339
+#: src/Integrations/Gateway/Lemonway.php:364
+#, php-format
+msgid "Lemonway %1$s payment pending: Order #%2$s."
+msgstr ""
+
+#. translators: %s: Order ID
+#: src/Integrations/Gateway/Lemonway.php:462
+#: src/Integrations/Gateway/Lemonway.php:551
+#: src/Integrations/Gateway/Lemonway.php:578
+#: src/Integrations/Gateway/Lemonway.php:617
+#, php-format
 msgid "Order number %s"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Lemonway.php:352
+#: src/Integrations/Gateway/Lemonway.php:630
 msgid "Refund failed."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:39
+#. Translators: %s: Transaction ID
+#: src/Integrations/Gateway/Lemonway.php:651
+#, php-format
+msgid "Lemonway transaction ID: %s"
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:39
 msgid "Lemonway Transaction Details:"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:47
-msgid "Lemonway Transaction Pending Details:"
-msgstr ""
-
-#: ../src/Integrations/Gateway/Settings.php:55
-msgid "Lemonway Transaction Error Details:"
-msgstr ""
-
-#: ../src/Integrations/Gateway/Settings.php:63
+#: src/Integrations/Gateway/Settings.php:45
 msgid "Lemonway Settlement Details:"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:71
+#: src/Integrations/Gateway/Settings.php:51
 msgid "Lemonway Refund Details:"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:79
+#: src/Integrations/Gateway/Settings.php:57
 msgid "Lemonway Refund Settlement Details:"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:91, ../src/Integrations/Gateway/Settings.php:109, ../src/Integrations/Gateway/Settings.php:127, ../src/Integrations/Gateway/Settings.php:145, ../src/Integrations/Gateway/Settings.php:163, ../src/Integrations/Gateway/Settings.php:181
+#: src/Integrations/Gateway/Settings.php:65
+msgid "Lemonway Details:"
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:77
+#: src/Integrations/Gateway/Settings.php:96
+#: src/Integrations/Gateway/Settings.php:115
+#: src/Integrations/Gateway/Settings.php:134
+#: src/Integrations/Gateway/Settings.php:153
+#: src/Integrations/Gateway/Settings.php:172
 msgid "No order found."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:100, ../src/Integrations/Gateway/Settings.php:118, ../src/Integrations/Gateway/Settings.php:136, ../src/Integrations/Gateway/Settings.php:154, ../src/Integrations/Gateway/Settings.php:172, ../src/Integrations/Gateway/Settings.php:190
+#: src/Integrations/Gateway/Settings.php:87
+#: src/Integrations/Gateway/Settings.php:106
+#: src/Integrations/Gateway/Settings.php:125
+#: src/Integrations/Gateway/Settings.php:144
+#: src/Integrations/Gateway/Settings.php:163
+#: src/Integrations/Gateway/Settings.php:182
 msgid "No history available."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:200, ../src/Integrations/Gateway/Settings.php:227
+#: src/Integrations/Gateway/Settings.php:199
+#: src/Integrations/Gateway/Settings.php:235
 msgid "Enable/Disable"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:207
+#: src/Integrations/Gateway/Settings.php:204
+msgid "Title"
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:206
 msgid "This controls the title which the user sees during checkout."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:212
+#: src/Integrations/Gateway/Settings.php:211
 msgid "Description"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:214
+#: src/Integrations/Gateway/Settings.php:213
 msgid "Payment method description that the customer will see on your checkout."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:219
+#: src/Integrations/Gateway/Settings.php:218
 msgid "Instructions"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:221
+#: src/Integrations/Gateway/Settings.php:220
 msgid "Instructions that will be added to the thank you page and emails."
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:226, ../src/Integrations/Lemonway/Api.php:342
+#: src/Integrations/Gateway/Settings.php:225
+msgid "Payments"
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:227
+msgid "Select which payment methods to enable."
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:234
+#: src/Integrations/Lemonway/Api.php:384
 msgid "Sandbox"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:231
+#: src/Integrations/Gateway/Settings.php:239
 msgid "Live/Production Lemonway Details:"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:235, ../src/Integrations/Gateway/Settings.php:260
+#: src/Integrations/Gateway/Settings.php:243
+#: src/Integrations/Gateway/Settings.php:276
 msgid "PSU-IP-Address"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:239, ../src/Integrations/Gateway/Settings.php:264
+#: src/Integrations/Gateway/Settings.php:247
+#: src/Integrations/Gateway/Settings.php:280
 msgid "API Endpoint"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:243, ../src/Integrations/Gateway/Settings.php:268
+#: src/Integrations/Gateway/Settings.php:251
+#: src/Integrations/Gateway/Settings.php:284
 msgid "API Key"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:247, ../src/Integrations/Gateway/Settings.php:272
+#: src/Integrations/Gateway/Settings.php:255
+#: src/Integrations/Gateway/Settings.php:288
 msgid "Technical Account Id"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:252, ../src/Integrations/Gateway/Settings.php:277
+#: src/Integrations/Gateway/Settings.php:260
+#: src/Integrations/Gateway/Settings.php:293
 msgid "Paypal client Id"
 msgstr ""
 
-#: ../src/Integrations/Gateway/Settings.php:256
+#: src/Integrations/Gateway/Settings.php:264
+#: src/Integrations/Gateway/Settings.php:297
+msgid "Site Name for Apple Pay"
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:268
+#: src/Integrations/Gateway/Settings.php:301
+msgid "Site URL for Apple Pay"
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:272
 msgid "Test/Sandbox Lemonway Details:"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:332
+#: src/Integrations/Gateway/Settings.php:305
+msgid "Webhooks"
+msgstr ""
+
+#. translators: %s: Lemonway webhook URL (with token when configured).
+#: src/Integrations/Gateway/Settings.php:309
+#, php-format
+msgid "Add this URL in Lemonway Dashboard → Developers → Notifications, then enable the profile-status (49, 50), wallet-status (8, 13, 52) and payment notifications: %s. Webhooks only trigger a fresh API check; they never change an order or vendor on their own."
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:314
+msgid "Webhook Secret"
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:316
+msgid "Required shared secret. It is added to the URL above as ?token=... A strong secret is generated automatically when empty. You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended)."
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:332
+msgid "You do not have permission to view this."
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:363
+msgid "Transaction Details"
+msgstr ""
+
+#: src/Integrations/Gateway/Settings.php:380
+msgid "Settlement Details"
+msgstr ""
+
+#: src/Integrations/Gateway/Subscriptions.php:103
+#: src/Integrations/Gateway/Subscriptions.php:144
+#: src/Integrations/Gateway/Subscriptions.php:177
+msgid "Lemonway subscription renewal payment failed."
+msgstr ""
+
+#. translators: %s: site name.
+#: src/Integrations/Gateway/Webhook.php:389
+#, php-format
+msgid "[%s] Lemonway onboarding update"
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:274
+msgid "Unable to retrieve valid legal account status."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:368
+#: src/Integrations/Lemonway/Account.php:460
+msgid "Lemonway account ID is missing."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:377
+#: src/Integrations/Lemonway/Account.php:482
+msgid "Unable to retrieve your Lemonway account. Please try again later."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:429
+msgid "No active onboarding session was found. Please contact support to continue your verification."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:641
+msgid "Unable to retrieve account status from the response."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:670
+msgid "Unable to retrieve account profile status from the response."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:697
+msgid "Unable to retrieve merchant/wallet status from the response."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:724
+msgid "Account ID or Wallet ID is missing."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:733
+msgid "Vendor is ready to accept payments."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:739
+msgid "Vendor has not accepted payments yet."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:904
+msgid "Not connected"
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:905
+msgid "Connect your Lemonway account to start receiving payouts."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:913
+msgid "Verification in progress"
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:914
+msgid "Your onboarding is not complete yet. Lemonway may still be waiting for information from you, or is reviewing what you submitted."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:922
+msgid "Action required"
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:923
+msgid "Some information or documents are missing. Continue the onboarding to complete verification."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:932
+msgid "Your Lemonway account is verified and ready to receive payouts."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:940
+msgid "Verification rejected"
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:941
+msgid "Your verification was rejected. Please contact support for assistance."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:949
+msgid "Account blocked"
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:950
+msgid "Your account is currently blocked. Please contact support for assistance."
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:958
+msgid "Status unavailable"
+msgstr ""
+
+#: src/Integrations/Lemonway/Account.php:959
+msgid "We could not retrieve your verification status right now. Please try again later."
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:374
 msgid "Invalid Lemonway Payment Data"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:342
+#: src/Integrations/Lemonway/Api.php:384
 msgid "Production"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:356
+#: src/Integrations/Lemonway/Api.php:398
 msgid "Lemonway API Endpoints status"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:357
+#: src/Integrations/Lemonway/Api.php:399
 msgid "Environment"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:359
+#: src/Integrations/Lemonway/Api.php:401
 msgid "Code"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:361
+#: src/Integrations/Lemonway/Api.php:403
 msgid "Error Message"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:377
+#: src/Integrations/Lemonway/Api.php:420
 msgid "ID card (both sides in one file)"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:378
+#: src/Integrations/Lemonway/Api.php:421
 msgid "Proof of address"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:379
+#: src/Integrations/Lemonway/Api.php:422
 msgid "Scan of a proof of IBAN"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:380
+#: src/Integrations/Lemonway/Api.php:423
 msgid "Passport (European Union)"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:381
+#: src/Integrations/Lemonway/Api.php:424
 msgid "Passport (outside the European Union)"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:382
+#: src/Integrations/Lemonway/Api.php:425
 msgid "Residence permit (both sides in one file)"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:383
+#: src/Integrations/Lemonway/Api.php:426
 msgid "Other document type"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:384
+#: src/Integrations/Lemonway/Api.php:427
 msgid "Official company registration document (Kbis extract or equivalent)"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:385
+#: src/Integrations/Lemonway/Api.php:428
 msgid "Driver licence (both sides in one file)"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:386
+#: src/Integrations/Lemonway/Api.php:429
 msgid "Status"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:387
+#: src/Integrations/Lemonway/Api.php:430
 msgid "Selfie"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:388
+#: src/Integrations/Lemonway/Api.php:431
 msgid "SDD mandate"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:406
+#: src/Integrations/Lemonway/Api.php:449
 msgid "Success"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:408
+#: src/Integrations/Lemonway/Api.php:451
 msgid "Error PSP"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:409
+#: src/Integrations/Lemonway/Api.php:452
 msgid "Cancelled"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:410
+#: src/Integrations/Lemonway/Api.php:453
 msgid "Authorized"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:428
+#: src/Integrations/Lemonway/Api.php:472
 msgid "Waiting for manual verification"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:429
+#: src/Integrations/Lemonway/Api.php:473
+#: src/Integrations/Lemonway/Api.php:585
+#: src/Integrations/Lemonway/Api.php:606
 msgid "Accepted"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:430
+#: src/Integrations/Lemonway/Api.php:474
+#: src/Integrations/Lemonway/Api.php:614
 msgid "Rejected"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:431
+#: src/Integrations/Lemonway/Api.php:475
 msgid "Rejected: Unreadable by human"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:432
+#: src/Integrations/Lemonway/Api.php:476
 msgid "Rejected: Expired document"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:433
+#: src/Integrations/Lemonway/Api.php:477
 msgid "Rejected: Wrong type of document"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:434
+#: src/Integrations/Lemonway/Api.php:478
 msgid "Rejected: Wrong holder name"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:435
+#: src/Integrations/Lemonway/Api.php:479
 msgid "Rejected: Duplicated document"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:446
+#: src/Integrations/Lemonway/Api.php:490
 msgid "Other"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:447
+#: src/Integrations/Lemonway/Api.php:491
 msgid "IBAN"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:448
+#: src/Integrations/Lemonway/Api.php:492
 msgid "BBAN/RIB"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:458
+#: src/Integrations/Lemonway/Api.php:503
 msgid "None"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:459
+#: src/Integrations/Lemonway/Api.php:504
 msgid "Internal"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:460, ../src/Integrations/Lemonway/Api.php:479
+#: src/Integrations/Lemonway/Api.php:505
+#: src/Integrations/Lemonway/Api.php:524
 msgid "Not used"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:461
+#: src/Integrations/Lemonway/Api.php:506
 msgid "Waiting to be verified by Lemonway"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:462
+#: src/Integrations/Lemonway/Api.php:507
 msgid "Activated"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:463
+#: src/Integrations/Lemonway/Api.php:508
 msgid "Rejected by the bank"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:464
+#: src/Integrations/Lemonway/Api.php:509
 msgid "Rejected, no owner"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:465
+#: src/Integrations/Lemonway/Api.php:510
 msgid "Deactivated"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:466
+#: src/Integrations/Lemonway/Api.php:511
 msgid "Rejected by Lemonway"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:477
-msgid "N/A"
-msgstr ""
-
-#: ../src/Integrations/Lemonway/Api.php:478
+#: src/Integrations/Lemonway/Api.php:523
 msgid "Registered vai API"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:480
+#: src/Integrations/Lemonway/Api.php:525
 msgid "To be verified"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:481
+#: src/Integrations/Lemonway/Api.php:526
 msgid "Enabled"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:482
+#: src/Integrations/Lemonway/Api.php:527
 msgid "Rejected by bank"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:493
-msgid "Forbidden: Please try again."
+#: src/Integrations/Lemonway/Api.php:556
+msgid "Non registered"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:494
+#: src/Integrations/Lemonway/Api.php:557
+msgid "Missing documents"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:558
+msgid "Rejected documents"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:559
+msgid "Under analysis"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:560
+msgid "Active - Payment wallet"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:561
+msgid "In migration"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:562
+msgid "Expired documents"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:563
+#: src/Integrations/Lemonway/Api.php:588
+msgid "Blocked"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:564
+msgid "Closed"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:565
+msgid "In migration, missing documents"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:566
+msgid "One-time customer"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:567
+msgid "Active - Technical wallet"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:586
+msgid "Created"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:587
+#: src/Integrations/Lemonway/Api.php:609
+msgid "Denied"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:607
+msgid "Awaiting Information"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:608
+msgid "Creation in Progress"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:610
+msgid "Identity Verification in Progress"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:611
+msgid "Identity Verification Abandoned"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:612
+msgid "Identity Verification Error"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:613
+msgid "Information Collection in Progress"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:615
+msgid "Under Analysis"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:626
+msgid "We're having trouble connecting right now. Please reload the page and try again."
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:627
+#: src/Integrations/Lemonway/Api.php:628
+msgid "Please reload and try later."
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:629
 msgid "Amount not allowed"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Api.php:496
+#: src/Integrations/Lemonway/Api.php:630
+msgid "Invalid Website URL"
+msgstr ""
+
+#: src/Integrations/Lemonway/Api.php:631
 msgid "Amount higher than your account balance"
 msgstr ""
 
-#: ../src/Integrations/Lemonway/Iban.php:47
-msgid "IBAN not found."
+#: src/Integrations/Lemonway/Iban.php:56
+msgid "IBAN not found for this account."
 msgstr ""
 
-#: ../templates/dokan-bank-form.php:29
-msgid "Please reload."
+#: templates/dokan/templates/orders/commission-meta-box-html.php:61
+msgid "Type"
 msgstr ""
 
-#: ../templates/dokan-bank-form.php:46
+#: templates/dokan/templates/orders/commission-meta-box-html.php:62
+msgid "Country"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:63
+msgid "Rate"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:64
+#: templates/dokan/templates/rma/request-warranty.php:35
+msgid "Qty"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:65
+msgid "Commission"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:106
+msgid "SKU:"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:116
+msgid "Variation ID:"
+msgstr ""
+
+#. translators: %s: variation id
+#: templates/dokan/templates/orders/commission-meta-box-html.php:122
+#, php-format
+msgid "%s (No longer exists)"
+msgstr ""
+
+#. translators: %s is the source name.
+#: templates/dokan/templates/orders/commission-meta-box-html.php:149
+#, php-format
+msgid "Source: %s"
+msgstr ""
+
+#. translators: %1$s and %2$s are commission percentages before tax.
+#: templates/dokan/templates/orders/commission-meta-box-html.php:171
+#, php-format
+msgid "(%1$s%% + 19%% of %2$s%%)"
+msgstr ""
+
+#. translators: %1$s and %2$s are the fixed commission amounts before tax.
+#: templates/dokan/templates/orders/commission-meta-box-html.php:184
+#, php-format
+msgid " + (%1$s + 19%% of %2$s)"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:237
+msgid "Net total:"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:254
+msgid "Vendor earning:"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:272
+msgid "Subsidy:"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:291
+msgid "Shipping Fee:"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:329
+msgid "Product Tax Fee:"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:367
+msgid "Shipping Tax Fee:"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:405
+msgid "Gateway Fee:"
+msgstr ""
+
+#: templates/dokan/templates/orders/commission-meta-box-html.php:432
+msgid "Total commission:"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:23
+msgid "Store Name: "
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:32
+msgid "Product Name"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:33
+msgid "Price"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:34
+msgid "Vendor"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:36
+msgid "Return/Refund Details"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:93
+msgid "Quantity Unavailable"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:110
+msgid "I want to request for a"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:124
+msgid "Select reason to request for warranty"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:140
+msgid "Tell details about your problem"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:148
+msgid "Submit Request"
+msgstr ""
+
+#: templates/dokan/templates/rma/request-warranty.php:155
+msgid "Product not found!"
+msgstr ""
+
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-bank-link.php:43
 msgid "Add New Account"
 msgstr ""
 
-#. translators: %s: Upload Document link
-#: ../templates/dokan-bank-form.php:52
-msgid "Note: Please upload your proof of IBAN from %s"
-msgstr ""
-
-#: ../templates/dokan-bank-form.php:65
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-bank-link.php:55
 msgid "Add New Bank"
 msgstr ""
 
-#: ../templates/dokan-bank-form.php:69, ../templates/dokan-payment-form.php:133, ../templates/Dokan/linked-banks.php:68
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-bank-link.php:60
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-bank-link.php:86
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:85
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:116
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-upload-document.php:34
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:71
 msgid "Cancel"
 msgstr ""
 
-#: ../templates/dokan-payment-form.php:28
-msgid "Continue"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-bank-link.php:69
+msgid "Please upload your proof of IBAN for verification"
 msgstr ""
 
-#: ../templates/dokan-payment-form.php:36
-msgid "Save"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-bank-link.php:81
+msgid "Upload Document"
 msgstr ""
 
-#: ../templates/dokan-payment-form.php:70
-msgid "Your Email"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:30
+msgid "Connect & Start Lemonway Onboarding"
 msgstr ""
 
-#: ../templates/dokan-payment-form.php:70
-msgid "Enter Email"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:47
+msgid "Refresh status"
 msgstr ""
 
-#: ../templates/dokan-payment-form.php:82
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:65
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-upload-document.php:19
+#: templates/dokan/vendor-dashboard/settings/payment/payment.php:21
 msgid "Information"
 msgstr ""
 
-#: ../templates/dokan-payment-form.php:89
-msgid "Company Information"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:92
+msgid "Your previous verification was not accepted. Continue to the secure Lemonway form to try again, or contact support if you are unable to continue."
 msgstr ""
 
-#: ../templates/dokan-payment-form.php:124
-msgid "Edit"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:94
+msgid "Your onboarding is not complete yet. Continue to the secure Lemonway form to finish providing your information, or pick up where you left off."
 msgstr ""
 
-#: ../templates/dokan-payment-form.php:142
-msgid "Disconnect"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:96
+msgid "Continue to the secure Lemonway form to update your information or re-upload the required documents."
 msgstr ""
 
-#: ../templates/dokan-payment-template.php:37
-msgid "Details"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-connect.php:126
+msgid "Back to payment settings"
 msgstr ""
 
-#: ../templates/dokan-payment-template.php:40
-msgid "Update"
+#: templates/dokan/vendor-dashboard/settings/payment/lemonway-upload-document.php:31
+msgid "Upload"
 msgstr ""
 
-#: ../templates/payment-form.php:22
-msgid "Credit Card"
-msgstr ""
-
-#: ../templates/payment-form.php:27
-msgid "Visa"
-msgstr ""
-
-#: ../templates/payment-form.php:32
-msgid "Mastercard"
-msgstr ""
-
-#: ../templates/payment-form.php:37
-msgid "American Express"
-msgstr ""
-
-#: ../templates/payment-form.php:43
-msgid "Holder's Name"
-msgstr ""
-
-#: ../templates/payment-form.php:46
-msgid "Card Number"
-msgstr ""
-
-#: ../templates/payment-form.php:49
-msgid "Expiration Date"
-msgstr ""
-
-#: ../templates/payment-form.php:52
-msgid "CVV"
-msgstr ""
-
-#: ../templates/payment-form.php:62, ../templates/payment-form.php:67
-msgid "Paypal"
-msgstr ""
-
-#: ../templates/Dokan/linked-banks.php:29
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:17
 msgid "Linked IBAN Account"
 msgstr ""
 
-#: ../templates/Dokan/linked-banks.php:40
-msgid "Id: "
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:31
+msgid "Lemonway IBan Link Id: "
 msgstr ""
 
-#: ../templates/Dokan/linked-banks.php:42
-msgid "Status: "
-msgstr ""
-
-#: ../templates/Dokan/linked-banks.php:44
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:38
 msgid "Iban: "
 msgstr ""
 
-#: ../templates/Dokan/linked-banks.php:47
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:41
 msgid "Holder Name:"
 msgstr ""
 
-#: ../templates/Dokan/linked-banks.php:50
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:45
 msgid "Account Typ: "
 msgstr ""
 
-#: ../templates/Dokan/linked-banks.php:63
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:59
 msgid "Are you sure you want to deactivate this account?"
 msgstr ""
 
-#: ../templates/Dokan/linked-banks.php:67
+#: templates/dokan/vendor-dashboard/settings/payment/linked-banks.php:66
 msgid "Yes, Deactivate"
+msgstr ""
+
+#: templates/payment-form.php:57
+msgid "Your cart contains a subscription product. Only Card payment is available for subscription purchases."
+msgstr ""
+
+#: templates/payment-form.php:79
+msgid "Credit Card"
+msgstr ""
+
+#: templates/payment-form.php:84
+msgid "Visa"
+msgstr ""
+
+#: templates/payment-form.php:89
+msgid "Mastercard"
+msgstr ""
+
+#: templates/payment-form.php:95
+#: templates/payment-form.php:195
+msgid "American Express"
+msgstr ""
+
+#: templates/payment-form.php:102
+msgid "Holder's Name"
+msgstr ""
+
+#: templates/payment-form.php:105
+msgid "Card Number"
+msgstr ""
+
+#: templates/payment-form.php:108
+msgid "Expiration Date"
+msgstr ""
+
+#: templates/payment-form.php:111
+msgid "CVV"
+msgstr ""
+
+#: templates/payment-form.php:132
+#: templates/payment-form.php:137
+msgid "Paypal"
+msgstr ""
+
+#: templates/payment-form.php:158
+msgid "Pay by bank"
+msgstr ""
+
+#: templates/payment-form.php:163
+msgid "Tink visa"
+msgstr ""
+
+#: assets/public/js/backend.js:1
+msgid "Lemonway Details"
+msgstr ""
+
+#: assets/public/js/backend.js:1
+msgid "loading..."
+msgstr ""
+
+#: assets/public/js/backend.js:1
+msgid "Failed to load Lemonway details."
+msgstr ""
+
+#: assets/public/js/backend.js:1
+msgid "Something went wrong."
+msgstr ""
+
+#: assets/public/js/lemonway-checkout-payment.js:1
+msgid "Payment initialization failed:"
+msgstr ""
+
+#: assets/public/js/lemonway-checkout-payment.js:1
+msgid "PayPal SDK not available."
+msgstr ""
+
+#: assets/public/js/lemonway-checkout-payment.js:1
+msgid "Lemonway payment method not selected"
+msgstr ""
+
+#: assets/public/js/lemonway-checkout-payment.js:1
+msgid "Your payment has been cancelled. Please try again or contact support if the issue persists."
+msgstr ""
+
+#: assets/public/js/lemonway-checkout-payment.js:1
+msgid "Apple Pay already active"
+msgstr ""
+
+#: assets/public/js/lemonway-checkout-payment.js:1
+msgid "Apple Pay Merchant Validation failed"
+msgstr ""
+
+#: assets/public/js/lemonway-checkout-payment.js:1
+msgid "Unknown payment type:"
+msgstr ""
+
+#: assets/public/js/lemonway-checkout-payment.js:1
+msgid "Unknown payment type. Please try again or contact support if the issue persists."
+msgstr ""
+
+#: assets/public/js/lemonway-dokan-payment.js:1
+msgid "An error occurred while deactivating."
+msgstr ""
+
+#: assets/public/js/lemonway-dokan-payment.js:1
+msgid "Loading &hellip;"
 msgstr ""
