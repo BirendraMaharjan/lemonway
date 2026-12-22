@@ -123,6 +123,12 @@ class Dokan {
 	 */
 	public function init() {
 
+		// Defer to wp_loaded: Bootstrap instantiates classes in classmap order,
+		// so Dokan::__construct() runs before BackgroundProcess::hooks() has
+		// registered the lemonway_account_status_checking listener. Firing
+		// do_action() there would be a no-op. By wp_loaded every listener exists.
+		add_action( 'wp_loaded', array( $this, 'maybe_check_account_status' ) );
+
 		add_filter( 'dokan_withdraw_methods', array( $this, 'registerLemonwayWithdrawMethod' ), 99 );
 		add_filter( 'dokan_withdraw_method_icon', array( $this, 'getIcon' ), 10, 2 );
 		add_filter( 'dokan_withdraw_method_settings_title', array( $this, 'paymentHeading' ), 10, 2 );
@@ -176,12 +182,24 @@ class Dokan {
 		$this->lemonway_account_id = Helper::getMerchantAccountId( $this->vendor_id );
 		$this->lemonway_wallet_id  = Helper::getMerchantId( $this->vendor_id );
 
-		if ( empty( $this->lemonway_wallet_id ) && ! empty( $this->lemonway_account_id ) ) {
-			do_action( 'lemonway_account_status_checking', $this->vendor_id );
-		}
-
 		$this->title = $this->plugin->title();
 		$this->slug  = $this->plugin->slug();
+	}
+
+	/**
+	 * Sync the Lemonway wallet ID for the current vendor, if pending.
+	 *
+	 * Runs on wp_loaded (see init()) so BackgroundProcess is already registered.
+	 */
+	public function maybe_check_account_status() {
+		if ( empty( $this->vendor_id ) || ! empty( $this->lemonway_wallet_id ) || empty( $this->lemonway_account_id ) ) {
+			return;
+		}
+
+		do_action( 'lemonway_account_status_checking', $this->vendor_id );
+
+		// Refresh for the remainder of this request; no exit — let the page render.
+		$this->lemonway_wallet_id = Helper::getMerchantId( $this->vendor_id );
 	}
 
 	/**
