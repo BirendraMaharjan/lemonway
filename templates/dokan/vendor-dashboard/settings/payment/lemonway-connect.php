@@ -27,7 +27,7 @@ $lw_force_refresh = isset( $_GET['lemonway-refresh'] );
 $lw_onboarding = $lw_dokan->getOnboardingStatus( $lw_dokan->vendor_id, $lw_force_refresh );
 
 $lw_button_text = empty( $lw_account_id ) ?
-	__( 'Connect &amp; Start Lemonway Onboarding', 'lemonway' ) :
+	__( 'Connect & Start Lemonway Onboarding', 'lemonway' ) :
 	__( 'Continue Lemonway Onboarding', 'lemonway' );
 
 $lw_refresh_url = add_query_arg(
@@ -60,10 +60,7 @@ $lw_refresh_url = add_query_arg(
 	</div>
 <?php endif; ?>
 
-<?php
-if ( $lw_onboarding['can_accept_payments'] ) :
-	// Approved: account details are shown above, nothing further to do.
-elseif ( 'not_started' === $lw_onboarding['state'] ) : ?>
+<?php if ( 'not_started' === $lw_onboarding['state'] ) : ?>
 	<div class="lemonway-connecct-form">
 		<h4><?php esc_html_e( 'Information', 'lemonway' ); ?></h4>
 		<?php $lw_dokan_setting->formStep( $lw_setting_data, 'information' ); ?>
@@ -88,16 +85,6 @@ elseif ( 'not_started' === $lw_onboarding['state'] ) : ?>
 			<?php esc_html_e( 'Cancel', 'lemonway' ); ?>
 		</a>
 
-		<!-- Disconnect Button -->
-		<?php if ( isset( $lw_setting_data['connected1'] ) ) : ?>
-			<button
-				class="ajax_prev disconnect lemonway-disconnect-dokan-btn dokan-btn dokan-btn-danger"
-				type="button"
-				name="settings[lemonway][disconnect]"
-			>
-				<?php esc_html_e( 'Disconnect', 'lemonway' ); ?>
-			</button>
-		<?php endif; ?>
 	</div>
 <?php elseif ( ! empty( $lw_onboarding['can_continue_onboarding'] ) ) : ?>
 	<p class="lemonway-onboarding-hint">
@@ -129,16 +116,6 @@ elseif ( 'not_started' === $lw_onboarding['state'] ) : ?>
 			<?php esc_html_e( 'Cancel', 'lemonway' ); ?>
 		</a>
 
-		<!-- Disconnect Button -->
-		<?php if ( isset( $lw_setting_data['connected1'] ) ) : ?>
-			<button
-				class="ajax_prev disconnect lemonway-disconnect-dokan-btn dokan-btn dokan-btn-danger"
-				type="button"
-				name="settings[lemonway][disconnect]"
-			>
-				<?php esc_html_e( 'Disconnect', 'lemonway' ); ?>
-			</button>
-		<?php endif; ?>
 	</div>
 <?php else : ?>
 	<div class="bottom-actions">
@@ -148,16 +125,5 @@ elseif ( 'not_started' === $lw_onboarding['state'] ) : ?>
 		>
 			<?php esc_html_e( 'Back to payment settings', 'lemonway' ); ?>
 		</a>
-
-		<!-- Disconnect Button -->
-		<?php if ( isset( $lw_setting_data['connected1'] ) ) : ?>
-			<button
-				class="ajax_prev disconnect lemonway-disconnect-dokan-btn dokan-btn dokan-btn-danger"
-				type="button"
-				name="settings[lemonway][disconnect]"
-			>
-				<?php esc_html_e( 'Disconnect', 'lemonway' ); ?>
-			</button>
-		<?php endif; ?>
 	</div>
 <?php endif; ?>

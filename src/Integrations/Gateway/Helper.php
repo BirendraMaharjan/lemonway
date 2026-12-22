@@ -131,6 +131,33 @@ class Helper {
 	}
 
 	/**
+	 * Return the webhook secret, generating and storing one when necessary.
+	 *
+	 * @return string Webhook secret.
+	 */
+	public static function ensureWebhookSecret() {
+		$secret = self::getWebhookSecret();
+
+		if ( '' !== $secret ) {
+			return $secret;
+		}
+
+		$settings = self::getSettings();
+
+		if ( ! is_array( $settings ) ) {
+			$settings = array();
+		}
+
+		$secret                                = wp_generate_password( 48, false, false );
+		$settings['webhook_secret']            = $secret;
+		$settings['onboarding_webhook_secret'] = $secret;
+
+		update_option( 'woocommerce_' . self::getGatewayId() . '_settings', $settings, false );
+
+		return $secret;
+	}
+
+	/**
 	 * Get the public URL Lemonway should call for webhook notifications.
 	 *
 	 * @return string Webhook endpoint URL.

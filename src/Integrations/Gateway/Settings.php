@@ -24,6 +24,8 @@ class Settings {
 	 */
 	public function init() {
 		add_action( 'add_meta_boxes', array( $this, 'metaBox' ) );
+		// Make sure the public webhook endpoint always has a shared secret.
+		Helper::ensureWebhookSecret();
 	}
 
 	public function metaBox() {
@@ -38,24 +40,6 @@ class Settings {
 			array( $this, 'transactionsDetails' ),
 			$screen
 		);
-		/*
-		add_meta_box(
-			'lemonway_payment_transactions_pending_details',
-			esc_html__( 'Lemonway Transaction Pending Details:', 'lemonway' ),
-			array( $this, 'transactionsPendingDetails' ),
-			$screen,
-			'advanced',
-			'default'
-		);*/
-		/*
-		add_meta_box(
-			'lemonway_payment_transactions_error_details',
-			esc_html__( 'Lemonway Transaction Error Details:', 'lemonway' ),
-			array( $this, 'transactionsErrorDetails' ),
-			$screen,
-			'advanced',
-			'default'
-		);*/
 		add_meta_box(
 			'lemonway_payment_settlement_details',
 			esc_html__( 'Lemonway Settlement Details:', 'lemonway' ),
@@ -329,8 +313,8 @@ class Settings {
 			'webhook_secret'            => array(
 				'title'       => __( 'Webhook Secret', 'lemonway' ),
 				'type'        => 'safe_text',
-				'description' => __( 'Optional shared secret. It is added to the URL above as ?token=... You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended). Save the settings to refresh the URL.', 'lemonway' ),
-				'default'     => '',
+				'description' => __( 'Required shared secret. It is added to the URL above as ?token=... A strong secret is generated automatically when empty. You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended).', 'lemonway' ),
+				'default'     => $webhook_secret,
 				'desc_tip'    => true,
 			),
 		);

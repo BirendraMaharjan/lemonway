@@ -78,16 +78,20 @@ class Webhook {
 	 * @return WP_REST_Response
 	 */
 	public function receive( WP_REST_Request $request ) {
-		$secret = Helper::getWebhookSecret();
+		$secret = Helper::ensureWebhookSecret();
 
 		if ( '' === $secret ) {
 			Helper::log(
-				array( 'Message' => 'Webhook secret is not configured; request accepted without authentication.' ),
+				array( 'Message' => 'Webhook secret is not configured; request rejected.' ),
 				'Webhook',
 				'warning',
 				'webhook'
 			);
-		} elseif ( ! $this->isAuthorized( $request, $secret ) ) {
+
+			return new WP_REST_Response( array( 'success' => false ), 503 );
+		}
+
+		if ( ! $this->isAuthorized( $request, $secret ) ) {
 			Helper::log(
 				array( 'Message' => 'Rejected webhook with an invalid token.' ),
 				'Webhook',
@@ -286,6 +290,8 @@ class Webhook {
 				);
 			}
 
+			$this->syncVendorOnboardingState( $vendor_id, $status, $category );
+
 			/**
 			 * Persist a newly created wallet ID when the account was accepted.
 			 *
@@ -296,6 +302,102 @@ class Webhook {
 			 */
 			do_action( 'lemonway_account_status_checking', $vendor_id );
 		}
+	}
+
+	/**
+	 * Persist the refreshed onboarding status for a vendor.
+	 *
+	 * @param int    $vendor_id Vendor ID.
+	 * @param array  $status    Normalized status from Account::getOnboardingStatus().
+	 * @param string $category Webhook category.
+	 */
+	private function syncVendorOnboardingState( $vendor_id, $status, $category = '' ) {
+		if ( ! is_array( $status ) || empty( $status['state'] ) ) {
+			return;
+		}
+
+		$mode           = Helper::getPaymentMode();
+		$state_key      = 'lemonway_onboarding_last_state_' . $mode;
+		$history_key    = 'lemonway_onboarding_history_' . $mode;
+		$previous_state = (string) get_user_meta( $vendor_id, $state_key, true );
+
+		// Never disconnect a vendor because of a transient API error.
+		if ( 'error' !== $status['state'] ) {
+			$settings = get_user_meta( $vendor_id, 'dokan_profile_settings', true );
+
+			if ( ! is_array( $settings ) ) {
+				$settings = array();
+			}
+
+			if ( ! isset( $settings['payment']['lemonway'][ $mode ] ) || ! is_array( $settings['payment']['lemonway'][ $mode ] ) ) {
+				$settings['payment']['lemonway'][ $mode ] = array();
+			}
+
+			$settings['payment']['lemonway'][ $mode ]['connected'] = ! empty( $status['can_accept_payments'] );
+			update_user_meta( $vendor_id, 'dokan_profile_settings', $settings );
+		}
+
+		$history = get_user_meta( $vendor_id, $history_key, true );
+
+		if ( ! is_array( $history ) ) {
+			$history = array();
+		}
+
+		$history[] = array(
+			'state'          => $status['state'],
+			'account_status' => $status['account_status'] ?? '',
+			'profile_status' => $status['profile_status'] ?? '',
+			'wallet_status'  => $status['wallet_status'] ?? '',
+			'category'       => $category,
+			'time'           => time(),
+			'source'         => 'webhook',
+		);
+
+		update_user_meta( $vendor_id, $history_key, array_slice( $history, -20 ) );
+		update_user_meta( $vendor_id, $state_key, $status['state'] );
+
+		if ( $previous_state !== $status['state'] ) {
+			$this->notifyVendor( $vendor_id, $status );
+		}
+	}
+
+	/**
+	 * Email the vendor when their onboarding state needs attention.
+	 *
+	 * @param int   $vendor_id Vendor ID.
+	 * @param array $status    Normalized onboarding status.
+	 */
+	private function notifyVendor( $vendor_id, $status ) {
+		$notify_states = array( 'action_required', 'rejected', 'blocked', 'approved' );
+
+		if ( empty( $status['state'] ) || ! in_array( $status['state'], $notify_states, true ) ) {
+			return;
+		}
+
+		$user = get_userdata( $vendor_id );
+
+		if ( ! $user || ! is_email( $user->user_email ) ) {
+			return;
+		}
+
+		$settings_url = function_exists( 'dokan_get_navigation_url' )
+			? dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' )
+			: home_url();
+
+		$subject = sprintf(
+			/* translators: %s: site name. */
+			__( '[%s] Lemonway onboarding update', 'lemonway' ),
+			wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES )
+		);
+
+		$message = sprintf(
+			"%1\$s\n\n%2\$s\n\n%3\$s",
+			$status['label'] ?? '',
+			$status['description'] ?? '',
+			$settings_url
+		);
+
+		wp_mail( $user->user_email, $subject, $message );
 	}
 
 	/**

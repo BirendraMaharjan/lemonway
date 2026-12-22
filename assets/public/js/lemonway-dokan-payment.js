@@ -144,8 +144,8 @@ jQuery(function ($) {
       });
     },
     submitSettings(formId, formStep, isDisconnect) {
-      const form = $(`form#${formId}`);
-      const formData = new FormData(form[0]);
+      const form = formId ? $(`form#${formId}`) : $([]);
+      const formData = form.length ? new FormData(form[0]) : new FormData();
       formData.append('action', 'lemonway_dokan_settings');
       formData.append('form_id', formId);
       formData.append('form_step', formStep);

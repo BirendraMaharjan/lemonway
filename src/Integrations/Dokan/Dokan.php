@@ -210,7 +210,7 @@ class Dokan {
 	public function customMethodInActiveWithdrawMethod( $active_payment_methods, $vendor_id ) {
 		$store_info = dokan_get_store_info( $vendor_id );
 
-		if ( isset( $store_info['payment'][ $this->slug ][ Helper::getPaymentMode() ] ) && $store_info['payment'][ $this->slug ][ Helper::getPaymentMode() ]['connected'] !== false ) {
+		if ( ! empty( $store_info['payment'][ $this->slug ][ Helper::getPaymentMode() ]['connected'] ) ) {
 			$active_payment_methods[] = $this->slug;
 		}
 
@@ -307,15 +307,17 @@ class Dokan {
 			return $method_info;
 		}
 
-		// Get the connection status as a translated string.
-		$connection_status = $this->isSellerConnected()
-			? esc_html__( 'Connected', 'lemonway' )
-			: esc_html__( 'Not Connected', 'lemonway' );
+		$status            = $this->getOnboardingStatus( $this->vendor_id );
+		$connection_status = ! empty( $status['label'] )
+			? $status['label']
+			: ( $this->isSellerConnected()
+				? esc_html__( 'Connected', 'lemonway' )
+				: esc_html__( 'Not Connected', 'lemonway' ) );
 
 		$method_info = sprintf(
 			wp_kses_post( '- %1$s  : %2$s ' ),
 			esc_html__( 'Connect', 'lemonway' ),
-			$connection_status
+			esc_html( $connection_status )
 		);
 
 		return $method_info;
@@ -486,7 +488,7 @@ class Dokan {
 			lemonway()->templates()->get(
 				'dokan/vendor-dashboard/settings/payment/payment',
 				null,
-					$this
+				$this
 			);
 		} else {
 			dokan_seller_not_enabled_notice();
@@ -666,7 +668,8 @@ class Dokan {
 			<?php
 			/*
 			$lemonway_args = $this->getLemonwaySettings( $vendor_id );
-			$this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' );*/
+			$this->setting_dokan->formStep( $lemonway_args, 'information', 'tr' );
+			*/
 			?>
 			<!--<tr>
 				<th colspan="2">
@@ -694,6 +697,7 @@ class Dokan {
 		if ( is_wp_error( $account ) ) {
 			echo '<p>' . esc_html( $account->get_error_message() ) . '</p>';
 			return;
-		}*/
+		}
+		*/
 	}
 }

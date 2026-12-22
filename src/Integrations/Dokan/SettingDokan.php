@@ -155,7 +155,6 @@ class SettingDokan {
 				'error_message' => esc_html__( 'Invalid Nationality', 'lemonway' ),
 				'class'         => 'dokan-form-group',
 			),
-			/*
 			'company_registrationNumber'    => array(
 				'name'          => 'settings[lemonway][company_registrationNumber]',
 				'type'          => 'text',
@@ -185,8 +184,7 @@ class SettingDokan {
 				'required'      => true,
 				'error_message' => esc_html__( 'Invalid Country', 'lemonway' ),
 				'class'         => 'dokan-form-group',
-			),*/
-			/*
+			),
 			'birth_date'                    => array(
 				'name'          => 'settings[lemonway][birth_date]',
 				'type'          => 'date',
@@ -205,7 +203,7 @@ class SettingDokan {
 				'placeholder'   => esc_html__( 'Select Country', 'lemonway' ),
 				'error_message' => esc_html__( 'Invalid country of birth', 'lemonway' ),
 				'class'         => 'dokan-form-group',
-			),*/
+			),
 			'agree_term_condition'          => array(
 				'name'          => 'settings[lemonway][agree_term_condition]',
 				'type'          => 'checkbox',
@@ -235,7 +233,7 @@ class SettingDokan {
 				'class'         => 'dokan-form-group',
 			),
 		);
-		$fields['upload'] = array(
+		$fields['upload']      = array(
 			'upload_document_type' => array(
 				'name'          => 'settings[lemonway][upload_document_type]',
 				'type'          => 'select',

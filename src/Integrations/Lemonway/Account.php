@@ -65,10 +65,10 @@ class Account extends Api {
 	/**
 	 * Get Details.
 	 *
-	 * @param string $wallet_id
-	 * @param $key
+	 * @param string $wallet_id Wallet ID.
+	 * @param mixed  $key Optional response key to return.
 	 *
-	 * Wallet id = Merchant id
+	 *  Wallet id = Merchant id.
 	 *
 	 * @return array|bool|mixed|string|string[]|WP_Error
 	 */
@@ -213,33 +213,6 @@ class Account extends Api {
 			'method' => $method,
 			'url'    => $url,
 
-			/*
-			'data'   => array(
-				'redirectUrl' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
-				'legalEntity'         => array(
-					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
-					'type'               => sanitize_text_field( 'COMPANY' ),
-					'registrationNumber' => sanitize_text_field( $data['company_registrationNumber'] ?? '' ),
-					'registrationDate'   => sanitize_text_field( wp_date( 'Y-m-d', strtotime( $data['company_registrationDate'] ?? '' ) ) ),
-					'address'            => array( 'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ) ),
-				),
-				'legalRepresentative' => array(
-					'email'         => sanitize_email( $data['email'] ?? '' ),
-					'firstName'     => sanitize_text_field( $data['firstname'] ?? '' ),
-					'lastName'      => sanitize_text_field( $data['lastname'] ?? '' ),
-					'birthDate'     => sanitize_text_field( wp_date( 'Y-m-d', strtotime( $data['birth_date'] ?? '' ) ) ),
-					'nationalities' => array(
-						sanitize_text_field( $data['nationality'] ?? '' ),
-					),
-					'birthCountry'  => sanitize_text_field( $data['birth_country'] ?? '' ),
-					'address'       => array(
-						'country' => sanitize_text_field( $data['company_registrationCountry'] ?? '' ),
-					),
-				),
-				'profile'             => sanitize_text_field( 'MERCHANT' ),
-			),
-			*/
-
 			'data'   => array(
 				'redirectUrl'         => esc_url(
 					add_query_arg(
@@ -251,31 +224,28 @@ class Account extends Api {
 				'legalEntity'         => array(
 					'name'               => sanitize_text_field( $data['company_name'] ?? '' ),
 					'type'               => sanitize_text_field( 'COMPANY' ),
-					'registrationNumber' => sanitize_text_field( 'R' ),
-					'registrationDate'   => sanitize_text_field( current_time( 'Y-m-d' ) ),
-					'address'            => array( 'country' => sanitize_text_field( $data['nationality'] ?? '' ) ),
+					'registrationNumber' => sanitize_text_field( $data['company_registrationNumber'] ?? ( $data['company_identificationNumber'] ?? 'R' ) ),
+					'registrationDate'   => $this->formatDateForApi( $data['company_registrationDate'] ?? '', current_time( 'Y-m-d' ) ),
+					'address'            => array(
+						'country' => $this->normalizeCountryCode( $data['company_registrationCountry'] ?? ( $data['country'] ?? ( $data['nationality'] ?? '' ) ) ),
+					),
 				),
 				'legalRepresentative' => array(
 					'email'         => sanitize_email( $data['email'] ?? '' ),
 					'firstName'     => sanitize_text_field( $data['firstname'] ?? '' ),
 					'lastName'      => sanitize_text_field( $data['lastname'] ?? '' ),
-					'birthDate'     => sanitize_text_field( current_time( 'Y-m-d' ) ),
+					'birthDate'     => $this->formatDateForApi( $data['birth_date'] ?? '', current_time( 'Y-m-d' ) ),
 					'nationalities' => array(
-						sanitize_text_field( $data['nationality'] ?? '' ),
+						$this->normalizeCountryCode( $data['nationality'] ?? '' ),
 					),
-					'birthCountry'  => sanitize_text_field( $data['nationality'] ?? '' ),
+					'birthCountry'  => $this->normalizeCountryCode( $data['birth_country'] ?? ( $data['country'] ?? ( $data['nationality'] ?? '' ) ) ),
 					'address'       => array(
-						'country' => sanitize_text_field( $data['nationality'] ?? '' ),
+						'country' => $this->normalizeCountryCode( $data['company_registrationCountry'] ?? ( $data['country'] ?? ( $data['nationality'] ?? '' ) ) ),
 					),
 				),
 				'profile'             => sanitize_text_field( 'MERCHANT' ),
 			),
 		);
-
-		/*
-		if ( ! $merchant_id ) :
-			$args['data']['walletId'] = $this->generateSellerUniqueAccountId( sanitize_text_field( $data['vendor_id'] ?? '' ) . '-user-' );
-		endif; */
 
 		/**
 		 * New legal entity account creation (no existing account)
@@ -287,20 +257,25 @@ class Account extends Api {
 		/**
 		 * Existing account flow
 		 */
-		$result = $this->getLegalAccount( $account_id );
+		$result = $this->getOverview( (string) $account_id, true );
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		$profile        = $this->findProfile( $result );
+		$profile_status = (string) ( $profile['status']['type'] ?? '' );
+		$onboarding_id  = (string) ( $result['onboardingId'] ?? '' );
 
 		// Safety check.
-		if (
-			empty( $result['profiles'][0]['status']['type'] )
-		) {
+		if ( '' === $profile_status ) {
 			return new WP_Error(
 				'account_data_missing',
 				__( 'Unable to retrieve valid legal account status.', 'lemonway' )
 			);
 		}
 
-		$account_status = $result['profiles'][0]['status']['type'];
-		$onboarding     = false;
+		$onboarding = $result;
 
 		/**
 		 * 1. Need to (re)send required info. Covers every status where the
@@ -309,13 +284,15 @@ class Account extends Api {
 		 */
 		if (
 			in_array(
-				$account_status,
+				$profile_status,
 				array(
 					'AWAITING_INFORMATION',
 					'INFORMATION_COLLECTION_IN_PROGRESS',
 					'CREATION_IN_PROGRESS',
 					'IDENTITY_VERIFICATION_IN_PROGRESS',
 					'IDENTITY_VERIFICATION_ABANDONED',
+					'IDENTITY_VERIFICATION_ERROR',
+					'REJECTED',
 				),
 				true
 			)
@@ -332,15 +309,18 @@ class Account extends Api {
 			);
 
 			$onboarding = $this->onboarding( null, $payload );
-
+		} elseif ( '' !== $onboarding_id ) {
+			$onboarding = $this->onboarding( $onboarding_id );
 		}
 
 		/**
-		 * 2. Information already submitted, process continues
+		 * 3. A session may already exist (409): resume it instead of failing.
 		 */
-		elseif ( ! empty( $result['onboardingId'] ) ) {
-			$onboarding = $this->onboarding( $result['onboardingId'] );
+		if ( is_wp_error( $onboarding ) && '' !== $onboarding_id ) {
+			$onboarding = $this->onboarding( $onboarding_id );
 		}
+
+		$this->invalidateOverview( (string) $account_id );
 
 		return $onboarding;
 	}
@@ -389,7 +369,7 @@ class Account extends Api {
 			);
 		}
 
-		$response = $this->getLegalAccount( $account_id );
+		$response = $this->getOverview( $account_id, true );
 
 		if ( is_wp_error( $response ) ) {
 			return new WP_Error(
@@ -398,8 +378,9 @@ class Account extends Api {
 			);
 		}
 
+		$profile        = $this->findProfile( $response );
 		$onboarding_id  = sanitize_text_field( (string) ( $response['onboardingId'] ?? '' ) );
-		$profile_status = sanitize_text_field( (string) ( $response['profiles'][0]['status']['type'] ?? '' ) );
+		$profile_status = sanitize_text_field( (string) ( $profile['status']['type'] ?? '' ) );
 
 		/**
 		 * 1. Resume the existing session.
@@ -427,6 +408,8 @@ class Account extends Api {
 			'CREATION_IN_PROGRESS',
 			'IDENTITY_VERIFICATION_IN_PROGRESS',
 			'IDENTITY_VERIFICATION_ABANDONED',
+			'IDENTITY_VERIFICATION_ERROR',
+			'REJECTED',
 		);
 
 		if ( in_array( $profile_status, $resumable_statuses, true ) ) {
@@ -459,13 +442,193 @@ class Account extends Api {
 		return $this->makeRequest( $args );
 	}
 
+	/**
+	 * Retrieve a trimmed account overview, cached for a short time.
+	 *
+	 * Only the fields needed for status/onboarding decisions are cached;
+	 * KYC documents and other personal data from the API response are not.
+	 *
+	 * @param string $account_id Lemonway account ID.
+	 * @param bool   $force      Whether to bypass the cache.
+	 *
+	 * @return array|WP_Error
+	 */
+	public function getOverview( $account_id, $force = false ) {
+		$account_id = sanitize_text_field( (string) $account_id );
+
+		if ( '' === $account_id ) {
+			return new WP_Error( 'account_id_missing', __( 'Lemonway account ID is missing.', 'lemonway' ) );
+		}
+
+		$key = 'lemonway_overview_' . md5( $account_id . '|' . ( Helper::isTestMode() ? 'test' : 'live' ) );
+
+		if ( $force ) {
+			delete_transient( $key );
+		}
+
+		$overview = get_transient( $key );
+
+		if ( is_array( $overview ) && isset( $overview['profiles'] ) ) {
+			return $overview;
+		}
+
+		$overview = $this->getLegalAccount( $account_id );
+
+		if ( is_wp_error( $overview ) ) {
+			return $overview;
+		}
+
+		if ( ! is_array( $overview ) ) {
+			return new WP_Error( 'account_unavailable', __( 'Unable to retrieve your Lemonway account. Please try again later.', 'lemonway' ) );
+		}
+
+		$overview = $this->prepareOverview( $overview );
+
+		set_transient( $key, $overview, 2 * MINUTE_IN_SECONDS );
+
+		return $overview;
+	}
+
+	/**
+	 * Clear cached account/status data for an account.
+	 *
+	 * @param string $account_id Lemonway account ID.
+	 */
+	public function invalidateOverview( $account_id ) {
+		$account_id = sanitize_text_field( (string) $account_id );
+		$mode       = Helper::isTestMode() ? 'test' : 'live';
+
+		delete_transient( 'lemonway_overview_' . md5( $account_id . '|' . $mode ) );
+		delete_transient( 'lemonway_onboarding_' . md5( $account_id . '||' . $mode ) );
+		delete_transient( 'lemonway_onboarding_' . md5( $account_id . '|' . $mode ) );
+	}
+
+	/**
+	 * Find the profile relevant to this vendor.
+	 *
+	 * A wallet match wins first; then a MERCHANT profile; then an accepted
+	 * profile. This avoids assuming profiles[0] is the seller profile.
+	 *
+	 * @param array       $overview  Account overview.
+	 * @param string|null $wallet_id Lemonway wallet ID/internal ID.
+	 *
+	 * @return array|null
+	 */
+	public function findProfile( $overview, $wallet_id = null ) {
+		$profiles = isset( $overview['profiles'] ) && is_array( $overview['profiles'] ) ? $overview['profiles'] : array();
+
+		if ( empty( $profiles ) ) {
+			return null;
+		}
+
+		$wallet_id = '' === (string) $wallet_id ? '' : (string) $wallet_id;
+
+		if ( '' !== $wallet_id ) {
+			foreach ( $profiles as $profile ) {
+				foreach ( $profile['wallets'] ?? array() as $wallet ) {
+					$candidates = array( $wallet['id'] ?? '', $wallet['internalId'] ?? '' );
+
+					foreach ( $candidates as $candidate ) {
+						if ( '' !== (string) $candidate && (string) $candidate === $wallet_id ) {
+							return $profile;
+						}
+					}
+				}
+			}
+		}
+
+		foreach ( $profiles as $profile ) {
+			if ( 'MERCHANT' === ( $profile['type'] ?? '' ) ) {
+				return $profile;
+			}
+		}
+
+		foreach ( $profiles as $profile ) {
+			if ( 'ACCEPTED' === ( $profile['status']['type'] ?? '' ) ) {
+				return $profile;
+			}
+		}
+
+		$first_profile = reset( $profiles );
+
+		return false === $first_profile ? null : $first_profile;
+	}
+
+	/**
+	 * Reduce an API overview to the fields this plugin may cache.
+	 *
+	 * @param array $overview Full API response.
+	 *
+	 * @return array
+	 */
+	private function prepareOverview( $overview ) {
+		$profiles = array();
+
+		foreach ( $overview['profiles'] ?? array() as $profile ) {
+			$wallets = array();
+
+			foreach ( $profile['wallets'] ?? array() as $wallet ) {
+				$wallets[] = array(
+					'id'         => isset( $wallet['id'] ) ? sanitize_text_field( (string) $wallet['id'] ) : '',
+					'internalId' => isset( $wallet['internalId'] ) ? sanitize_text_field( (string) $wallet['internalId'] ) : '',
+					'type'       => isset( $wallet['type'] ) ? sanitize_text_field( (string) $wallet['type'] ) : '',
+				);
+			}
+
+			$profiles[] = array(
+				'id'      => isset( $profile['id'] ) ? sanitize_text_field( (string) $profile['id'] ) : '',
+				'type'    => isset( $profile['type'] ) ? sanitize_text_field( (string) $profile['type'] ) : '',
+				'status'  => array(
+					'type'      => isset( $profile['status']['type'] ) ? sanitize_text_field( (string) $profile['status']['type'] ) : '',
+					'subStatus' => isset( $profile['status']['subStatus'] ) && is_scalar( $profile['status']['subStatus'] ) ? sanitize_text_field( (string) $profile['status']['subStatus'] ) : null,
+				),
+				'wallets' => $wallets,
+			);
+		}
+
+		return array(
+			'id'           => isset( $overview['id'] ) ? sanitize_text_field( (string) $overview['id'] ) : '',
+			'status'       => isset( $overview['status'] ) ? sanitize_text_field( (string) $overview['status'] ) : '',
+			'onboardingId' => isset( $overview['onboardingId'] ) ? sanitize_text_field( (string) $overview['onboardingId'] ) : '',
+			'profiles'     => $profiles,
+			'updatedAt'    => isset( $overview['updatedAt'] ) ? sanitize_text_field( (string) $overview['updatedAt'] ) : '',
+		);
+	}
+
+	/**
+	 * Format a submitted date as YYYY-MM-DD for the Lemonway API.
+	 *
+	 * @param mixed  $value    Submitted date value.
+	 * @param string $fallback Fallback date.
+	 *
+	 * @return string
+	 */
+	private function formatDateForApi( $value, $fallback = '' ) {
+		$timestamp = is_scalar( $value ) && '' !== trim( (string) $value ) ? strtotime( (string) $value ) : false;
+
+		return false === $timestamp ? (string) $fallback : wp_date( 'Y-m-d', $timestamp );
+	}
+
+	/**
+	 * Normalize a country code to ISO 3166-1 alpha-2.
+	 *
+	 * @param mixed $value Country code.
+	 *
+	 * @return string
+	 */
+	private function normalizeCountryCode( $value ) {
+		$code = strtoupper( sanitize_text_field( is_scalar( $value ) ? (string) $value : '' ) );
+
+		return 'UK' === $code ? 'GB' : $code;
+	}
+
 	public function getAccountStatus( $account_id, $type = null ) {
 
 		if ( empty( $account_id ) ) {
 			return false;
 		}
 
-		$response = $this->getLegalAccount( $account_id );
+		$response = $this->getOverview( (string) $account_id );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -486,20 +649,22 @@ class Account extends Api {
 		return $response['status'];
 	}
 
-	public function getProfileStatus( $account_id, $type = null ) {
+	public function getProfileStatus( $account_id, $type = null, $wallet_id = null ) {
 
 		if ( empty( $account_id ) ) {
 			return false;
 		}
 
-		$response = $this->getLegalAccount( $account_id );
+		$response = $this->getOverview( (string) $account_id );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
 
+		$profile = $this->findProfile( $response, $wallet_id );
+
 		// Validate structure to avoid PHP notices.
-		if ( empty( $response['profiles'][0]['status']['type'] ) ) {
+		if ( empty( $profile['status']['type'] ) ) {
 			return new WP_Error(
 				'account_status_missing',
 				__( 'Unable to retrieve account profile status from the response.', 'lemonway' )
@@ -507,10 +672,10 @@ class Account extends Api {
 		}
 
 		if ( $type === 'text' ) {
-			return $this->profileStatus( $response['profiles'][0]['status']['type'] );
+			return $this->profileStatus( $profile['status']['type'] );
 		}
 
-		return $response['profiles'][0]['status']['type'];
+		return $profile['status']['type'];
 	}
 
 	public function getWalletStatus( $wallet_id, $type = null ) {
@@ -608,7 +773,7 @@ class Account extends Api {
 			}
 		}
 
-		$response = $this->getLegalAccount( $account_id );
+		$response = $this->getOverview( $account_id, $force );
 
 		if ( is_wp_error( $response ) ) {
 			// Never expose raw API errors to the vendor and never cache them.
@@ -620,11 +785,14 @@ class Account extends Api {
 		}
 
 		$account_status = sanitize_text_field( (string) ( $response['status'] ?? '' ) );
-		$profile_status = sanitize_text_field( (string) ( $response['profiles'][0]['status']['type'] ?? '' ) );
+		$profile        = $this->findProfile( $response, $wallet_id );
+		$profile_status = sanitize_text_field( (string) ( $profile['status']['type'] ?? '' ) );
 
-		// Fall back to the wallet ID returned by the account when not stored yet.
-		if ( '' === $wallet_id && ! empty( $response['profiles'][0]['wallets'][0]['id'] ) ) {
-			$wallet_id = sanitize_text_field( (string) $response['profiles'][0]['wallets'][0]['id'] );
+		// Fall back to the wallet ID returned by the selected profile when not stored yet.
+		if ( '' === $wallet_id && ! empty( $profile['wallets'][0]['id'] ) ) {
+			$wallet_id = sanitize_text_field( (string) $profile['wallets'][0]['id'] );
+		} elseif ( '' === $wallet_id && ! empty( $profile['wallets'][0]['internalId'] ) ) {
+			$wallet_id = sanitize_text_field( (string) $profile['wallets'][0]['internalId'] );
 		}
 
 		$wallet_status = '';
@@ -639,16 +807,29 @@ class Account extends Api {
 
 		$status = $this->resolveOnboardingState( $account_status, $profile_status, $wallet_status );
 
-		$status['account_status']  = $account_status;
-		$status['profile_status']  = $profile_status;
-		$status['wallet_status']   = $wallet_status;
-		$status['account_id']      = $account_id;
-		$status['wallet_id']       = $wallet_id;
-		$status['onboarding_id']   = sanitize_text_field( (string) ( $account_status === 'ACCEPTED' ? 'Completed' : $response['onboardingId'] ?? '' ) );
+		$status['account_status'] = $account_status;
+		$status['profile_status'] = $profile_status;
+		$status['wallet_status']  = $wallet_status;
+		$status['account_id']     = $account_id;
+		$status['wallet_id']      = $wallet_id;
+		$status['onboarding_id']  = sanitize_text_field( (string) ( $account_status === 'ACCEPTED' ? 'Completed' : $response['onboardingId'] ?? '' ) );
 
 		set_transient( $cache_key, $status, 5 * MINUTE_IN_SECONDS );
 
 		return $status;
+	}
+
+	/**
+	 * Alias kept for callers that use "state" terminology.
+	 *
+	 * @param string      $account_id Lemonway legal account ID.
+	 * @param string|null $wallet_id  Lemonway wallet ID.
+	 * @param bool        $force      Whether to bypass the cache.
+	 *
+	 * @return array Normalized onboarding status.
+	 */
+	public function getOnboardingState( $account_id, $wallet_id = null, $force = false ) {
+		return $this->getOnboardingStatus( $account_id, $wallet_id, $force );
 	}
 
 	/**

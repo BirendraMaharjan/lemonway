@@ -32,6 +32,11 @@ class VendorProfile extends Dokan {
 			wp_send_json_error( __( 'Invalid Account Data', 'lemonway' ) );
 		}
 
+		// A vendor may only change their own payment settings.
+		if ( function_exists( 'dokan_is_seller_enabled' ) && ! dokan_is_seller_enabled( get_current_user_id() ) ) {
+			wp_send_json_error( __( 'You are not allowed to change payment settings.', 'lemonway' ) );
+		}
+
 		$form_step = sanitize_text_field( wp_unslash( $_POST['form_step'] ) );
 		$post_data = array();
 		if ( isset( $_POST['settings']['lemonway'] ) ) {
@@ -57,16 +62,6 @@ class VendorProfile extends Dokan {
 				$result = $this->information( $post_data );
 				break;
 
-			/*
-				case 'step1':
-			$result = $this->checkEmail( $post_data );
-				break;
-			case 'verification':
-				$result = $this->verification( $post_data );
-				break;
-			case 'step2':
-				$result = $this->information( $post_data, $merchant_id );
-				break;*/
 			case 'upload_document':
 				if ( isset( $_FILES['upload_document'] ) && ! empty( $_FILES['upload_document']['name'] ) ) {
 					$post_data['upload_document'] = array_map( 'sanitize_text_field', $_FILES['upload_document'] );
@@ -90,7 +85,13 @@ class VendorProfile extends Dokan {
 		}
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error( wp_json_encode( $result->get_error_message(), JSON_PRETTY_PRINT ) );
+			$message = $result->get_error_message();
+
+			if ( is_array( $message ) ) {
+				$message = $message['message'][0] ?? __( 'Unknown error.', 'lemonway' );
+			}
+
+			wp_send_json_error( $message );
 		}
 
 		wp_send_json_success( $result );
@@ -312,7 +313,7 @@ class VendorProfile extends Dokan {
 			$new_data['agree_term_condition_lemonway'] = '1';
 			$new_data['lemonway_account_id']           = sanitize_text_field( $data['id'] );
 			$new_data['lemonway_account_internalId']   = sanitize_text_field( $data['internalId'] );
-			$new_data['connected']                     = true;
+			$new_data['connected']                     = false;
 
 			if ( ! isset( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] ) ) {
 				// Initialize the key if it doesn't exist, here we set it as an empty array.
@@ -321,7 +322,7 @@ class VendorProfile extends Dokan {
 
 			$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] = array_merge( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ], $new_data );
 		} else {
-			$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ]['connected'] = true;
+			$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ]['connected'] = false;
 		}
 
 		update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
@@ -370,6 +371,8 @@ class VendorProfile extends Dokan {
 			$new_data[ $key ] = sanitize_text_field( $data[ $key ] ?? '' );
 		}
 
+		$new_data = $this->validateKycData( $new_data );
+
 		$account_id = get_user_meta( $vendor_id, Helper::getMerchantAccountIdKey(), true );
 		$account    = $this->account->createLegalAccount( $new_data, $account_id );
 
@@ -384,34 +387,46 @@ class VendorProfile extends Dokan {
 		}
 
 		/**
-		 * STEP 1: Account creation success → store account ID.
+		 * STEP 1: Persist any returned account ID immediately. This prevents a
+		 * reload or retry from creating a duplicate Lemonway account.
 		 */
-		if ( ! empty( $account['status'] ) && $account['status'] === 'CREATED' ) {
+		$returned_account_id = ! empty( $account['id'] ) ? sanitize_text_field( (string) $account['id'] ) : '';
 
-			$account_id = sanitize_text_field( $account['id'] );
+		if ( '' !== $returned_account_id ) {
+			$account_id = $returned_account_id;
 
-			$new_data[ Helper::getMerchantAccountIdKey() ] = $account_id;
-			$new_data['connected']                         = true;
+			if ( ! isset( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] ) || ! is_array( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] ) ) {
+				$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] = array();
+			}
 
-			// Store inside Dokan settings.
-			$lemonway_setting[ $this->slug ][ Helper::getPaymentMode() ] = $new_data;
-
-			$dokan_settings['payment'] = array_merge(
-				$dokan_settings['payment'],
-				$lemonway_setting
-			);
+			$stored_settings                                      = array_merge( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ], $new_data );
+			$stored_settings[ Helper::getMerchantAccountIdKey() ] = $account_id;
+			$stored_settings['lemonway_account_id']               = $account_id;
+			$stored_settings['connected']                         = false;
+			$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] = $stored_settings;
 
 			update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
 			Helper::updateMerchantAccountId( $vendor_id, $account_id );
 
-			// Continue process.
-			return $this->information( $data );
+			// A newly created account still needs its hosted onboarding session.
+			if ( empty( $account['url'] ) ) {
+				$next_account = $this->account->createLegalAccount( $new_data, $account_id );
+
+				if ( ! is_wp_error( $next_account ) && is_array( $next_account ) ) {
+					$account = $next_account;
+				}
+			}
 		}
 
 		/**
-		 * STEP 2: Redirect to onboarding link if provided.
+		 * STEP 2: Redirect to the onboarding link when Lemonway provides one.
 		 */
 		if ( ! empty( $account['url'] ) ) {
+			if ( '' !== $account_id ) {
+				$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ]['connected'] = false;
+				update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
+			}
+
 			return array(
 				'form_step'    => 'onboarding',
 				'msg'          => esc_html__( 'Redirecting to Lemonway Onboarding...', 'lemonway' ),
@@ -421,9 +436,83 @@ class VendorProfile extends Dokan {
 		}
 
 		/**
-		 * Fallback error.
+		 * STEP 3: No onboarding link (analysis, wallet activation, denial...).
+		 * Persist the submitted data and sync the connected flag from the
+		 * normalized server-side status.
 		 */
-		wp_send_json_error( esc_html__( 'Lemonway account processing error.', 'lemonway' ) );
+		if ( '' === (string) $account_id ) {
+			wp_send_json_error( esc_html__( 'Lemonway account processing error.', 'lemonway' ) );
+		}
+
+		$status    = $this->account->getOnboardingStatus( $account_id, Helper::getMerchantId( $vendor_id ), true );
+		$connected = ! empty( $status['can_accept_payments'] );
+
+		if ( ! isset( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] ) || ! is_array( $dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] ) ) {
+			$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ] = array();
+		}
+
+		$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ]                                      = array_merge(
+			$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ],
+			$new_data
+		);
+		$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ][ Helper::getMerchantAccountIdKey() ] = $account_id;
+		$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ]['lemonway_account_id']               = $account_id;
+		$dokan_settings['payment'][ $this->slug ][ Helper::getPaymentMode() ]['connected']                         = $connected;
+
+		update_user_meta( $vendor_id, $this->dokanSettingsKey(), $dokan_settings );
+		Helper::updateMerchantAccountId( $vendor_id, $account_id );
+
+		return array(
+			'form_step'    => $connected ? 'verified' : 'status',
+			'msg'          => esc_html( ( $status['label'] ?? '' ) . ' - ' . ( $status['description'] ?? '' ) ),
+			'btn_text'     => esc_html__( 'Continue Lemonway Onboarding', 'lemonway' ),
+			'redirect_url' => esc_url( dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' ) ),
+		);
+	}
+
+	/**
+	 * Validate the KYC fields that are sent to Lemonway.
+	 *
+	 * @param array $data Sanitized vendor data.
+	 *
+	 * @return array Normalized data.
+	 */
+	private function validateKycData( $data ) {
+		$registration_date = isset( $data['company_registrationDate'] ) ? strtotime( (string) $data['company_registrationDate'] ) : false;
+		$birth_date        = isset( $data['birth_date'] ) ? strtotime( (string) $data['birth_date'] ) : false;
+
+		if ( empty( $data['company_registrationNumber'] ) ) {
+			wp_send_json_error( esc_html__( 'Company Registration Number: Invalid Company Registration Number', 'lemonway' ) );
+		}
+
+		if ( false === $registration_date || $registration_date > time() ) {
+			wp_send_json_error( esc_html__( 'Company Registration Date: Invalid Company Registration Date', 'lemonway' ) );
+		}
+
+		if ( false === $birth_date || (int) wp_date( 'Y', $birth_date ) < 1920 || $birth_date > strtotime( '-18 years' ) ) {
+			wp_send_json_error( esc_html__( 'Date of Birth: Invalid Date of Birth', 'lemonway' ) );
+		}
+
+		foreach ( array( 'nationality', 'company_registrationCountry', 'birth_country' ) as $country_key ) {
+			if ( isset( $data[ $country_key ] ) ) {
+				$data[ $country_key ] = $this->normalizeCountryCode( $data[ $country_key ] );
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Normalize a country code to ISO 3166-1 alpha-2.
+	 *
+	 * @param string $value Country code.
+	 *
+	 * @return string
+	 */
+	private function normalizeCountryCode( $value ) {
+		$code = strtoupper( sanitize_text_field( (string) $value ) );
+
+		return 'UK' === $code ? 'GB' : $code;
 	}
 
 	public function uploadDocument( $data ) {
@@ -515,6 +604,22 @@ class VendorProfile extends Dokan {
 			return new WP_Error( 'file_too_large', $value['label'] . ': ' . esc_html__( 'Sorry, your file is too large.', 'lemonway' ) );
 		}
 
+		// Extension alone is not sufficient for a KYC document.
+		$mime_check = wp_check_filetype_and_ext(
+			$file['tmp_name'] ?? '',
+			$file['name'] ?? '',
+			array(
+				'jpg'  => 'image/jpeg',
+				'jpeg' => 'image/jpeg',
+				'png'  => 'image/png',
+				'pdf'  => 'application/pdf',
+			)
+		);
+
+		if ( empty( $mime_check['ext'] ) || empty( $mime_check['type'] ) ) {
+			return new WP_Error( 'invalid_file_type', $value['label'] . ': ' . esc_html__( 'Sorry, only valid JPG, JPEG, PNG, & PDF files are allowed.', 'lemonway' ) );
+		}
+
 		$upload_id = $this->handleDocumentUploadOnlyOne( $file );
 
 		if ( is_wp_error( $upload_id ) ) {
@@ -560,7 +665,9 @@ class VendorProfile extends Dokan {
 		}
 
 		add_filter( 'upload_dir', array( $this, 'customUploadFolder' ) );
+		add_filter( 'wp_handle_upload_prefilter', array( $this, 'randomizeUploadFilename' ) );
 		$upload_file = wp_handle_upload( $file, array( 'test_form' => false ) );
+		remove_filter( 'wp_handle_upload_prefilter', array( $this, 'randomizeUploadFilename' ) );
 		remove_filter( 'upload_dir', array( $this, 'customUploadFolder' ) );
 
 		if ( $upload_file && ! isset( $upload_file['error'] ) ) {
@@ -586,6 +693,57 @@ class VendorProfile extends Dokan {
 			return $attach_id;
 		} else {
 			return new WP_Error( 'upload_error', $upload_file['error'] );
+		}
+	}
+
+	/**
+	 * Give a KYC upload an unguessable filename.
+	 *
+	 * @param array $file Upload file data.
+	 *
+	 * @return array
+	 */
+	public function randomizeUploadFilename( $file ) {
+		if ( empty( $file['name'] ) ) {
+			return $file;
+		}
+
+		$extension    = strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+		$file['name'] = 'lw-' . wp_generate_password( 24, false, false ) . ( '' !== $extension ? '.' . $extension : '' );
+
+		return $file;
+	}
+
+	/**
+	 * Deny direct web access to the local KYC upload directory (Apache).
+	 *
+	 * @param string $directory Absolute directory path.
+	 */
+	private function protectUploadDirectory( $directory ) {
+		global $wp_filesystem;
+
+		if ( ! $wp_filesystem instanceof \WP_Filesystem_Base ) {
+			return;
+		}
+
+		if ( ! $wp_filesystem->is_dir( $directory ) ) {
+			wp_mkdir_p( $directory );
+		}
+
+		$htaccess = trailingslashit( $directory ) . '.htaccess';
+
+		if ( ! $wp_filesystem->exists( $htaccess ) ) {
+			$wp_filesystem->put_contents(
+				$htaccess,
+				"# Deny direct access to KYC documents.\n<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tOrder deny,allow\n\tDeny from all\n</IfModule>\n",
+				FS_CHMOD_FILE
+			);
+		}
+
+		$index = trailingslashit( $directory ) . 'index.php';
+
+		if ( ! $wp_filesystem->exists( $index ) ) {
+			$wp_filesystem->put_contents( $index, "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
 		}
 	}
 
@@ -793,6 +951,8 @@ class VendorProfile extends Dokan {
 			$uploads['error'] = __( 'Upload directory is not writable.', 'lemonway' );
 			return $uploads;
 		}
+
+		$this->protectUploadDirectory( $uploads['basedir'] . '/lemonway' );
 
 		$uploads['path']   = $full_path;
 		$uploads['url']    = $uploads['baseurl'] . $subdir;
