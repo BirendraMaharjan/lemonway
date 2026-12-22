@@ -107,33 +107,41 @@ that wallet to a verified IBAN via a normal Dokan withdrawal.
 
 ```mermaid
 flowchart TB
-    subgraph WP["WordPress"]
-        BOOT["lemonway.php<br/>→ Bootstrap (init)"]
-        GW["Gateway\\Lemonway<br/>WC_Payment_Gateway"]
-        HAND["Gateway\\Handler<br/>verification + AJAX + return handling"]
-        WH["Gateway\\Webhook<br/>REST lemonway/v1/webhook"]
-        BG["Gateway\\BackgroundProcess<br/>cron + P2P settlement"]
-        SUB["Gateway\\Subscriptions<br/>rebill renewals"]
-        DOK["Dokan\\Dokan + VendorProfile<br/>Withdraw · Refund"]
-        META["Settings meta boxes<br/>Gateway\\Settings"]
+    subgraph WP["WordPress plugin"]
+        BOOT["lemonway.php - Bootstrap"]
+        GW["Gateway Lemonway - WooCommerce gateway"]
+        HAND["Handler - payment verification"]
+        WH["Webhook - REST endpoint"]
+        BG["BackgroundProcess - cron and settlement"]
+        SUB["Subscriptions - rebills"]
+        DOK["Dokan integration"]
+        META["Admin meta boxes"]
     end
-    subgraph LW["Lemonway"]
-        AUTH["auth.lemonway.com<br/>OAuth token"]
-        V2["API v2 (configured endpoint)<br/>moneyins · p2p · moneyouts · refund"]
-        OB["Onboarding API<br/>legal-entity · onboardings · accounts"]
-        WK["Webkit<br/>Apple Pay session/resume"]
+    subgraph LW["Lemonway platform"]
+        AUTH["OAuth token endpoint"]
+        V2["API v2 - moneyins, p2p, moneyouts, refunds"]
+        OB["Onboarding API"]
+        WK["Webkit - Apple Pay"]
     end
-    CUST["Customer browser<br/>Hosted Fields / PayPal SDK / Apple Pay"]
-    VEND["Vendor browser<br/>Dokan dashboard"]
+    CUST["Customer browser"]
+    VEND["Vendor browser"]
     CRON["WP-Cron"]
-    BOOT --> GW & HAND & WH & BG & SUB & DOK & META
-    GW -->|webinit / paypal / paybybank / apple init| V2
-    GW -->|apple session| WK
-    CUST -->|card fields / PayPal approval| LW
-    HAND -->|retrieve transaction, amount check| V2
-    BG -->|p2p settlement| V2
-    DOK -->|onboarding, IBAN, moneyout, refund| OB & V2
-    WH -->|trigger only: re-fetch| HAND & BG & DOK
+    BOOT --> GW
+    BOOT --> HAND
+    BOOT --> WH
+    BOOT --> BG
+    BOOT --> SUB
+    BOOT --> DOK
+    BOOT --> META
+    GW --> V2
+    GW --> WK
+    CUST --> V2
+    HAND --> V2
+    BG --> V2
+    DOK --> OB
+    DOK --> V2
+    WH --> HAND
+    WH --> BG
     CRON --> BG
     VEND --> DOK
 ```
@@ -486,20 +494,20 @@ Lemonway* (`lemonway-connect.php` template, AJAX action
 ```mermaid
 sequenceDiagram
     participant V as Vendor
-    participant D as Dokan dashboard (this plugin)
-    participant LW as Lemonway Onboarding API
-    V->>D: submit "information" form
-    D->>D: nonce (dokan_payment_settings_nonce) + seller-enabled check
-    D->>D: validateKycData (company reg no/date, DOB ≥18 & ≥1920, countries)
-    D->>LW: POST onboardings/company (legal-entity) OR resume existing
-    LW-->>D: {id (accountId), url}
-    D->>D: persist account ID immediately (lemonway_merchant_account_id[_test]) + submitted data, connected=false
-    D-->>V: redirect to hosted onboarding url
-    V->>LW: complete KYC in Lemonway hosted flow
-    LW->>D: webhook 49/50/53/54 (optional, trigger only)
-    D->>LW: GET accounts/{id} overview (fresh)
-    D->>D: normalize state; store connected = can_accept_payments
-    Note over D: also synced daily by cron + on Dokan class construction
+    participant D as Dokan dashboard
+    participant LW as Lemonway onboarding API
+    V->>D: submit information form
+    D->>D: verify nonce and seller status
+    D->>D: validate KYC data
+    D->>LW: create or resume onboarding
+    LW-->>D: returns account id and hosted url
+    D->>D: save account id and submitted data
+    D-->>V: redirect to hosted onboarding
+    V->>LW: complete KYC in hosted flow
+    LW->>D: webhook notification 49 50 53 54
+    D->>LW: fetch fresh account overview
+    D->>D: store connected flag from normalized state
+    Note over D: also synced daily by cron
 ```
 
 Details that matter:
@@ -664,19 +672,20 @@ The result (`ibanId`, `status`) is stored in
 
 ```mermaid
 flowchart TD
-    A["Order payment verified<br/>(status 0, amount matched)"] --> B["schedule +120s / cron / webhook"]
-    B --> C{"lemonway_p2p_transaction_status<br/>= completed?"}
-    C -->|yes| Z["skip"]
-    C -->|no| D{"Transaction still<br/>status 0 in Lemonway?"}
+    A["Payment verified status 0"] --> B["Settlement triggered"]
+    B --> C{"Already settled?"}
+    C -->|yes| Z["Skip"]
+    C -->|no| D{"Transaction still status 0?"}
     D -->|no| Z
-    D -->|yes| E{"Vendor approved?<br/>Account::hasPaymentAccept (fresh API read)"}
-    E -->|no| R["lemonway_p2p_retry_after = +24h, log, skip"]
-    E -->|yes| F["POST v2/p2p<br/>technical → vendor wallet<br/>(seller earning, cents)"]
-    F --> G{"transaction.status === 3?"}
-    G -->|no/error| R
-    G -->|yes| H["store lemonway_p2p_transaction_id/status<br/>+ history + order note"]
-    H --> I{"all sub-orders done?"}
-    I -->|yes| J["parent: lemonway_p2p_transaction_status = completed<br/>+ lemonway_payment_settlement_details history"]
+    D -->|yes| E{"Vendor approved?"}
+    E -->|no| R["Retry after 24 hours"]
+    E -->|yes| F["P2P transfer technical to vendor wallet"]
+    F --> G{"P2P status is 3?"}
+    G -->|no| R
+    G -->|yes| H["Store settlement id and history"]
+    H --> I{"All sub-orders done?"}
+    I -->|yes| J["Mark parent order settled"]
+    I -->|no| R
 ```
 
   Idempotency guards: existing `lemonway_p2p_transaction_id` on a
@@ -1106,37 +1115,36 @@ meta, cron events and uploaded documents all survive uninstall.
 sequenceDiagram
     participant C as Customer
     participant WC as WooCommerce
-    participant JS as checkout JS
+    participant JS as Checkout JavaScript
     participant LW as Lemonway
-    participant DB as WP-Cron / webhook
+    participant DB as Cron and webhook
     participant V as Vendor wallet
-
-    C->>WC: cart contains product(s)
-    WC->>WC: add-to-cart / checkout validation (§5.4)
-    Note over WC: blocked unless every seller has a wallet ID
-    C->>JS: place order (tender selected)
-    JS->>WC: checkout POST / lemonway_create_order
-    WC->>LW: money-in init (technical account, autoCommission=false)
-    LW-->>WC: {id, webKitToken / redirectionUrl / session}
-    WC->>WC: order → pending, store txn id + tender + mode
-    JS->>LW: Hosted Fields submit / PayPal approval / Apple Pay / bank redirect
-    LW-->>C: redirect to thank-you URL (lemonway-payment=1…)
-    C->>WC: order-received page
-    WC->>LW: GET moneyins?transactionId (Handler verification)
-    alt amount matches & status 0
-        WC->>WC: payment_complete()
-        WC->>DB: schedule lemonway_payment_p2p_transaction +120s
-    else pending (4/16)
-        WC->>WC: on-hold; daily cron + webhook re-check (§5.5)
-    else failed/cancelled
-        WC->>WC: failed / cancelled
+    C->>WC: submit order
+    WC->>WC: vendor wallet validation
+    Note over WC: blocked unless every seller has a wallet id
+    C->>JS: place order
+    JS->>WC: checkout request
+    WC->>LW: money-in init on technical account
+    LW-->>WC: transaction id and redirect data
+    WC->>WC: order pending, save transaction id
+    JS->>LW: hosted payment step
+    LW-->>C: redirect to thank-you page
+    C->>WC: order received page
+    WC->>LW: fetch transaction for verification
+    alt amount matches and status 0
+        WC->>WC: payment complete
+        WC->>DB: schedule settlement in 120 seconds
+    else status pending
+        WC->>WC: order on-hold and recheck later
+    else failed or cancelled
+        WC->>WC: mark order failed or cancelled
     end
-    DB->>LW: verify vendor approved (fresh overview) — retry in 24h if not
-    DB->>LW: POST /p2p technical → vendor wallet (Dokan seller earning)
-    LW-->>DB: transaction {status:3}
-    DB->>WC: store p2p id/status/history on order + sub-order
-    Note over V: vendor earning now withdrawable in Dokan;
-    Note over V: withdraw → POST /moneyouts to verified IBAN (§6.6)
+    DB->>LW: check vendor approved status
+    DB->>LW: P2P transfer technical to vendor wallet
+    LW-->>DB: settlement transaction result
+    DB->>WC: save settlement id and history
+    Note over V: vendor earning is now withdrawable
+    Note over V: withdrawal pays out to verified IBAN
 ```
 
 Key invariants to preserve when modifying:
