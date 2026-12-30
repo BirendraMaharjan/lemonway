@@ -11,6 +11,7 @@ namespace Lemonway\Integrations\Gateway;
 
 use Lemonway\Config\Plugin;
 use Lemonway\Integrations\Lemonway\Payment;
+use Lemonway\Integrations\Lemonway\Refund;
 use Lemonway\Integrations\Lemonway\Transaction;
 use WC_Logger;
 use WC_Order;
@@ -80,6 +81,15 @@ class Lemonway extends WC_Payment_Gateway {
 	protected Transaction $transaction;
 
 	/**
+	 * Refund instance.
+	 *
+	 * Handles refund-related operations.
+	 *
+	 * @var Refund
+	 */
+	protected Refund $refund;
+
+	/**
 	 * Constructor for the payment gateway.
 	 */
 	public function __construct() {
@@ -87,6 +97,7 @@ class Lemonway extends WC_Payment_Gateway {
 		$this->setting_lemonway = new Settings();
 		$this->payment          = new Payment();
 		$this->transaction      = new Transaction();
+		$this->refund           = new Refund();
 
 		$this->id                 = 'lemonway-gateway';
 		$this->icon               = '';
@@ -555,6 +566,29 @@ class Lemonway extends WC_Payment_Gateway {
 		if ( ! $this->can_refund_order( $order ) ) {
 			return new WP_Error( 'error', __( 'Refund failed.', 'lemonway' ) );
 		}
+
+		$transaction_id = Helper::getOrderTransactionID( $order );
+
+		if ( empty( $transaction_id ) ) {
+			return new WP_Error( 'error', __( 'No Lemonway transaction found for this order.', 'lemonway' ) );
+		}
+
+		$refund_amount = null !== $amount ? Helper::toCents( $amount ) : Helper::toCents( $order->get_total() );
+
+		$result = $this->refund->refundTransaction( $transaction_id );
+
+		if ( is_wp_error( $result ) ) {
+			return new WP_Error( 'error', $result->get_error_message() );
+		}
+
+		$order->add_order_note(
+			sprintf(
+				/* translators: %s: refund amount */
+				__( 'Lemonway refund of %s processed.', 'lemonway' ),
+				wc_price( $amount ?? $order->get_total() )
+			),
+			false
+		);
 
 		return true;
 	}
