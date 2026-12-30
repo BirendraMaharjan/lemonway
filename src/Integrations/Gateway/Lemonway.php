@@ -99,28 +99,6 @@ class Lemonway extends WC_Payment_Gateway {
 			'refunds',
 		);
 
-		$payments = (array) $this->get_option( 'payments', array() );
-
-		if ( in_array( 'card', $payments, true ) ) {
-			$this->supports = array_merge(
-				$this->supports,
-				array(
-					'subscriptions',
-					'subscription_cancellation',
-					'subscription_suspension',
-					'subscription_reactivation',
-					'subscription_amount_changes',
-					'subscription_date_changes',
-					'subscription_payment_method_change',
-					'subscription_payment_method_change_customer',
-					'subscription_payment_method_change_admin',
-					'multiple_subscriptions',
-					'tokenization',
-					'add_payment_method',
-				)
-			);
-		}
-
 		// Load the settings.
 		$this->init_form_fields();
 		$this->init_settings();
@@ -308,24 +286,6 @@ class Lemonway extends WC_Payment_Gateway {
 			? sanitize_text_field( wp_unslash( $_POST['lemonway_payment_type'] ) )
 			: '';
 
-		if (
-			function_exists( 'wcs_order_contains_subscription' ) &&
-			wcs_order_contains_subscription( $order ) &&
-			'card' !== $payment_type
-		) {
-			$error_message = __( 'Subscriptions can only be purchased using Card.', 'lemonway' );
-			wc_add_notice(
-				$error_message,
-				'error'
-			);
-
-			return array(
-				'result'   => 'failure',
-				'redirect' => false,
-				'messages' => '<ul class="woocommerce-error" role="alert"><li>' . esc_html( $error_message ) . '</li></ul>',
-			);
-		}
-
 		if ( $payment_type === 'paypal' ) {
 			$process_result = $this->paypalProcess( $order_id );
 		} elseif ( $payment_type === 'card' ) {
@@ -374,41 +334,11 @@ class Lemonway extends WC_Payment_Gateway {
 		$order->update_meta_data( 'lemonway_payment_type', $payment_type );
 		$order->update_meta_data( 'lemonway_payment_mode', Helper::getPaymentMode() );
 
-		/*
-		 * Save card registration ID for future subscription renewals
-		 */
 		if ( $payment_type === 'card' && ! empty( $process_result['cardId'] ) ) {
-
-			$card_id = sanitize_text_field( $process_result['cardId'] );
-
-			// Save on order.
 			$order->update_meta_data(
 				'lemonway_card_registration_id',
-				$card_id
+				sanitize_text_field( $process_result['cardId'] )
 			);
-
-			// Save on subscription for future renewals.
-			if (
-				function_exists( 'wcs_order_contains_subscription' ) &&
-				wcs_order_contains_subscription( $order )
-			) {
-				$subscriptions = wcs_get_subscriptions_for_order( $order );
-
-				foreach ( $subscriptions as $subscription ) {
-					$subscription->update_meta_data(
-						'lemonway_card_registration_id',
-						$card_id
-					);
-					$this->add_lemonway_transaction_note(
-						$subscription,
-						$transaction_id
-					);
-					$subscription->update_meta_data( 'lemonway_payment_type', $payment_type );
-					$subscription->update_meta_data( 'lemonway_payment_mode', Helper::getPaymentMode() );
-
-					$subscription->save();
-				}
-			}
 		}
 
 		$order->save();
@@ -515,14 +445,12 @@ class Lemonway extends WC_Payment_Gateway {
 			$product = wc_get_product( $line_item->get_product_id() );
 			$type    = $product->is_downloadable() || $product->is_virtual() ? 2 : 1; // 1 = Physical. 2 = Digital.
 
-			$seller_id = get_post_field( 'post_author', $product->get_id() );
-
 			if ( $line_item->get_subtotal() <= 0 ) {
 				continue;
 			}
 
 			$items[] = array(
-				'merchantAccountId' => Helper::getMerchantId( $seller_id ),
+				'merchantAccountId' => Helper::getTechnicalAccountId(),
 				'description'       => $line_item->get_name(),
 				'type'              => $type,
 				'unitAmount'        => Helper::toCents( $line_item->get_subtotal() ),
@@ -534,15 +462,13 @@ class Lemonway extends WC_Payment_Gateway {
 	}
 
 	public function cardProcess( $order_id ) {
-		$order_id        = absint( $order_id );
-		$order           = wc_get_order( $order_id );
-		$is_subscription = function_exists( 'wcs_order_contains_subscription' )
-							&& wcs_order_contains_subscription( $order );
-		$data            = array(
+		$order_id = absint( $order_id );
+		$order    = wc_get_order( $order_id );
+		$data     = array(
 			'returnUrl'      => $this->getPaymentReturnUrl( $order_id, 'success' ),
 			'errorUrl'       => $this->getPaymentReturnUrl( $order_id, 'error' ),
 			'cancelUrl'      => $this->getPaymentReturnUrl( $order_id, 'cancel' ),
-			'registerCard'   => $is_subscription,
+			'registerCard'   => false,
 			'reference'      => $order_id,
 			'accountId'      => Helper::getTechnicalAccountId(),
 			'totalAmount'    => Helper::toCents( $order->get_total() ),

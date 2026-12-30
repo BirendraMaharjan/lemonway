@@ -5,7 +5,7 @@
  * @package Lemonway
  */
 
-declare(strict_types=1);
+declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Gateway;
 
@@ -15,7 +15,6 @@ namespace Lemonway\Integrations\Gateway;
  * Provides helper methods for interacting with Lemonway payment gateway settings.
  */
 class Helper {
-
 
 	/**
 	 * Initialize the class.
@@ -148,9 +147,8 @@ class Helper {
 			$settings = array();
 		}
 
-		$secret                                = wp_generate_password( 48, false, false );
-		$settings['webhook_secret']            = $secret;
-		$settings['onboarding_webhook_secret'] = $secret;
+		$secret = wp_generate_password( 48, false, false );
+		$settings['webhook_secret'] = $secret;
 
 		update_option( 'woocommerce_' . self::getGatewayId() . '_settings', $settings, false );
 
@@ -215,17 +213,6 @@ class Helper {
 	}
 
 	/**
-	 * Get API Onboarding Endpoint based on test mode.
-	 *
-	 * @see https://documentation.lemonway.com/reference/online-onboarding-api-reference
-	 *
-	 * @return string API Endpoint.
-	 */
-	public static function getOnboardingApiEndpoint() {
-		return self::isTestMode() ? 'https://onboarding-api.sandbox.lemonway.com' : 'https://onboarding-api.lemonway.com';
-	}
-
-	/**
 	 * Get API Webkit Endpoint based on test mode.
 	 *
 	 * @see https://documentation.lemonway.com/docs/apple-pay-lemonway
@@ -235,14 +222,6 @@ class Helper {
 	 */
 	public static function getWebkitApiEndpoint() {
 		return self::isTestMode() ? 'https://sandbox-webkit.lemonway.fr' : 'https://webkit.lemonway.fr';
-	}
-
-	public static function isSellerEnableForReceivePayment( $seller_id ) {
-		return self::getMerchantId( $seller_id ) && self::getMerchantKey( $seller_id );
-	}
-
-	public static function isSellerEnableForSelling( $seller_id ) {
-		return self::getMerchantAccountIdKey( $seller_id ) && self::getMerchantAccountId( $seller_id );
 	}
 
 	/**
@@ -257,98 +236,7 @@ class Helper {
 	}
 
 	/**
-	 * Get the seller merchant key based on mode.
-	 *
-	 * Merchant id equal to wallet id
-	 *
-	 * @param bool|null $test_mode Optional. Whether test mode is enabled. Defaults to null (auto-detect).
-	 * @return string Seller merchant key.
-	 */
-	public static function getMerchantKey( $test_mode = null ) {
-		if ( null === $test_mode ) {
-			$test_mode = self::isTestMode();
-		}
-		return $test_mode ? 'lemonway_test_merchant_id' : 'lemonway_merchant_id';
-	}
-
-	/**
-	 * Get the seller merchant ID based on mode.
-	 * Merchant id equal to lemonway wallet id
-	 *
-	 * @return string Seller merchant ID.
-	 */
-	public static function getMerchantId( $seller_id = null, $test_mode = null ) {
-		return get_user_meta( $seller_id, self::getMerchantKey( $test_mode ), true );
-	}
-
-	/**
-	 * Get the seller merchant ID based on mode.
-	 * Merchant id equal to lemonway wallet id
-	 *
-	 * @return string Seller merchant ID.
-	 */
-	public static function updateMerchantId( $user_id, $value, $test_mode = null ) {
-		return update_user_meta( $user_id, self::getMerchantKey( $test_mode ), sanitize_text_field( $value ) );
-	}
-
-	/**
-	 * Get the seller merchant key based on mode.
-	 *
-	 * @param bool|null $test_mode Optional. Whether test mode is enabled. Defaults to null (auto-detect).
-	 * @return string Seller merchant key.
-	 */
-	public static function getMerchantAccountIdKey( $test_mode = null ) {
-		if ( null === $test_mode ) {
-			$test_mode = self::isTestMode();
-		}
-		return $test_mode ? 'lemonway_test_merchant_account_id' : 'lemonway_merchant_account_id';
-	}
-
-	/**
-	 * Get the seller Lewmonay Account ID based on mode.
-	 *
-	 * @return string Seller merchant ID.
-	 */
-	public static function getMerchantAccountId( $seller_id = null, $test_mode = null ) {
-		return get_user_meta( $seller_id, self::getMerchantAccountIdKey( $test_mode ), true );
-	}
-
-	/**
-	 * Get the seller Lewmonay Account ID based on mode.
-	 */
-	public static function updateMerchantAccountId( $user_id, $value, $test_mode = null ) {
-		return update_user_meta( $user_id, self::getMerchantAccountIdKey( $test_mode ), $value );
-	}
-
-	/**
-	 * Get the seller merchant key based on test mode.
-	 *
-	 * @param bool|null $test_mode Optional. Whether test mode is enabled. Defaults to null (auto-detect).
-	 * @return string Seller merchant key.
-	 */
-	public static function getUploadDocumentKey( $test_mode = null ) {
-		if ( null === $test_mode ) {
-			$test_mode = self::isTestMode();
-		}
-		return $test_mode ? 'lemonway_test_upload_document_id' : 'lemonway_upload_document_id';
-	}
-
-	/**
-	 * Get the seller merchant ID based on test mode.
-	 *
-	 * @return string Seller merchant ID.
-	 */
-	public static function getUploadDocumentId( $attachment_id, $test_mode = null ) {
-		return get_post_meta( $attachment_id, self::getUploadDocumentKey( $test_mode ), true );
-	}
-
-	public static function getUploadDocumentPostId( $meta_value ) {
-
-		return lemonway()->getPostIdByMeta( self::getUploadDocumentKey(), $meta_value );
-	}
-
-	/**
-	 * Credit card types that are available in MangoPay.
+	 * Credit card types that are available in Lemonway.
 	 *
 	 * @var array
 	 */
@@ -404,52 +292,11 @@ class Helper {
 		return (string) $order->get_meta( static::getOrderTransactionIdKey(), true );
 	}
 
-	public static function getOrderTransferIdKey( $test_mode = null ) {
-		if ( null === $test_mode ) {
-			$test_mode = static::isTestMode();
-		}
-		return $test_mode ? 'lemonway_test_order_transfer_id' : 'lemonway_order_transfer_id';
-	}
-	public static function getOrderTransferId( $order ) {
-		if ( ! is_object( $order ) ) {
-			$order = wc_get_order( $order );
-		}
-		return $order->get_meta( static::getOrderTransferIdKey() );
-	}
-
-
 	public static function getPaypalClientId() {
 		$key      = self::isTestMode() ? 'test_paypal_client_id' : 'paypal_client_id';
 		$settings = self::getSettings();
 
 		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : '';
-	}
-
-
-
-	/**
-	 * Calculate percentage based on price and extra amount.
-	 *
-	 * @param float $price Total price.
-	 * @param float $extra_amount Extra amount.
-	 * @return float Percentage calculated.
-	 */
-	public static function getPercentage( $price, $extra_amount ) {
-		$percentage = ( $extra_amount * 100 ) / $price;
-
-		return $percentage;
-	}
-
-	/**
-	 * Check if notice should be displayed on vendor dashboard.
-	 *
-	 * @return bool Whether to display notice on vendor dashboard.
-	 */
-	public static function displayNoticeOnVendorDashboard() {
-		$key      = 'display_notice_on_vendor_dashboard';
-		$settings = self::getSettings();
-
-		return ! empty( $settings[ $key ] ) && 'yes' === $settings[ $key ];
 	}
 
 	/**
@@ -467,43 +314,13 @@ class Helper {
 	}
 
 	/**
-	 * Get all orders to be processed based on whether the main order has suborders.
+	 * Store transaction history on an order.
 	 *
-	 * @param $order The main WooCommerce order.
-	 * @return array An array of orders to be processed.
+	 * @param mixed $order    The order or order ID.
+	 * @param string $meta_key Meta key.
+	 * @param array $details  Details to store.
+	 * @return array
 	 */
-	public static function getAllOrdersToProcessed( $order ) {
-
-		if ( is_numeric( $order ) ) {
-			$order = wc_get_order( $order );
-		}
-
-		if ( ! $order instanceof \WC_Order ) {
-			return array();
-		}
-
-		$order_id     = $order->get_id();
-		$has_suborder = $order->get_meta( 'has_sub_order' );
-		$all_orders   = array();
-
-		if ( $has_suborder ) {
-			$sub_orders = wc_get_orders(
-				array(
-					'type'   => 'shop_order',
-					'parent' => $order_id,
-					'limit'  => -1,
-				)
-			);
-			foreach ( $sub_orders as $sub_order ) {
-				$all_orders[] = $sub_order;
-			}
-		} else {
-			$all_orders[] = $order;
-		}
-
-		return $all_orders;
-	}
-
 	public static function orderLog( $order, string $meta_key, array $details ) {
 		if ( is_numeric( $order ) ) {
 			$order = wc_get_order( $order );
@@ -523,8 +340,9 @@ class Helper {
 		);
 		$order->update_meta_data( $meta_key, $histories );
 		$order->save();
-	}
 
+		return $histories;
+	}
 
 	/**
 	 * Log messages for Lemonway integration.
@@ -550,32 +368,6 @@ class Helper {
 
 		// Log the message with appropriate level.
 		$logger->log( $level, $context['source'], $context );
-	}
-
-	public static function getRefundIdsByOrderKey( $test_mode = null ) {
-		if ( null === $test_mode ) {
-			$test_mode = static::isTestMode();
-		}
-		return $test_mode ? 'lemonway_test_order_refund_id' : 'lemonway_order_refund_id';
-	}
-
-	public static function getRefundIdsByOrder( $order ) {
-		if ( is_numeric( $order ) ) {
-			$order = wc_get_order( $order );
-		}
-
-		if ( ! $order instanceof \WC_Order ) {
-			return array();
-		}
-
-		$refund_ids = $order->get_meta( self::getRefundIdsByOrderKey() );
-		if ( $refund_ids === '' ) {
-			$refund_ids = array();
-		} elseif ( ! is_array( $refund_ids ) && $refund_ids !== '' ) {
-			$refund_ids = (array) $refund_ids;
-		}
-
-		return $refund_ids;
 	}
 
 	public static function limitText( $text, $limit = 100 ) {

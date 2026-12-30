@@ -1,6 +1,6 @@
 <?php
 /**
- * Lemonway dokan setting
+ * Lemonway gateway setting
  *
  * @package Lemonway
  */
@@ -41,24 +41,10 @@ class Settings {
 			$screen
 		);
 		add_meta_box(
-			'lemonway_payment_settlement_details',
-			esc_html__( 'Lemonway Settlement Details:', 'lemonway' ),
-			array( $this, 'settlementDetails' ),
-			$screen
-		);
-		add_meta_box(
 			'lemonway_payment_refund_details',
 			esc_html__( 'Lemonway Refund Details:', 'lemonway' ),
 			array( $this, 'refundDetails' ),
 			$screen
-		);
-		add_meta_box(
-			'lemonway_payment_refund_settlement_details',
-			esc_html__( 'Lemonway Refund Settlement Details:', 'lemonway' ),
-			array( $this, 'refundSettlementDetails' ),
-			$screen,
-			'advanced',
-			'default'
 		);
 		add_meta_box(
 			'lemonway_details',
@@ -88,63 +74,6 @@ class Settings {
 		}
 	}
 
-	public function transactionsPendingDetails( $post ) {
-
-		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
-
-		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
-
-			return;
-		}
-
-		$transaction_history = $order->get_meta( 'lemonway_payment_transactions_pending_details' );
-
-		if ( ! empty( $transaction_history ) ) {
-			echo '<pre>' . esc_html( wp_json_encode( $transaction_history, JSON_PRETTY_PRINT ) ) . '</pre>';
-		} else {
-			echo '<p>' . esc_html__( 'No history available.', 'lemonway' ) . '</p>';
-		}
-	}
-
-	public function transactionsErrorDetails( $post ) {
-
-		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
-
-		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
-
-			return;
-		}
-
-		$transaction_history = $order->get_meta( 'lemonway_payment_transactions_error_details' );
-
-		if ( ! empty( $transaction_history ) ) {
-			echo '<pre>' . esc_html( wp_json_encode( $transaction_history, JSON_PRETTY_PRINT ) ) . '</pre>';
-		} else {
-			echo '<p>' . esc_html__( 'No history available.', 'lemonway' ) . '</p>';
-		}
-	}
-
-	public function settlementDetails( $post ) {
-
-		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
-
-		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
-
-			return;
-		}
-
-		$transaction_history = $order->get_meta( 'lemonway_p2p_transaction_details' );
-
-		if ( ! empty( $transaction_history ) ) {
-			echo '<pre>' . esc_html( wp_json_encode( $transaction_history, JSON_PRETTY_PRINT ) ) . '</pre>';
-		} else {
-			echo '<p>' . esc_html__( 'No history available.', 'lemonway' ) . '</p>';
-		}
-	}
-
 	public function refundDetails( $post ) {
 
 		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
@@ -156,25 +85,6 @@ class Settings {
 		}
 
 		$transaction_history = $order->get_meta( 'lemonway_payment_refund_details' );
-
-		if ( ! empty( $transaction_history ) ) {
-			echo '<pre>' . esc_html( wp_json_encode( $transaction_history, JSON_PRETTY_PRINT ) ) . '</pre>';
-		} else {
-			echo '<p>' . esc_html__( 'No history available.', 'lemonway' ) . '</p>';
-		}
-	}
-
-	public function refundSettlementDetails( $post ) {
-
-		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
-
-		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
-
-			return;
-		}
-
-		$transaction_history = $order->get_meta( 'lemonway_payment_refund_settlement_details' );
 
 		if ( ! empty( $transaction_history ) ) {
 			echo '<pre>' . esc_html( wp_json_encode( $transaction_history, JSON_PRETTY_PRINT ) ) . '</pre>';
@@ -306,7 +216,7 @@ class Settings {
 				'type'        => 'title',
 				'description' => sprintf(
 					/* translators: %s: Lemonway webhook URL (with token when configured). */
-					__( 'Add this URL in Lemonway Dashboard → Developers → Notifications, then enable the profile-status (49, 50), wallet-status (8, 13, 52) and payment notifications: %s. Webhooks only trigger a fresh API check; they never change an order or vendor on their own.', 'lemonway' ),
+					__( 'Add this URL in Lemonway Dashboard → Developers → Notifications, then enable payment notifications: %s.', 'lemonway' ),
 					'<code>' . esc_html( $webhook_url ) . '</code>'
 				),
 			),
@@ -345,9 +255,8 @@ class Settings {
 		// Base URL depending on test mode.
 		$base_url = Helper::isTestMode() ? 'https://sb-bo.lemonway.com' : 'https://dashboard.lemonway.com';
 
-		// Get transaction and settlement IDs.
+		// Get transaction ID.
 		$transaction_id = Helper::getOrderTransactionID( $order );
-		$settlement_id  = $order->get_meta( 'lemonway_p2p_transaction_id', true );
 
 		// Transaction URL.
 		if ( $transaction_id ) {
@@ -363,23 +272,6 @@ class Settings {
 				esc_html__( 'Transaction Details', 'lemonway' ),
 				esc_url( $transaction_url ),
 				esc_html( $transaction_id )
-			) . '</p>';
-		}
-
-		// Settlement URL.
-		if ( $settlement_id ) {
-			$settlement_url = sprintf(
-				'%s/santerris/transactions/p2p/%s/details',
-				esc_url( $base_url ),
-				esc_attr( $settlement_id )
-			);
-
-			echo '<p>' . sprintf(
-				/* translators: %1$s: Settlement label, %2$s: Settlement link, %3$s: Settlement ID */
-				'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
-				esc_html__( 'Settlement Details', 'lemonway' ),
-				esc_url( $settlement_url ),
-				esc_html( $settlement_id )
 			) . '</p>';
 		}
 	}

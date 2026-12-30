@@ -8,8 +8,6 @@ module.exports = {
 
 	entry: {
 		'js/frontend': './assets/src/js/frontend.js',
-		'js/backend': './assets/src/js/backend.js',
-		'js/lemonway-dokan-payment': './assets/src/js/lemonway-dokan-payment.js',
 		'js/lemonway-checkout-payment': './assets/src/js/lemonway-checkout-payment.js',
 
 		'css/frontend': './assets/src/sass/frontend.scss',

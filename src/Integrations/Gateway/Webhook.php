@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace Lemonway\Integrations\Gateway;
 
-use Lemonway\Integrations\Lemonway\Account;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -18,26 +17,9 @@ use WP_REST_Response;
  *
  * Receives Lemonway webhook notifications, acknowledges them quickly and then
  * re-fetches the authoritative state from the Lemonway API. Webhook payloads
- * are only used as a trigger; they never change an order or vendor directly.
+ * are only used as a trigger; they never change an order directly.
  */
 class Webhook {
-
-	/**
-	 * Notification categories handled by the onboarding/vendor pipeline.
-	 *
-	 * Includes the wallet categories: 8 (wallet status changed), 13 (blocked
-	 * wallet) and 52 (wallet creation state changed).
-	 *
-	 * @var array
-	 */
-	private const ONBOARDING_CATEGORIES = array( '8', '9', '13', '49', '50', '52', '53', '54' );
-
-	/**
-	 * Notification categories that report a wallet status change.
-	 *
-	 * @var array
-	 */
-	private const WALLET_CATEGORIES = array( '8', '13', '52' );
 
 	/**
 	 * Notification categories handled by the payment/order pipeline.
@@ -166,12 +148,6 @@ class Webhook {
 			? sanitize_text_field( (string) $payload['NotifCategory'] )
 			: '';
 
-		if ( in_array( $category, self::ONBOARDING_CATEGORIES, true ) ) {
-			$this->refreshVendorOnboarding( $payload );
-
-			return;
-		}
-
 		if ( in_array( $category, self::PAYMENT_CATEGORIES, true ) ) {
 			$this->refreshPayment( $payload );
 
@@ -187,217 +163,6 @@ class Webhook {
 			'info',
 			'webhook'
 		);
-	}
-
-	/**
-	 * Refresh a vendor's onboarding status from the API.
-	 *
-	 * @param array $payload Webhook payload.
-	 */
-	private function refreshVendorOnboarding( $payload ) {
-		$category = isset( $payload['NotifCategory'] )
-			? sanitize_text_field( (string) $payload['NotifCategory'] )
-			: '';
-
-		$account_id = $this->firstValue( $payload, array( 'AccountID', 'AccountId', 'accountID' ) );
-		$vendor_ids = '' !== $account_id ? $this->findVendorsByAccountId( $account_id ) : array();
-
-		// Wallet notifications (8/13) may identify the wallet instead of the
-		// legal account, so fall back to a wallet ID lookup.
-		if ( empty( $vendor_ids ) ) {
-			$wallet_candidates = array( 'WalletID', 'WalletId', 'AccountID', 'AccountId', 'IntId', 'ExtId' );
-
-			foreach ( $wallet_candidates as $key ) {
-				if ( ! isset( $payload[ $key ] ) || ! is_scalar( $payload[ $key ] ) ) {
-					continue;
-				}
-
-				$vendor_ids = $this->findVendorsByWalletId( sanitize_text_field( (string) $payload[ $key ] ) );
-
-				if ( ! empty( $vendor_ids ) ) {
-					break;
-				}
-			}
-		}
-
-		if ( empty( $vendor_ids ) ) {
-			Helper::log(
-				array(
-					'Message'    => 'No vendor found for webhook account.',
-					'Category'   => $category,
-					'Account ID' => $account_id,
-				),
-				'Webhook',
-				'info',
-				'webhook'
-			);
-
-			return;
-		}
-
-		$account = new Account();
-
-		foreach ( $vendor_ids as $vendor_id ) {
-			// Resolve the legal account ID (payload value or stored meta).
-			$legal_account_id = Helper::getMerchantAccountId( $vendor_id );
-
-			if ( '' === (string) $legal_account_id ) {
-				$legal_account_id = Helper::getMerchantAccountId( $vendor_id, ! Helper::isTestMode() );
-			}
-
-			if ( '' === (string) $legal_account_id ) {
-				$legal_account_id = $account_id;
-			}
-
-			$wallet_id = Helper::getMerchantId( $vendor_id );
-
-			// Force a fresh read so the cached status and vendor UI update.
-			$status = $account->getOnboardingStatus( $legal_account_id, $wallet_id, true );
-
-			// Persist a newly created wallet ID immediately; the account
-			// status sync only stores it once the account is ACCEPTED.
-			if ( ! empty( $status['wallet_id'] ) && empty( $wallet_id ) ) {
-				Helper::updateMerchantId( $vendor_id, $status['wallet_id'] );
-
-				Helper::log(
-					array(
-						'Message'   => 'Persisted Lemonway wallet ID discovered via webhook refresh.',
-						'Vendor ID' => $vendor_id,
-						'Wallet ID' => $status['wallet_id'],
-					),
-					'Webhook',
-					'info',
-					'webhook'
-				);
-			}
-
-			if ( in_array( $category, self::WALLET_CATEGORIES, true ) ) {
-				Helper::log(
-					array(
-						'Message'          => 'Wallet status refreshed from Lemonway API.',
-						'Category'         => $category,
-						'Payload Status'   => isset( $payload['Status'] ) && is_scalar( $payload['Status'] )
-							? sanitize_text_field( (string) $payload['Status'] )
-							: '',
-						'Vendor ID'        => $vendor_id,
-						'Wallet ID'        => $status['wallet_id'] ?? '',
-						'Wallet Status'    => $status['wallet_status'] ?? '',
-						'Onboarding State' => $status['state'] ?? '',
-					),
-					'Webhook',
-					'info',
-					'webhook'
-				);
-			}
-
-			$this->syncVendorOnboardingState( $vendor_id, $status, $category );
-
-			/**
-			 * Persist a newly created wallet ID when the account was accepted.
-			 *
-			 * Fires the existing account status sync, which is a no-op when the
-			 * wallet ID is already stored.
-			 *
-			 * @since 1.0.0
-			 */
-			do_action( 'lemonway_account_status_checking', $vendor_id );
-		}
-	}
-
-	/**
-	 * Persist the refreshed onboarding status for a vendor.
-	 *
-	 * @param int    $vendor_id Vendor ID.
-	 * @param array  $status    Normalized status from Account::getOnboardingStatus().
-	 * @param string $category Webhook category.
-	 */
-	private function syncVendorOnboardingState( $vendor_id, $status, $category = '' ) {
-		if ( ! is_array( $status ) || empty( $status['state'] ) ) {
-			return;
-		}
-
-		$mode           = Helper::getPaymentMode();
-		$state_key      = 'lemonway_onboarding_last_state_' . $mode;
-		$history_key    = 'lemonway_onboarding_history_' . $mode;
-		$previous_state = (string) get_user_meta( $vendor_id, $state_key, true );
-
-		// Never disconnect a vendor because of a transient API error.
-		if ( 'error' !== $status['state'] ) {
-			$settings = get_user_meta( $vendor_id, 'dokan_profile_settings', true );
-
-			if ( ! is_array( $settings ) ) {
-				$settings = array();
-			}
-
-			if ( ! isset( $settings['payment']['lemonway'][ $mode ] ) || ! is_array( $settings['payment']['lemonway'][ $mode ] ) ) {
-				$settings['payment']['lemonway'][ $mode ] = array();
-			}
-
-			$settings['payment']['lemonway'][ $mode ]['connected'] = ! empty( $status['can_accept_payments'] );
-			update_user_meta( $vendor_id, 'dokan_profile_settings', $settings );
-		}
-
-		$history = get_user_meta( $vendor_id, $history_key, true );
-
-		if ( ! is_array( $history ) ) {
-			$history = array();
-		}
-
-		$history[] = array(
-			'state'          => $status['state'],
-			'account_status' => $status['account_status'] ?? '',
-			'profile_status' => $status['profile_status'] ?? '',
-			'wallet_status'  => $status['wallet_status'] ?? '',
-			'category'       => $category,
-			'time'           => time(),
-			'source'         => 'webhook',
-		);
-
-		update_user_meta( $vendor_id, $history_key, array_slice( $history, -20 ) );
-		update_user_meta( $vendor_id, $state_key, $status['state'] );
-
-		if ( $previous_state !== $status['state'] ) {
-			$this->notifyVendor( $vendor_id, $status );
-		}
-	}
-
-	/**
-	 * Email the vendor when their onboarding state needs attention.
-	 *
-	 * @param int   $vendor_id Vendor ID.
-	 * @param array $status    Normalized onboarding status.
-	 */
-	private function notifyVendor( $vendor_id, $status ) {
-		$notify_states = array( 'action_required', 'rejected', 'blocked', 'approved' );
-
-		if ( empty( $status['state'] ) || ! in_array( $status['state'], $notify_states, true ) ) {
-			return;
-		}
-
-		$user = get_userdata( $vendor_id );
-
-		if ( ! $user || ! is_email( $user->user_email ) ) {
-			return;
-		}
-
-		$settings_url = function_exists( 'dokan_get_navigation_url' )
-			? dokan_get_navigation_url( 'settings/payment-manage-lemonway-edit' )
-			: home_url();
-
-		$subject = sprintf(
-			/* translators: %s: site name. */
-			__( '[%s] Lemonway onboarding update', 'lemonway' ),
-			wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES )
-		);
-
-		$message = sprintf(
-			"%1\$s\n\n%2\$s\n\n%3\$s",
-			$status['label'] ?? '',
-			$status['description'] ?? '',
-			$settings_url
-		);
-
-		wp_mail( $user->user_email, $subject, $message );
 	}
 
 	/**
@@ -444,81 +209,15 @@ class Webhook {
 
 		foreach ( $order_ids as $order_id ) {
 			/**
-			 * Reuse the existing pipelines: verify the transaction, then settle.
+			 * Reuse the existing pipeline: verify the transaction.
 			 *
-			 * Both hooks are idempotent: the status check re-reads the
-			 * transaction and settlement skips already-completed orders.
+			 * The hook is idempotent: it re-reads the transaction and skips
+			 * already-completed orders.
 			 *
 			 * @since 1.0.0
 			 */
 			do_action( 'lemonway_payment_status_checking', $order_id );
-			do_action( 'lemonway_payment_p2p_transaction', $order_id );
 		}
-	}
-
-	/**
-	 * Find vendors linked to a Lemonway account ID (test and live modes).
-	 *
-	 * @param string $account_id Lemonway legal account ID.
-	 *
-	 * @return array Vendor/user IDs.
-	 */
-	private function findVendorsByAccountId( $account_id ) {
-		$vendor_ids = array();
-
-		foreach ( array( true, false ) as $test_mode ) {
-			$users = get_users(
-				array(
-					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-					'meta_key'   => Helper::getMerchantAccountIdKey( $test_mode ),
-					'meta_value' => $account_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-					'number'     => 20,
-					'fields'     => 'ID',
-				)
-			);
-
-			foreach ( $users as $user_id ) {
-				$vendor_ids[ (int) $user_id ] = (int) $user_id;
-			}
-		}
-
-		return array_values( $vendor_ids );
-	}
-
-	/**
-	 * Find vendors linked to a Lemonway wallet ID (test and live modes).
-	 *
-	 * Used by wallet notifications (categories 8/13), which may carry the
-	 * wallet ID rather than the legal account ID.
-	 *
-	 * @param string $wallet_id Lemonway wallet ID.
-	 *
-	 * @return array Vendor/user IDs.
-	 */
-	private function findVendorsByWalletId( $wallet_id ) {
-		$vendor_ids = array();
-
-		if ( '' === (string) $wallet_id ) {
-			return $vendor_ids;
-		}
-
-		foreach ( array( true, false ) as $test_mode ) {
-			$users = get_users(
-				array(
-					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-					'meta_key'   => Helper::getMerchantKey( $test_mode ),
-					'meta_value' => $wallet_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-					'number'     => 20,
-					'fields'     => 'ID',
-				)
-			);
-
-			foreach ( $users as $user_id ) {
-				$vendor_ids[ (int) $user_id ] = (int) $user_id;
-			}
-		}
-
-		return array_values( $vendor_ids );
 	}
 
 	/**
@@ -547,7 +246,6 @@ class Webhook {
 			array(
 				'limit'      => 5,
 				'return'     => 'ids',
-				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				'meta_query' => $meta_query,
 			)
 		);
@@ -610,28 +308,6 @@ class Webhook {
 		}
 
 		return array_values( array_unique( $out ) );
-	}
-
-	/**
-	 * Return the first non-empty scalar value for a list of keys.
-	 *
-	 * @param array $payload Webhook payload.
-	 * @param array $keys    Candidate keys.
-	 *
-	 * @return string
-	 */
-	private function firstValue( $payload, $keys ) {
-		foreach ( $keys as $key ) {
-			if ( isset( $payload[ $key ] ) && is_scalar( $payload[ $key ] ) ) {
-				$value = sanitize_text_field( (string) $payload[ $key ] );
-
-				if ( '' !== $value ) {
-					return $value;
-				}
-			}
-		}
-
-		return '';
 	}
 
 	/**

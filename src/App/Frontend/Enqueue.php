@@ -61,14 +61,6 @@ class Enqueue extends Base {
 		foreach (
 			array(
 				array(
-					'type'      => 'enqueue',
-					'deps'      => array( 'jquery', 'wp-i18n' ),
-					'handle'    => 'lemonway-dokan-payment',
-					'in_footer' => true,
-					'source'    => plugins_url( '/assets/public/js/lemonway-dokan-payment.js', LEMONWAY_PLUGIN_FILE ),
-					'version'   => $this->plugin->version(),
-				),
-				array(
 					'type'      => 'register',
 					'deps'      => array(),
 					'handle'    => 'lemonway-card-sdk',
@@ -105,17 +97,6 @@ class Enqueue extends Base {
 			wp_enqueue_script( $js['handle'], $js['source'], $js['deps'], $js['version'], $js['in_footer'] ) :
 			wp_register_script( $js['handle'], $js['source'], $js['deps'], $js['version'], $js['in_footer'] );
 		}
-
-		// localize script and send variables.
-		wp_localize_script(
-			'lemonway-dokan-payment',
-			'ajaxObj',
-			array(
-				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
-				'security'    => wp_create_nonce( 'lemonway-ajax-nonce' ),
-				'loadingText' => esc_attr__( 'Loading...', 'lemonway' ),
-			)
-		);
 
 		$this->paymentScripts();
 	}

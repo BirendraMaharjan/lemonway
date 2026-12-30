@@ -97,16 +97,6 @@ class Payment extends Api {
 		return $this->makeRequest( $args );
 	}
 
-	public function p2p( array $data ) {
-		$url  = $this->makeUrl( '/p2p' );
-		$args = array(
-			'url'  => $url,
-			'data' => $data,
-		);
-
-		return $this->makeRequest( $args );
-	}
-
 	public function rebill( array $data, string $card_id ) {
 		$url = $this->makeUrl( '/moneyins/card/' . $card_id . '/rebill' );
 

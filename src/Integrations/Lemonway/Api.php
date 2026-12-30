@@ -36,13 +36,6 @@ class Api {
 	protected $api_auth_url = 'https://auth.lemonway.com/oauth/api/v1/oauth/token';
 
 	/**
-	 * This URL is used to authenticate API requests.
-	 *
-	 * @var string URL for API authentication.
-	 */
-	protected $api_onboarding_base_url;
-
-	/**
 	 * Webkit URL for the API requests.
 	 *
 	 * @var string Base URL for the API.
@@ -97,7 +90,6 @@ class Api {
 			$this->api_auth_url     = 'https://sandbox-api.lemonway.fr/oauth/api/v1/oauth/token';
 		}
 		$this->api_base_url            = Helper::getApiEndpoint();
-		$this->api_onboarding_base_url = Helper::getOnboardingApiEndpoint();
 		$this->api_webkit_url          = Helper::getWebkitApiEndpoint();
 	}
 
@@ -118,9 +110,7 @@ class Api {
 	public function makeUrl( $path, $type = '' ): string {
 		$path = ltrim( $path, '/' );
 
-		if ( 'onboarding' === $type ) {
-			$base_url = $this->api_onboarding_base_url;
-		} elseif ( 'base' === $type ) {
+		if ( 'base' === $type ) {
 			$base_url = $this->api_base_url;
 		} elseif ( 'webkit' === $type ) {
 			$base_url = $this->api_webkit_url;

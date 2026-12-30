@@ -96,7 +96,6 @@
      <rule ref="WordPress.WP.Capabilities.Unknown">
         <properties name="custom_capabilities">
             <element value="manage_woocommerce"/>
-            <element value="dokandar"/>
         </properties>
     </rule>
 

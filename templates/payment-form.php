@@ -15,42 +15,14 @@
 use Lemonway\Integrations\Gateway\Helper;
 
 $available_payment_types = Helper::getSettings( 'payments' ) ?? array();
-$is_subscription         = false;
 
-// Cart checkout.
-if ( class_exists( 'WC_Subscriptions_Cart' ) &&
-	WC_Subscriptions_Cart::cart_contains_subscription() ) {
-
-	$is_subscription = true;
-} elseif ( is_checkout_pay_page() ) { // Pay for order / change payment method.
-	global $wp;
-	$order_id = absint( $wp->query_vars['order-pay'] ?? 0 );
-
-	// Change payment method uses subscription ID.
-	if ( isset( $_GET['change_payment_method'] ) ) {
-		$subscription = wcs_get_subscription(
-			absint( $_GET['change_payment_method'] )
-		);
-
-		if ( $subscription ) {
-			$is_subscription = true;
-		}
-	} elseif ( $order_id ) {
-		$lw_order = wc_get_order( $order_id );
-
-		if ( $lw_order && wcs_order_contains_subscription( $lw_order ) ) {
-			$is_subscription = true;
-		}
-	}
+if ( ! is_array( $available_payment_types ) ) {
+	$available_payment_types = array();
 }
 
-if ( $is_subscription ) {
-	$available_payment_types = in_array( 'card', $available_payment_types, true ) ? array( 'card' ) : array();
-}
-
-$first_payment = ! empty( $available_payment_types ) && is_array( $available_payment_types ) ? reset( $available_payment_types ) : '';
+$first_payment = ! empty( $available_payment_types ) ? reset( $available_payment_types ) : '';
 ?>
-<?php if ( ! empty( $available_payment_types ) && is_array( $available_payment_types ) ) : ?>
+<?php if ( ! empty( $available_payment_types ) ) : ?>
 	<div id="lemonway-payment-container">
 		<?php if ( $is_subscription ) : ?>
 			<div class="woocommerce-info">

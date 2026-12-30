@@ -11,7 +11,7 @@
  * Author:           Birendra maharjan
  * Author URI:
  * Text Domain:     lemonway
- * Requires Plugins: woocommerce, dokan-lite, dokan-pro
+ * Requires Plugins: woocommerce
  * Domain Path:     /languages
  * Requires PHP:    7.1
  * Requires WP:     5.5.0

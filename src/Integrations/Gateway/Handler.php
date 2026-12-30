@@ -44,9 +44,6 @@ class Handler {
 		add_action( 'woocommerce_pay_order_after_submit', array( $this, 'display_checkout_buttons' ), 20 );
 		add_action( 'woocommerce_review_order_after_submit', array( $this, 'display_checkout_buttons' ) );
 
-		add_action( 'woocommerce_after_checkout_validation', array( $this, 'checkoutVendorValidation' ), 15, 2 );
-		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'addToCardVendorValidation' ), 10, 2 );
-
 		add_action( 'wp_ajax_lemonway_create_order', array( $this, 'createOrder' ) );
 		add_action( 'wp_ajax_nopriv_lemonway_create_order', array( $this, 'createOrder' ) );
 		add_action( 'wp_ajax_lemonway_capture_payment', array( $this, 'capturePayment' ) );
@@ -238,103 +235,6 @@ class Handler {
 		<?php
 	}
 
-	/**
-	 * Validation after checkout
-	 *
-	 * @param $data
-	 * @param $errors
-	 *
-	 * @return void
-	 * @since 3.3.0
-	 */
-	public function checkoutVendorValidation( $data, $errors ) {
-		if ( ! Helper::isEnabled() ) {
-			return;
-		}
-		if ( Helper::getGatewayId() !== $data['payment_method'] ) {
-			return;
-		}
-		if ( ! is_object( WC()->cart ) ) {
-			return;
-		}
-		$available_vendors = array();
-		foreach ( WC()->cart->get_cart() as $item ) {
-			$product_id = $item['data']->get_id();
-
-			$available_vendors[ get_post_field( 'post_author', $product_id ) ][] = $item['data'];
-		}
-
-		// If it's subscription product return early.
-		$subscription_product = wc_get_product( $product_id );
-
-		if ( $subscription_product && 'product_pack' === $subscription_product->get_type() ) {
-			return;
-		}
-
-		foreach ( array_keys( $available_vendors ) as $vendor_id ) {
-			if ( ! Helper::isSellerEnableForReceivePayment( $vendor_id ) ) {
-
-				$vendor_products = array();
-				foreach ( $available_vendors[ $vendor_id ] as $product ) {
-					$vendor_products[] = sprintf( '<a href="%s">%s</a>', $product->get_permalink(), $product->get_name() );
-				}
-
-				$errors->add(
-					'lemonway-not-configured',
-					wp_kses(
-						sprintf(
-						/* translators: %s: vendor products */
-							__( '<strong>Error!</strong> Remove product %s and continue checkout, this product/vendor is not eligible to be paid with Lemonway', 'lemonway' ),
-							implode( ', ', $vendor_products )
-						),
-						array(
-							'strong' => array(),
-						)
-					)
-				);
-			}
-		}
-	}
-
-	public function addToCardVendorValidation( $passed, $product_id ) {
-		if ( ! Helper::isEnabled() ) {
-			return $passed;
-		}
-
-		// check if payment gateway available.
-		$available_gateways = WC()->payment_gateways->get_available_payment_gateways();
-		if ( ! array_key_exists( Helper::getGatewayId(), $available_gateways ) ) {
-			return $passed;
-		}
-
-		if ( count( $available_gateways ) > 1 ) {
-			return $passed;
-		}
-
-		// get post author.
-		$seller_id = get_post_field( 'post_author', $product_id );
-
-		if ( ! Helper::isSellerEnableForReceivePayment( $seller_id ) ) {
-			$message = wp_kses(
-				sprintf(
-				// translators: 1) Product title.
-					__( '<strong>Error!</strong> Could not add product %1$s to cart, this product/vendor is not eligible to be paid with %2$s', 'lemonway' ),
-					get_the_title( $product_id ),
-					Helper::getGatewayTitle()
-				),
-				array(
-					'strong' => array(),
-				)
-			);
-			wc_add_notice( $message, 'error' );
-
-			return false;
-
-		}
-
-		return $passed;
-	}
-
 	public function capturePayment() {
 		try {
 			$order = $this->do_validation();
@@ -437,11 +337,6 @@ class Handler {
 					$status  = 'completed';
 					$message = esc_html__( 'Payment has been successful!', 'lemonway' );
 					$order->payment_complete();
-
-					// Schedule event to check payment status later (e.g., in 2 minutes).
-					if ( ! wp_next_scheduled( 'lemonway_payment_p2p_transaction', array( $order->get_id() ) ) ) {
-						wp_schedule_single_event( time() + 120, 'lemonway_payment_p2p_transaction', array( $order->get_id() ) );
-					}
 					break;
 				case 3:
 					$status  = 'failed';
@@ -519,24 +414,10 @@ class Handler {
 	/**
 	 * Do the necessary validation
 	 *
-	 * @param $post_data
-	 *
 	 * @return int|string
 	 * @since 3.3.0
 	 */
 	public function do_validation() {
-		/**
-		 * Nonce check it later
-		 * if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['nonce'] ) ) ) {
-		 * wp_send_json_error(
-		 * array(
-		 * 'type'    => 'nonce',
-		 * 'message' => __( 'Nonce validation failed.', 'lemonway' ),
-		 * )
-		 * );
-		 * }
-		 */
-
 		$order_id = ( isset( $_POST['order_id'] ) ) ? sanitize_key( wp_unslash( $_POST['order_id'] ) ) : 0;
 		$result   = array();
 		if ( ! $order_id ) {
