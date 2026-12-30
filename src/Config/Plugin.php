@@ -1,276 +1,345 @@
 <?php
 /**
- * Lemonway
+ * Plugin configuration and metadata.
  *
- * @package   lemonway
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
-
-declare( strict_types = 1 );
 
 namespace Lemonway\Config;
 
 use Lemonway\Common\Traits\Singleton;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
- * Plugin data which are used through the plugin, most of them are defined
- * by the root file meta data. The data is being inserted in each class
- * that extends the Base abstract class
+ * Single source of truth for plugin metadata and runtime paths.
  *
- * @see Base
- * @package Lemonway\Config
- * @since 1.0.0
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
 final class Plugin {
-	/**
-	 * Singleton trait
-	 */
+
 	use Singleton;
 
 	/**
-	 * Get the plugin meta data from the root file and include own data
+	 * Cached plugin data. Null until first call to data().
 	 *
-	 * @return array
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @var array<string, mixed>|null
+	 */
+	private ?array $cache = null;
+
+	/**
+	 * Build and return the full plugin dataset (cached after first call).
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return array<string, mixed> Plugin dataset.
 	 */
 	public function data(): array {
-		$plugin_data = apply_filters(
+		if ( null !== $this->cache ) {
+			return $this->cache;
+		}
+
+		$plugin_file = LEMONWAY_FILE;
+
+		/**
+		 * Filter runtime plugin metadata and paths.
+		 *
+		 * @since 1.0.0
+		 */
+		$runtime = apply_filters(
 			'lemonway_plugin_data',
 			array(
-				'settings'               => get_option( 'lemonway-settings' ),
-				'plugin_path'            => untrailingslashit(
-					plugin_dir_path( LEMONWAY_PLUGIN_FILE )
-				),
-				'plugin_url'             => untrailingslashit(
-					plugin_dir_url( LEMONWAY_PLUGIN_FILE )
-				),
-				'plugin_template_folder' => 'templates',
+				'plugin_file'            => $plugin_file,
+				'plugin_path'            => untrailingslashit( plugin_dir_path( $plugin_file ) ),
+				'plugin_url'             => untrailingslashit( plugin_dir_url( $plugin_file ) ),
+				'plugin_basename'        => plugin_basename( $plugin_file ),
 				'slug'                   => 'lemonway',
-				'title'                  => esc_html__( 'Lemonway', 'lemonway' ),
-				'ext_template_folder'    => 'lemonway-templates',
+				'prefix'                 => 'lemonway',
+				'plugin_template_folder' => 'templates',
 			)
 		);
-		return array_merge(
-			apply_filters(
-				'lemonway_plugin_meta_data',
-				get_file_data(
-					LEMONWAY_PLUGIN_FILE, // phpcs:disable ImportDetection.Imports.RequireImports.Symbol -- this constant is global
-					array(
-						'name'         => 'Plugin Name',
-						'uri'          => 'Plugin URI',
-						'description'  => 'Description',
-						'version'      => 'Version',
-						'author'       => 'Author',
-						'author-uri'   => 'Author URI',
-						'text-domain'  => 'Text Domain',
-						'domain-path'  => 'Domain Path',
-						'required-php' => 'Requires PHP',
-						'required-wp'  => 'Requires WP',
-						'namespace'    => 'Namespace',
-					),
-					'plugin'
-				)
-			),
-			$plugin_data
+
+		/**
+		 * Filter plugin file header metadata.
+		 *
+		 * @since 1.0.0
+		 */
+		$meta = apply_filters(
+			'lemonway_plugin_meta_data',
+			get_file_data(
+				$plugin_file,
+				array(
+					'name'         => 'Plugin Name',
+					'uri'          => 'Plugin URI',
+					'description'  => 'Description',
+					'version'      => 'Version',
+					'author'       => 'Author',
+					'author_uri'   => 'Author URI',
+					'text_domain'  => 'Text Domain',
+					'domain_path'  => 'Domain Path',
+					'required_php' => 'Requires PHP',
+					'required_wp'  => 'Requires at least',
+					'namespace'    => 'Namespace',
+				),
+				'plugin'
+			)
 		);
+
+		// Runtime values take precedence over header values on key collision.
+		$this->cache = array_merge( (array) $meta, (array) $runtime );
+
+		return $this->cache;
 	}
 
 	/**
-	 * Get the plugin external template path
+	 * Absolute path to the plugin root (no trailing slash).
 	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin root path.
 	 */
-	public function pluginPath(): string {
+	public function plugin_path(): string {
 		return $this->data()['plugin_path'];
 	}
 
 	/**
-	 * Get the plugin internal template path
+	 * Absolute path to the templates directory (no trailing slash).
 	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Templates directory path.
 	 */
-	public function templatePath(): string {
+	public function template_path(): string {
 		return $this->data()['plugin_path'] . '/' . $this->data()['plugin_template_folder'];
 	}
 
 	/**
-	 * Get the plugin internal template folder name
+	 * Template folder name relative to the plugin root.
 	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Template folder name.
 	 */
-	public function templateFolder(): string {
+	public function template_folder(): string {
 		return $this->data()['plugin_template_folder'];
 	}
 
 	/**
-	 * Get the plugin external template path
+	 * Public URL to the plugin root (no trailing slash).
 	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function extTemplatePath(): string {
-		return $this->data()['plugin_path'] . '/' . $this->data()['ext_template_folder'];
-	}
-
-	/**
-	 * Get the plugin external template path
+	 * @version 1.0.0
+	 * @since   1.0.0
 	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function extTemplateFolder(): string {
-		return $this->data()['ext_template_folder'];
-	}
-
-	/**
-	 * Get the plugin settings
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function settings(): string {
-		return $this->data()['settings'];
-	}
-
-	/**
-	 * Get the plugin version number
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function version(): string {
-		return $this->data()['version'];
-	}
-
-	/**
-	 * Get the required minimum PHP version
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function requiredPhp(): string {
-		return $this->data()['required-php'];
-	}
-
-	/**
-	 * Get the required minimum WP version
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function requiredWp(): string {
-		return $this->data()['required-wp'];
-	}
-
-	/**
-	 * Get the plugin name
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function name(): string {
-		return $this->data()['name'];
-	}
-
-	/**
-	 * Get the plugin title
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function title(): string {
-		return $this->data()['title'];
-	}
-
-	/**
-	 * Get the plugin slug
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function slug(): string {
-		return $this->data()['slug'];
-	}
-
-	/**
-	 * Get the plugin url
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function uri(): string {
-		return $this->data()['uri'];
-	}
-
-	/**
-	 * Get the plugin url
-	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @return string Plugin URL.
 	 */
 	public function url(): string {
 		return $this->data()['plugin_url'];
 	}
 
 	/**
-	 * Get the plugin description
+	 * Plugin basename (folder/file.php).
 	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin basename.
+	 */
+	public function plugin_basename(): string {
+		return $this->data()['plugin_basename'];
+	}
+
+	/**
+	 * Relative path to the languages directory.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Languages directory path.
+	 */
+	public function domain_path(): string {
+		return $this->data()['domain-path'] ?? $this->data()['domain_path'] ?? '/languages';
+	}
+
+	/**
+	 * Plugin name from the file header.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin name.
+	 */
+	public function name(): string {
+		return $this->data()['name'];
+	}
+
+	/**
+	 * Translated plugin title for use in UI strings.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Translated plugin title.
+	 */
+	public function title(): string {
+		return esc_html__( 'Lemonway', 'lemonway' );
+	}
+
+	/**
+	 * Plugin slug for option names, handles, and CSS classes.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin slug.
+	 */
+	public function slug(): string {
+		return $this->data()['slug'];
+	}
+
+	/**
+	 * Short prefix for hook names and option keys.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin prefix.
+	 */
+	public function prefix(): string {
+		return $this->data()['prefix'];
+	}
+
+	/**
+	 * Plugin URI from the file header.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin URI.
+	 */
+	public function uri(): string {
+		return $this->data()['uri'];
+	}
+
+	/**
+	 * Plugin description from the file header.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin description.
 	 */
 	public function description(): string {
 		return $this->data()['description'];
 	}
 
 	/**
-	 * Get the plugin author
+	 * Plugin version string (e.g. "1.0.0").
 	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin version.
+	 */
+	public function version(): string {
+		return $this->data()['version'];
+	}
+
+	/**
+	 * Minimum required PHP version (e.g. "7.4").
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Minimum PHP version.
+	 */
+	public function required_php(): string {
+		return $this->data()['required-php'] ?? $this->data()['required_php'] ?? '7.4';
+	}
+
+	/**
+	 * Minimum required WordPress version (e.g. "5.5").
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Minimum WordPress version.
+	 */
+	public function required_wp(): string {
+		return $this->data()['required-wp'] ?? $this->data()['required_wp'] ?? '5.5';
+	}
+
+	/**
+	 * Root PHP namespace declared in the file header.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Root PHP namespace.
+	 */
+	public function plugin_namespace(): string {
+		return $this->data()['namespace'];
+	}
+
+	/**
+	 * Author name from the file header.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Plugin author.
 	 */
 	public function author(): string {
 		return $this->data()['author'];
 	}
 
 	/**
-	 * Get the plugin author uri
+	 * Author URI from the file header.
 	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Author URI.
 	 */
-	public function authorUri(): string {
+	public function author_uri(): string {
 		return $this->data()['author-uri'];
 	}
 
 	/**
-	 * Get the plugin text domain
+	 * Text domain from the file header.
 	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return string Text domain.
 	 */
-	public function textDomain(): string {
-		return $this->data()['text-domain'];
+	public function text_domain(): string {
+		return $this->data()['text-domain'] ?? $this->data()['text_domain'] ?? 'lemonway';
 	}
 
 	/**
-	 * Get the plugin domain path
+	 * Plugin settings read live from the database (never cached).
 	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function domainPath(): string {
-		return $this->data()['domain-path'];
-	}
-
-	/**
-	 * Get the plugin namespace
+	 * @version 1.0.0
+	 * @since   1.0.0
 	 *
-	 * @return string
-	 * @since 1.0.0
+	 * @return mixed Array of settings, or false if not yet saved.
 	 */
-	public function namespace(): string {
-		return $this->data()['namespace'];
+	public function settings(): mixed {
+		return get_option( $this->data()['prefix'] );
 	}
 }

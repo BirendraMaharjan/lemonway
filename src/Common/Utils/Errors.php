@@ -26,8 +26,8 @@ class Errors {
 	 * @return array
 	 * @since 1.0.0
 	 */
-	public static function getPluginData(): array {
-		return Plugin::init()->data();
+	public static function get_plugin_data(): array {
+		return Plugin::get_instance()->data();
 	}
 
 	/**
@@ -40,11 +40,11 @@ class Errors {
 	 * @param string $title     Optional. A general title of the error.
 	 * @since 1.0.0
 	 */
-	public static function wpDie( $message = '', $subtitle = '', $source = '', $exception = '', $title = '' ) {
+	public static function wp_die( $message = '', $subtitle = '', $source = '', $exception = '', $title = '' ) {
 		if ( $message ) {
-			$plugin = self::getPluginData();
+			$plugin = self::get_plugin_data();
 			$title  = $title ? $title : $plugin['name'] . ' ' . $plugin['version'] . ' ' . __( '&rsaquo; Fatal Error', 'lemonway' );
-			self::writeLog(
+			self::write_log(
 				array(
 					'title'     => $title . ' - ' . $subtitle,
 					'message'   => $message,
@@ -77,11 +77,11 @@ class Errors {
 	 * @param string $title Optional. A general title of the error.
 	 * @since 1.0.0
 	 */
-	public static function pluginDie( $message = '', $subtitle = '', $source = '', $exception = '', $title = '' ) {
+	public static function plugin_die( $message = '', $subtitle = '', $source = '', $exception = '', $title = '' ) {
 		if ( $message ) {
-			$plugin = self::getPluginData();
+			$plugin = self::get_plugin_data();
 			$title  = $title ? $title : $plugin['name'] . ' ' . $plugin['version'] . ' ' . __( '&rsaquo; Plugin Requirement', 'lemonway' );
-			self::writeLog(
+			self::write_log(
 				array(
 					'title'     => $title . ' - ' . $subtitle,
 					'message'   => $message,
@@ -114,7 +114,7 @@ class Errors {
 		add_action(
 			'admin_init',
 			static function () {
-				// deactivate_plugins( plugin_basename( LEMONWAY_PLUGIN_FILE ) ); // phpcs:disable ImportDetection.Imports.RequireImports.Symbol -- this constant is global.
+				// deactivate_plugins( plugin_basename( LEMONWAY_FILE ) ); // phpcs:disable ImportDetection.Imports.RequireImports.Symbol -- this constant is global.
 			}
 		);
 	}
@@ -125,7 +125,7 @@ class Errors {
 	 * @param mixed $log The data to be logged. It can be a string, array, object, or any other type of data.
 	 * @since 1.0.0
 	 */
-	public static function writeLog( $log ) {
+	public static function write_log( $log ) {
 		if ( true === WP_DEBUG ) {
 			if ( is_array( $log ) || is_object( $log ) ) {
 				error_log( print_r( $log, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
@@ -141,7 +141,7 @@ class Errors {
 	 * @param mixed $message The data to be logged. It can be a string, array, object, or any other type of data.
 	 * @since 1.0.0
 	 */
-	public static function writeLogCron( $message ) {
+	public static function write_log_cron( $message ) {
 
 		// Define the maximum file size (e.g., 5MB).
 		$max_file_size = 5 * 1024 * 1024; // 5MB in bytes.
@@ -150,7 +150,7 @@ class Errors {
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 
 			// Define the log directory and file path.
-			$log_dir  = self::getPluginData()['plugin_path'] . '/log/';
+			$log_dir  = self::get_plugin_data()['plugin_path'] . '/log/';
 			$log_file = $log_dir . 'cron-error.log';
 
 			// Use WP_Filesystem methods to handle file operations.

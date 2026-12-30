@@ -1,28 +1,37 @@
 <?php
 /**
- * Lemonway
+ * Lemonway Background Process
  *
- * @package   lemonway
+ * @package Lemonway
  */
 
-declare( strict_types=1 );
+declare( strict_types = 1 );
 
-namespace Lemonway\Integrations\Gateway;
+namespace Lemonway\Gateway;
 
-use Lemonway\Integrations\Lemonway\Transaction;
+use Lemonway\Api\Transaction;
 use WC_Order;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Class BackgroundProcess
  *
  * Handles background synchronization of Lemonway payment status for WooCommerce orders.
  *
- * @package Lemonway\Integrations\Gateway
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
 class BackgroundProcess {
 
 	/**
 	 * Initialize the class.
+	 *
+	 * @since 1.0.0
 	 */
 	public function init() {
 		$this->hooks();
@@ -33,6 +42,8 @@ class BackgroundProcess {
 	 * Init all the hooks.
 	 *
 	 * @return void
+	 *
+	 * @since 1.0.0
 	 */
 	public function hooks() {
 		add_action( 'lemonway_payment_status_checking', array( $this, 'payment_status_checking' ) );
@@ -40,6 +51,8 @@ class BackgroundProcess {
 
 	/**
 	 * Schedule recurring event to check pending payments.
+	 *
+	 * @since 1.0.0
 	 */
 	protected function schedule_event() {
 		if ( ! wp_next_scheduled( 'lemonway_payment_status_checking' ) ) {
@@ -51,6 +64,10 @@ class BackgroundProcess {
 	 * Check pending Lemonway payments and update WooCommerce order status.
 	 *
 	 * @param int|null $order_id Optional. Specific order ID to check.
+	 *
+	 * @return bool
+	 *
+	 * @since 1.0.0
 	 */
 	public function payment_status_checking( $order_id = null ) {
 		$args = array(
@@ -86,6 +103,7 @@ class BackgroundProcess {
 				'info',
 				'payment-status-checking'
 			);
+
 			return false;
 		}
 
@@ -103,7 +121,7 @@ class BackgroundProcess {
 				continue;
 			}
 
-			$lemonway_transaction_id = Helper::getOrderTransactionID( $order );
+			$lemonway_transaction_id = Helper::get_order_transaction_id_key_value( $order );
 
 			if ( empty( $lemonway_transaction_id ) ) {
 				continue;
@@ -125,6 +143,7 @@ class BackgroundProcess {
 					'debug',
 					'payment-status-checking'
 				);
+
 				continue;
 			}
 
@@ -151,7 +170,7 @@ class BackgroundProcess {
 				'payment-status-checking'
 			);
 
-			( new Handler() )->lemonwayPaymentHandle( $order );
+			( new Handler() )->lemonway_payment_handle( $order );
 		}
 
 		return true;

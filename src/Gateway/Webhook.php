@@ -5,12 +5,16 @@
  * @package Lemonway
  */
 
-declare( strict_types=1 );
+declare( strict_types = 1 );
 
-namespace Lemonway\Integrations\Gateway;
+namespace Lemonway\Gateway;
 
 use WP_REST_Request;
 use WP_REST_Response;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Class Webhook
@@ -18,6 +22,11 @@ use WP_REST_Response;
  * Receives Lemonway webhook notifications, acknowledges them quickly and then
  * re-fetches the authoritative state from the Lemonway API. Webhook payloads
  * are only used as a trigger; they never change an order directly.
+ *
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
 class Webhook {
 
@@ -30,23 +39,26 @@ class Webhook {
 
 	/**
 	 * Initialize the class.
+	 *
+	 * @since 1.0.0
 	 */
 	public function init() {
-		add_action( 'rest_api_init', array( $this, 'registerRoute' ) );
+		add_action( 'rest_api_init', array( $this, 'register_route' ) );
 		add_action( 'lemonway_process_webhook', array( $this, 'process' ) );
 	}
 
 	/**
 	 * Register the public REST endpoint used by Lemonway.
+	 *
+	 * @since 1.0.0
 	 */
-	public function registerRoute() {
+	public function register_route() {
 		register_rest_route(
 			'lemonway/v1',
 			'/webhook',
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'receive' ),
-				// Public endpoint: authentication is handled by the shared token below.
 				'permission_callback' => '__return_true',
 			)
 		);
@@ -58,9 +70,11 @@ class Webhook {
 	 * @param WP_REST_Request $request Incoming request.
 	 *
 	 * @return WP_REST_Response
+	 *
+	 * @since 1.0.0
 	 */
 	public function receive( WP_REST_Request $request ) {
-		$secret = Helper::ensureWebhookSecret();
+		$secret = Helper::ensure_webhook_secret();
 
 		if ( '' === $secret ) {
 			Helper::log(
@@ -73,7 +87,7 @@ class Webhook {
 			return new WP_REST_Response( array( 'success' => false ), 503 );
 		}
 
-		if ( ! $this->isAuthorized( $request, $secret ) ) {
+		if ( ! $this->is_authorized( $request, $secret ) ) {
 			Helper::log(
 				array( 'Message' => 'Rejected webhook with an invalid token.' ),
 				'Webhook',
@@ -84,7 +98,7 @@ class Webhook {
 			return new WP_REST_Response( array( 'success' => false ), 401 );
 		}
 
-		if ( $this->isRateLimited() ) {
+		if ( $this->is_rate_limited() ) {
 			return new WP_REST_Response( array( 'success' => false ), 429 );
 		}
 
@@ -102,7 +116,6 @@ class Webhook {
 			return new WP_REST_Response( array( 'success' => false ), 400 );
 		}
 
-		// Audit log (bounded by WooCommerce's log rotation).
 		Helper::log(
 			array(
 				'Payload' => $payload,
@@ -113,7 +126,6 @@ class Webhook {
 			'webhook'
 		);
 
-		// Collapse duplicate deliveries of the exact same payload.
 		$key = 'lemonway_webhook_' . md5( (string) wp_json_encode( $payload ) );
 
 		if ( get_transient( $key ) ) {
@@ -128,7 +140,6 @@ class Webhook {
 
 		set_transient( $key, 1, 5 * MINUTE_IN_SECONDS );
 
-		// Acknowledge fast; process out of band.
 		wp_schedule_single_event( time() + 1, 'lemonway_process_webhook', array( $payload ) );
 
 		return new WP_REST_Response( array( 'success' => true ), 200 );
@@ -138,6 +149,8 @@ class Webhook {
 	 * Process a queued webhook payload.
 	 *
 	 * @param array $payload Decoded webhook payload.
+	 *
+	 * @since 1.0.0
 	 */
 	public function process( $payload ) {
 		if ( ! is_array( $payload ) ) {
@@ -149,7 +162,7 @@ class Webhook {
 			: '';
 
 		if ( in_array( $category, self::PAYMENT_CATEGORIES, true ) ) {
-			$this->refreshPayment( $payload );
+			$this->refresh_payment( $payload );
 
 			return;
 		}
@@ -169,23 +182,25 @@ class Webhook {
 	 * Refresh an order's payment state from the API.
 	 *
 	 * @param array $payload Webhook payload.
+	 *
+	 * @since 1.0.0
 	 */
-	private function refreshPayment( $payload ) {
+	private function refresh_payment( $payload ) {
 		if ( ! function_exists( 'wc_get_orders' ) ) {
 			return;
 		}
 
-		$candidates = $this->transactionCandidates( $payload );
+		$candidates = $this->transaction_candidates( $payload );
 		$order_ids  = array();
 
 		foreach ( $candidates as $transaction_id ) {
-			foreach ( $this->findOrdersByTransactionId( $transaction_id ) as $order_id ) {
+			foreach ( $this->find_orders_by_transaction_id( $transaction_id ) as $order_id ) {
 				$order_ids[ (int) $order_id ] = (int) $order_id;
 			}
 		}
 
 		if ( empty( $order_ids ) ) {
-			$order_id = $this->findOrderFromReference( $payload );
+			$order_id = $this->find_order_from_reference( $payload );
 
 			if ( $order_id ) {
 				$order_ids[ $order_id ] = $order_id;
@@ -208,26 +223,20 @@ class Webhook {
 		}
 
 		foreach ( $order_ids as $order_id ) {
-			/**
-			 * Reuse the existing pipeline: verify the transaction.
-			 *
-			 * The hook is idempotent: it re-reads the transaction and skips
-			 * already-completed orders.
-			 *
-			 * @since 1.0.0
-			 */
 			do_action( 'lemonway_payment_status_checking', $order_id );
 		}
 	}
 
 	/**
-	 * Find orders linked to a Lemonway transaction ID (test and live modes).
+	 * Find orders linked to a Lemonway transaction ID.
 	 *
 	 * @param string $transaction_id Lemonway transaction ID.
 	 *
 	 * @return array Order IDs.
+	 *
+	 * @since 1.0.0
 	 */
-	private function findOrdersByTransactionId( $transaction_id ) {
+	private function find_orders_by_transaction_id( $transaction_id ) {
 		if ( '' === $transaction_id || ! function_exists( 'wc_get_orders' ) ) {
 			return array();
 		}
@@ -236,7 +245,7 @@ class Webhook {
 
 		foreach ( array( true, false ) as $test_mode ) {
 			$meta_query[] = array(
-				'key'     => Helper::getOrderTransactionIdKey( $test_mode ),
+				'key'     => Helper::get_order_transaction_id_key( $test_mode ),
 				'value'   => $transaction_id,
 				'compare' => '=',
 			);
@@ -256,13 +265,13 @@ class Webhook {
 	/**
 	 * Try to resolve an order from a payment reference / external ID.
 	 *
-	 * Payment references are set to the order ID or "orderId-timestamp".
-	 *
 	 * @param array $payload Webhook payload.
 	 *
 	 * @return int Order ID, or 0 when not found.
+	 *
+	 * @since 1.0.0
 	 */
-	private function findOrderFromReference( $payload ) {
+	private function find_order_from_reference( $payload ) {
 		if ( ! function_exists( 'wc_get_order' ) ) {
 			return 0;
 		}
@@ -292,8 +301,10 @@ class Webhook {
 	 * @param array $payload Webhook payload.
 	 *
 	 * @return array Candidate IDs.
+	 *
+	 * @since 1.0.0
 	 */
-	private function transactionCandidates( $payload ) {
+	private function transaction_candidates( $payload ) {
 		$keys = array( 'TransactionId', 'TransactionID', 'Transaction', 'IntId', 'Id', 'PaymentId', 'ExtId' );
 		$out  = array();
 
@@ -313,12 +324,11 @@ class Webhook {
 	/**
 	 * Simple per-IP rate limit to protect the public endpoint.
 	 *
-	 * Allows 120 requests per 5 minutes per IP, which is far above Lemonway's
-	 * normal delivery volume but stops trivial flooding.
-	 *
 	 * @return bool True when the caller has exceeded the limit.
+	 *
+	 * @since 1.0.0
 	 */
-	private function isRateLimited() {
+	private function is_rate_limited() {
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
 
 		$key   = 'lemonway_webhook_rate_' . md5( $ip );
@@ -336,14 +346,14 @@ class Webhook {
 	/**
 	 * Check the webhook token against the configured secret.
 	 *
-	 * Accepts the x-lemonway-token header, a ?token= query arg, or a bearer token.
-	 *
 	 * @param WP_REST_Request $request Incoming request.
 	 * @param string          $secret  Configured secret.
 	 *
 	 * @return bool
+	 *
+	 * @since 1.0.0
 	 */
-	private function isAuthorized( WP_REST_Request $request, $secret ) {
+	private function is_authorized( WP_REST_Request $request, $secret ) {
 		$provided = (string) $request->get_header( 'x-lemonway-token' );
 
 		if ( '' === $provided ) {

@@ -1,72 +1,92 @@
 <?php
 /**
- * Lemonway
+ * Singleton trait.
  *
- * @package   lemonway
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
-
-declare( strict_types = 1 );
 
 namespace Lemonway\Common\Traits;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
- * The singleton skeleton trait to instantiate the class only once
+ * Trait Singleton
  *
- * @package WoocommerceOnlinePaymentPlatformGateway\Common\Traits
- * @since 1.0.0
+ * Enforces a single shared instance per class.
+ * Use `get_instance()` to retrieve or create the instance.
+ *
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
 trait Singleton {
 
 	/**
-	 * The single instance of the MyClass class.
+	 * Shared instance store.
 	 *
-	 * @var MyClass|null
-	 * @since 1.0.0
+	 * @var self|null
 	 */
-	private static $instance;
+	private static ?self $instance = null;
 
 	/**
-	 * Class constructor.
-	 * (Private and Final)
+	 * Prevent direct instantiation outside of get_instance().
 	 *
-	 * This constructor is marked as private and final,
-	 * which means it cannot be overridden or accessed from outside the class.
-	 *
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
 	 */
-	final private function __construct() {
+	final private function __construct() {}
+
+	/**
+	 * Prevent cloning of the singleton.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 */
+	private function __clone(): void {
+		_doing_it_wrong(
+			__FUNCTION__,
+			esc_html__( 'Cloning a singleton is not allowed.', 'lemonway' ),
+			'1.0.0'
+		);
 	}
 
 	/**
-	 * WordPress warns against cloning an object of this class.
+	 * Prevent unserialization of the singleton.
 	 *
-	 * @return void
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
 	 */
-	private function __clone() {
-		_doing_it_wrong( __FUNCTION__, esc_html__( 'Cheatin&#8217; huh?', 'lemonway' ), '1.0.0' );
+	public function __wakeup(): void {
+		_doing_it_wrong(
+			__FUNCTION__,
+			esc_html__( 'Unserializing a singleton is not allowed.', 'lemonway' ),
+			'1.0.0'
+		);
 	}
 
 	/**
-	 * WordPress warns against unserializing an object of this class.
+	 * Return the single instance of the class, creating it on first call.
 	 *
-	 * @return void
-	 * @since 1.0.0
-	 */
-	public function __wakeup() {
-		_doing_it_wrong( __FUNCTION__, esc_html__( 'Cheatin&#8217; huh?', 'lemonway' ), '1.0.0' );
-	}
-
-	/**
-	 * Initializes and returns an instance of the class using the Singleton design pattern.
+	 * Using `static` (late static binding) ensures that
+	 * subclasses each get their own independent instance rather than sharing
+	 * the parent's.
 	 *
-	 * @return self Returns an instance of the class.
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return static Shared instance of the class.
 	 */
-	final public static function init(): self {
-		if ( ! self::$instance ) {
-			self::$instance = new self();
+	final public static function get_instance(): static {
+		if ( null === static::$instance ) {
+			static::$instance = new static();
 		}
-		return self::$instance;
+
+		return static::$instance;
 	}
 }

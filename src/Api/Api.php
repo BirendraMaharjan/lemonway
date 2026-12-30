@@ -1,73 +1,78 @@
 <?php
 /**
- * Lemonway Integration
+ * Lemonway API Base Client
  *
- * @package   Lemonway
+ * @package Lemonway
  */
 
-declare( strict_types=1 );
+declare( strict_types = 1 );
 
-namespace Lemonway\Integrations\Lemonway;
+namespace Lemonway\Api;
 
-use Lemonway\Integrations\Gateway\Helper;
+use Lemonway\Gateway\Helper;
 use WP_Error;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Class Api
  *
- * @package Lemonway\Integrations\Lemonway
- * @since 1.0.0
+ * Base API client for Lemonway API requests. Handles authentication,
+ * request construction, and HTTP communication.
+ *
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
 class Api {
 
 	/**
 	 * Indicates whether the API is in test mode.
 	 *
-	 * @var bool Indicates if the API is in test mode.
+	 * @var bool
 	 */
 	protected $test_mode = false;
 
 	/**
-	 * This URL is used to authenticate API requests.
+	 * URL for API authentication.
 	 *
-	 * @var string URL for API authentication.
+	 * @var string
 	 */
 	protected $api_auth_url = 'https://auth.lemonway.com/oauth/api/v1/oauth/token';
 
 	/**
 	 * Webkit URL for the API requests.
 	 *
-	 * @var string Base URL for the API.
+	 * @var string
 	 */
 	protected $api_webkit_url;
 
 	/**
 	 * Base URL for the API requests.
 	 *
-	 * @var string Base URL for the API.
+	 * @var string
 	 */
 	protected $api_base_url;
 
 	/**
 	 * Lemonway API version.
 	 *
-	 * @var string version for the API.
+	 * @var string
 	 */
 	protected $api_version = 'v2';
 
 	/**
 	 * Additional request headers for API requests.
 	 *
-	 * @var array Additional request headers.
+	 * @var array
 	 */
 	protected $additional_request_header = array();
 
 	/**
-	 * The meta key for storing the Lemonway bearer access token.
-	 *
-	 * This key is used to save and retrieve the access token
-	 * for Lemonway API authentication in the WordPress database.
+	 * Meta key for storing the Lemonway bearer access token.
 	 *
 	 * @var string
 	 */
@@ -75,39 +80,49 @@ class Api {
 
 	/**
 	 * Initializes the API.
+	 *
+	 * @since 1.0.0
 	 */
 	public function init() {
 	}
 
 	/**
 	 * Api constructor.
+	 *
 	 * Sets the API to test mode if applicable and initializes base URL.
+	 *
+	 * @since 1.0.0
 	 */
 	public function __construct() {
-		if ( Helper::isTestMode() ) {
+		if ( Helper::is_test_mode() ) {
 			$this->test_mode        = true;
 			$this->bearer_token_key = '_lemonway_test_bearer_access_token';
 			$this->api_auth_url     = 'https://sandbox-api.lemonway.fr/oauth/api/v1/oauth/token';
 		}
-		$this->api_base_url            = Helper::getApiEndpoint();
-		$this->api_webkit_url          = Helper::getWebkitApiEndpoint();
+		$this->api_base_url   = Helper::get_api_endpoint();
+		$this->api_webkit_url = Helper::get_webkit_api_endpoint();
 	}
 
 	/**
 	 * Displays an admin notice with the API error message.
+	 *
+	 * @since 1.0.0
 	 */
-	public function adminNotice(): void {
-		$this->apiErrorMessage( true );
+	public function admin_notice(): void {
+		$this->api_error_message( true );
 	}
 
 	/**
 	 * Constructs a full URL for API requests.
 	 *
 	 * @param string $path The API path.
+	 * @param string $type The URL type: 'base', 'webkit', or default (versioned).
 	 *
 	 * @return string The full URL.
+	 *
+	 * @since 1.0.0
 	 */
-	public function makeUrl( $path, $type = '' ): string {
+	public function make_url( $path, $type = '' ): string {
 		$path = ltrim( $path, '/' );
 
 		if ( 'base' === $type ) {
@@ -125,11 +140,12 @@ class Api {
 	 * Retrieves the API key.
 	 *
 	 * @return string The API key.
+	 *
+	 * @since 1.0.0
 	 */
-	public function getApiKey(): string {
-		return Helper::getApiKey();
+	public function get_api_key(): string {
+		return Helper::get_api_key();
 	}
-
 
 	/**
 	 * Constructs the headers for an API request.
@@ -138,27 +154,29 @@ class Api {
 	 * @param bool $request_with_token Whether to include a bearer token.
 	 *
 	 * @return array|WP_Error|bool|string The headers or WP_Error on failure.
+	 *
+	 * @since 1.0.0
 	 */
-	public function getHeader( bool $content_type_json = true, bool $request_with_token = false ) {
+	public function get_header( bool $content_type_json = true, bool $request_with_token = false ) {
 		$content_type = $content_type_json ? 'json' : 'x-www-form-urlencoded';
 		$headers      = array( 'Content-Type' => 'application/' . $content_type );
 
 		if ( ! $request_with_token ) {
-			$headers['Authorization'] = 'Basic ' . $this->getApiKey();
+			$headers['Authorization'] = 'Basic ' . $this->get_api_key();
 			$headers['accept']        = 'application/json';
 			$headers['Ignorecache']   = true;
 
 			return $headers;
 		}
 
-		$access_token = $this->getBearerToken();
+		$access_token = $this->get_bearer_token();
 
 		if ( is_wp_error( $access_token ) ) {
 			return $access_token;
 		}
 
 		$headers['Authorization']  = 'Bearer ' . $access_token;
-		$headers['PSU-IP-Address'] = Helper::getPsuIpAddress();
+		$headers['PSU-IP-Address'] = Helper::get_psu_ip_address();
 
 		return array_merge( $headers, $this->additional_request_header );
 	}
@@ -169,9 +187,11 @@ class Api {
 	 * @param string $url The URL to request.
 	 *
 	 * @return WP_Error|bool|array|string The response body or WP_Error on failure.
+	 *
+	 * @since 1.0.0
 	 */
-	public function getRequest( $url ) {
-		$header = $this->getHeader( true, true );
+	public function get_request( $url ) {
+		$header = $this->get_header( true, true );
 
 		if ( is_wp_error( $header ) ) {
 			return $header;
@@ -207,8 +227,10 @@ class Api {
 	 * @param array $data The request parameters.
 	 *
 	 * @return array|WP_Error|bool|string The response body or WP_Error on failure.
+	 *
+	 * @since 1.0.0
 	 */
-	public function makeRequest( array $data = array() ) {
+	public function make_request( array $data = array() ) {
 		$defaults = array(
 			'url'                => '',
 			'data'               => array(),
@@ -220,7 +242,7 @@ class Api {
 
 		$parsed_args = wp_parse_args( $data, $defaults );
 
-		$header = $parsed_args['header'] === true ? $this->getHeader( $parsed_args['content_type_json'], $parsed_args['request_with_token'] ) : array();
+		$header = $parsed_args['header'] === true ? $this->get_header( $parsed_args['content_type_json'], $parsed_args['request_with_token'] ) : array();
 
 		if ( is_wp_error( $header ) ) {
 			return $header;
@@ -253,22 +275,22 @@ class Api {
 		$debug_id = wp_remote_retrieve_header( $response, 'cf-ray' );
 
 		if ( isset( $body['Error'] ) ) {
-			return new WP_Error( 'lemonway_request_error', $this->errorMessage( $body['Error']['Message'] ) );
+			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['Error']['Message'] ) );
 		}
 
 		if ( isset( $body['code'] ) ) {
-			return new WP_Error( 'lemonway_request_error', $this->errorMessage( $body['message'] ) );
+			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['message'] ) );
 		}
 
 		if ( isset( $body['error'] ) ) {
-			return new WP_Error( 'lemonway_request_error', $this->errorMessage( $body['error']['message'] ) );
+			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['error']['message'] ) );
 		}
 
 		$status_code = wp_remote_retrieve_response_code( $response );
 
 		if ( ! in_array( $status_code, array( 200, 201, 202, 204 ), true ) ) {
 			return empty( $body )
-				? new WP_Error( 'lemonway_request_error', $this->errorMessage( wp_remote_retrieve_response_message( $response ) ) )
+				? new WP_Error( 'lemonway_request_error', $this->error_message( wp_remote_retrieve_response_message( $response ) ) )
 				: new WP_Error( 'lemonway_request_error', $body, array( 'lemonway_debug_id' => $debug_id ) );
 		}
 
@@ -283,13 +305,15 @@ class Api {
 	 * Retrieves the bearer token from transient or creates a new one.
 	 *
 	 * @return WP_Error|bool|array|string The bearer token or WP_Error on failure.
+	 *
+	 * @since 1.0.0
 	 */
-	public function getBearerToken() {
+	public function get_bearer_token() {
 		if ( get_transient( $this->bearer_token_key ) ) {
 			return get_transient( $this->bearer_token_key );
 		}
 
-		$access_token = $this->createBearerToken();
+		$access_token = $this->create_bearer_token();
 
 		if ( is_wp_error( $access_token ) ) {
 			return $access_token;
@@ -302,11 +326,13 @@ class Api {
 	 * Creates a new bearer token.
 	 *
 	 * @return WP_Error|bool|array|string The bearer token or WP_Error on failure.
+	 *
+	 * @since 1.0.0
 	 */
-	public function createBearerToken() {
+	public function create_bearer_token() {
 		$url = $this->api_auth_url;
 
-		$response = $this->makeRequest(
+		$response = $this->make_request(
 			array(
 				'url'                => $url,
 				'data'               => array( 'grant_type' => 'client_credentials' ),
@@ -334,29 +360,32 @@ class Api {
 	 * Check the API status.
 	 *
 	 * @return array|WP_Error|bool|string True if the API is accessible, otherwise an error message.
+	 *
+	 * @since 1.0.0
 	 */
-	public function checkApi() {
-		$url = $this->makeUrl( '/accounts/' . Helper::getTechnicalAccountId() );
+	public function check_api() {
+		$url = $this->make_url( '/accounts/' . Helper::get_technical_account_id() );
 
-		return $this->getRequest( $url );
+		return $this->get_request( $url );
 	}
 
 	/**
-	 * Retrieves the error message from the API response.
+	 * Displays an admin notice with the API error message.
 	 *
-	 * @param bool $display Whether to display the error message (default: false).
+	 * @param bool $display Whether to display the error message.
 	 *
-	 * @return false | array True if no error, otherwise the error message.
+	 * @return false|array
+	 *
+	 * @since 1.0.0
 	 */
-	public function apiErrorMessage( $display = false ) {
-
-		$api_check = $this->checkApi();
+	public function api_error_message( $display = false ) {
+		$api_check = $this->check_api();
 
 		if ( is_wp_error( $api_check ) ) {
 			$error_data = $api_check->get_error_data();
 			$error      = array(
 				'code'    => $error_data['code'] ?? $api_check->get_error_code(),
-				'message' => $this->errorMessage( $error_data['message'] ?? $api_check->get_error_message() ),
+				'message' => $this->error_message( $error_data['message'] ?? $api_check->get_error_message() ),
 			);
 		} elseif ( ! empty( $api_check['error'] ) ) {
 			$error = array(
@@ -397,15 +426,16 @@ class Api {
 		return false;
 	}
 
-
 	/**
-	 * Processes a refund via the API.
+	 * Retrieves document type labels.
 	 *
-	 * @param int|null $key Optional. The key of the document status to retrieve.
+	 * @param string|null $key Optional document type key.
 	 *
-	 * @return array|string The response body or WP_Error on failure.
+	 * @return array|string
+	 *
+	 * @since 1.0.0
 	 */
-	public function documentTypes( $key = null ) {
+	public function document_types( $key = null ) {
 		$document_types = array(
 			'0'  => esc_html__( 'ID card (both sides in one file)', 'lemonway' ),
 			'1'  => esc_html__( 'Proof of address', 'lemonway' ),
@@ -428,37 +458,40 @@ class Api {
 	}
 
 	/**
-	 * Success (0): the transaction has been completed, funds are credited   *
-	 * Pending (4): the PSP didn’t send us the final status of the transaction yet   *
-	 * Error PSP (6): there is an error, you have to verify the error code to have the reason    *
-	 * Cancelled (7): you have decided to cancel the transaction     *
-	 * Authorized (16): you have created a pre-authorized transaction.
+	 * Retrieves payment status labels.
+	 *
+	 * @param string|null $key Optional payment status key.
+	 *
+	 * @return array|string
+	 *
+	 * @since 1.0.0
 	 */
-	public function paymentStatus( $key = null ) {
-		$document_types = array(
+	public function payment_status( $key = null ) {
+		$statuses = array(
 			'0'  => esc_html__( 'Success', 'lemonway' ),
 			'4'  => esc_html__( 'Pending', 'lemonway' ),
 			'6'  => esc_html__( 'Error PSP', 'lemonway' ),
 			'7'  => esc_html__( 'Cancelled', 'lemonway' ),
 			'16' => esc_html__( 'Authorized', 'lemonway' ),
-
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $document_types ) ) {
-			return $document_types[ (string) $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $statuses ) ) {
+			return $statuses[ (string) $key ];
 		}
 
-		return $document_types;
+		return $statuses;
 	}
 
 	/**
-	 * Retrieves the balance from the API.
+	 * Retrieves document status labels.
 	 *
-	 * @param int|null $key Optional. The key of the document status to retrieve.
+	 * @param string|null $key Optional document status key.
 	 *
-	 * @return array|string The response body or WP_Error on failure.
+	 * @return array|string
+	 *
+	 * @since 1.0.0
 	 */
-	public function documentStatus( $key = null ) {
-		$document_types = array(
+	public function document_status( $key = null ) {
+		$statuses = array(
 			'1'  => esc_html__( 'Waiting for manual verification', 'lemonway' ),
 			'2'  => esc_html__( 'Accepted', 'lemonway' ),
 			'3'  => esc_html__( 'Rejected', 'lemonway' ),
@@ -468,28 +501,46 @@ class Api {
 			'7'  => esc_html__( 'Rejected: Wrong holder name', 'lemonway' ),
 			'11' => esc_html__( 'Rejected: Duplicated document', 'lemonway' ),
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $document_types ) ) {
-			return $document_types[ (string) $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $statuses ) ) {
+			return $statuses[ (string) $key ];
 		}
 
-		return $document_types;
+		return $statuses;
 	}
 
-	public function ibanAccountType( $key = null ) {
-		$document_types = array(
+	/**
+	 * Retrieves IBAN account type labels.
+	 *
+	 * @param string|null $key Optional IBAN account type key.
+	 *
+	 * @return array|string
+	 *
+	 * @since 1.0.0
+	 */
+	public function iban_account_type( $key = null ) {
+		$types = array(
 			'0' => esc_html__( 'Other', 'lemonway' ),
 			'1' => esc_html__( 'IBAN', 'lemonway' ),
 			'2' => esc_html__( 'BBAN/RIB', 'lemonway' ),
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $document_types ) ) {
-			return $document_types[ (string) $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $types ) ) {
+			return $types[ (string) $key ];
 		}
 
-		return $document_types;
+		return $types;
 	}
 
-	public function ibanStatus( $key = null ) {
-		$document_types = array(
+	/**
+	 * Retrieves IBAN status labels.
+	 *
+	 * @param string|null $key Optional IBAN status key.
+	 *
+	 * @return array|string
+	 *
+	 * @since 1.0.0
+	 */
+	public function iban_status( $key = null ) {
+		$statuses = array(
 			'1' => esc_html__( 'None', 'lemonway' ),
 			'2' => esc_html__( 'Internal', 'lemonway' ),
 			'3' => esc_html__( 'Not used', 'lemonway' ),
@@ -500,49 +551,49 @@ class Api {
 			'8' => esc_html__( 'Deactivated', 'lemonway' ),
 			'9' => esc_html__( 'Rejected by Lemonway', 'lemonway' ),
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $document_types ) ) {
-			return $document_types[ (string) $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $statuses ) ) {
+			return $statuses[ (string) $key ];
 		}
 
-		return $document_types;
+		return $statuses;
 	}
 
-	public function bankAccountStatus( $key = null ) {
-		$document_types = array(
+	/**
+	 * Retrieves bank account status labels.
+	 *
+	 * @param string|null $key Optional bank account status key.
+	 *
+	 * @return array|string
+	 *
+	 * @since 1.0.0
+	 */
+	public function bank_account_status( $key = null ) {
+		$statuses = array(
 			'1' => esc_html__( 'N/A', 'lemonway' ),
-			'2' => esc_html__( 'Registered vai API', 'lemonway' ),
+			'2' => esc_html__( 'Registered via API', 'lemonway' ),
 			'3' => esc_html__( 'Not used', 'lemonway' ),
 			'4' => esc_html__( 'To be verified', 'lemonway' ),
 			'5' => esc_html__( 'Enabled', 'lemonway' ),
 			'6' => esc_html__( 'Rejected by bank', 'lemonway' ),
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $document_types ) ) {
-			return $document_types[ (string) $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $statuses ) ) {
+			return $statuses[ (string) $key ];
 		}
 
-		return $document_types;
+		return $statuses;
 	}
 
 	/**
-	 * Merchant equal to wallet.
+	 * Retrieves wallet status labels.
 	 *
-	 * Non registered (1)
-	 * Missing documents (2)
-	 * Rejected documents (3)
-	 * Under analysis (5)
-	 * Active - Payment wallet (6)
-	 * In migration (7)
-	 * Expired documents (8)
-	 * Blocked (10)
-	 * Closed (12)
-	 * In migration, missing documents (13)
-	 * One-time customer (14)
-	 * Active - Technical wallet (16)
+	 * @param string|null $key Optional wallet status key.
 	 *
-	 * @return array
+	 * @return array|string
+	 *
+	 * @since 1.0.0
 	 */
-	public function walletStatus( $key = null ) {
-		$wallet_statuts_types = array(
+	public function wallet_status( $key = null ) {
+		$statuses = array(
 			'1'  => esc_html__( 'Non registered', 'lemonway' ),
 			'2'  => esc_html__( 'Missing documents', 'lemonway' ),
 			'3'  => esc_html__( 'Rejected documents', 'lemonway' ),
@@ -556,43 +607,47 @@ class Api {
 			'14' => esc_html__( 'One-time customer', 'lemonway' ),
 			'16' => esc_html__( 'Active - Technical wallet', 'lemonway' ),
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $wallet_statuts_types ) ) {
-			return $wallet_statuts_types[ (string) $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $statuses ) ) {
+			return $statuses[ (string) $key ];
 		}
 
-		return $wallet_statuts_types;
+		return $statuses;
 	}
 
 	/**
-	 * Account status types:
+	 * Retrieves account status labels.
 	 *
-	 * @param $key
+	 * @param string|null $key Optional account status key.
 	 *
-	 * @return array
+	 * @return array|string
+	 *
+	 * @since 1.0.0
 	 */
-	public function accountStatus( $key = null ) {
-		$account_statuts_types = array(
+	public function account_status( $key = null ) {
+		$statuses = array(
 			'ACCEPTED' => esc_html__( 'Accepted', 'lemonway' ),
 			'CREATED'  => esc_html__( 'Created', 'lemonway' ),
 			'DENIED'   => esc_html__( 'Denied', 'lemonway' ),
 			'BLOCKED'  => esc_html__( 'Blocked', 'lemonway' ),
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $account_statuts_types ) ) {
-			return $account_statuts_types[ (string) $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $statuses ) ) {
+			return $statuses[ (string) $key ];
 		}
 
-		return $account_statuts_types;
+		return $statuses;
 	}
 
 	/**
-	 * Profile status.
+	 * Retrieves profile status labels.
 	 *
-	 * @param $key
+	 * @param string|null $key Optional profile status key.
 	 *
-	 * @return array
+	 * @return array|string
+	 *
+	 * @since 1.0.0
 	 */
-	public function profileStatus( $key = null ) {
-		$account_statuts_types = array(
+	public function profile_status( $key = null ) {
+		$statuses = array(
 			'ACCEPTED'                           => esc_html__( 'Accepted', 'lemonway' ),
 			'AWAITING_INFORMATION'               => esc_html__( 'Awaiting Information', 'lemonway' ),
 			'CREATION_IN_PROGRESS'               => esc_html__( 'Creation in Progress', 'lemonway' ),
@@ -604,15 +659,24 @@ class Api {
 			'REJECTED'                           => esc_html__( 'Rejected', 'lemonway' ),
 			'UNDER_ANALYSIS'                     => esc_html__( 'Under Analysis', 'lemonway' ),
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $account_statuts_types ) ) {
-			return $account_statuts_types[ (string) $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $statuses ) ) {
+			return $statuses[ (string) $key ];
 		}
 
-		return $account_statuts_types;
+		return $statuses;
 	}
 
-	public function errorMessage( $key = null ) {
-		$error_types = array(
+	/**
+	 * Retrieves error message labels.
+	 *
+	 * @param string|null $key Optional error key.
+	 *
+	 * @return array|string
+	 *
+	 * @since 1.0.0
+	 */
+	public function error_message( $key = null ) {
+		$errors = array(
 			'Forbidden'                               => esc_html__( "We're having trouble connecting right now. Please reload the page and try again.", 'lemonway' ),
 			'Not Found'                               => esc_html__( 'Please reload and try later.', 'lemonway' ),
 			"The requested resource with API version '2' does not support HTTP method 'GET'." => esc_html__( 'Please reload and try later.', 'lemonway' ),
@@ -620,8 +684,8 @@ class Api {
 			'Incorrect URL address format '           => esc_html__( 'Invalid Website URL', 'lemonway' ),
 			'Amount higher than your account balance' => esc_html__( 'Amount higher than your account balance', 'lemonway' ),
 		);
-		if ( $key !== null && array_key_exists( (string) $key, $error_types ) ) {
-			return $error_types[ $key ];
+		if ( $key !== null && array_key_exists( (string) $key, $errors ) ) {
+			return $errors[ $key ];
 		}
 
 		return $key;

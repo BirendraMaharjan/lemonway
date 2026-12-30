@@ -1,55 +1,69 @@
 <?php
 /**
- * Lemonway Account Integration Class
+ * Lemonway IBAN API Client
  *
  * @package Lemonway
  */
 
-declare(strict_types=1);
+declare( strict_types = 1 );
 
-namespace Lemonway\Integrations\Lemonway;
+namespace Lemonway\Api;
 
-use Lemonway\Integrations\Gateway\Helper;
 use WP_Error;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
- * Class Account
+ * Class Iban
  *
- * Handles integration with Lemonway API for account management.
+ * Handles Lemonway IBAN management API methods.
  *
- * @package Lemonway\Integrations\Lemonway
- * @since 1.0.0
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
 class Iban extends Api {
 
 	/**
-	 * Api endpoint.
+	 * API entity type for IBAN requests.
 	 *
-	 * @var string The type of entity for API requests
+	 * @var string
 	 */
 	protected $type = 'moneyouts';
 
+	/**
+	 * Initialize the Iban API client.
+	 *
+	 * @since 1.0.0
+	 */
+	public function init() {
+	}
 
 	/**
 	 * Retrieve IBAN information for a specific account.
 	 *
 	 * @param string $account_id The unique identifier for the account.
-	 * @return array|WP_Error Array of IBANs on success, WP_Error on failure.
+	 *
+	 * @return array|WP_Error
+	 *
+	 * @since 1.0.0
 	 */
 	public function retrieve( $account_id ) {
-		$url  = $this->makeUrl( $this->type . '/' . $account_id . '/iban' );
+		$url  = $this->make_url( $this->type . '/' . $account_id . '/iban' );
 		$args = array(
 			'url'    => $url,
 			'method' => 'get',
 		);
 
-		$response = $this->makeRequest( $args );
+		$response = $this->make_request( $args );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
 
-		// Validate response data.
 		if ( empty( $response['ibans'] ) || empty( $response['ibans'][0]['id'] ) ) {
 			return new WP_Error(
 				'lemonway_iban_retrieve_error',
@@ -61,8 +75,18 @@ class Iban extends Api {
 		return $response['ibans'];
 	}
 
+	/**
+	 * Unregister an IBAN.
+	 *
+	 * @param string $iban_id     IBAN ID.
+	 * @param string $account_id  Account ID.
+	 *
+	 * @return array|WP_Error
+	 *
+	 * @since 1.0.0
+	 */
 	public function unregister( $iban_id, $account_id ) {
-		$url = $this->makeUrl( $this->type . '/iban/' . $iban_id . '/unregister' );
+		$url = $this->make_url( $this->type . '/iban/' . $iban_id . '/unregister' );
 
 		$args = array(
 			'url'    => $url,
@@ -72,11 +96,21 @@ class Iban extends Api {
 			),
 		);
 
-		return $this->makeRequest( $args );
+		return $this->make_request( $args );
 	}
 
+	/**
+	 * Register a standard IBAN.
+	 *
+	 * @param array   $data       IBAN data.
+	 * @param string  $account_id Account ID.
+	 *
+	 * @return array|WP_Error
+	 *
+	 * @since 1.0.0
+	 */
 	public function iban( array $data, string $account_id ) {
-		$url = $this->makeUrl( 'moneyouts/iban/' );
+		$url = $this->make_url( 'moneyouts/iban/' );
 
 		$args = array(
 			'url'    => $url,
@@ -94,37 +128,21 @@ class Iban extends Api {
 			$args['data']['comment'] = sanitize_text_field( $data['comment'] );
 		}
 
-		return $this->makeRequest( $args );
+		return $this->make_request( $args );
 	}
 
+	/**
+	 * Register an extended bank account.
+	 *
+	 * @param array   $data       Bank account data.
+	 * @param string  $account_id Account ID.
+	 *
+	 * @return array|WP_Error
+	 *
+	 * @since 1.0.0
+	 */
 	public function bank( array $data, string $account_id ) {
-		$url = $this->makeUrl( 'moneyouts/iban/extended/' );
-
-		$args = array(
-			'url'    => $url,
-			'method' => 'post',
-			'data'   => array(
-				'wallet'                  => $account_id,
-				'accountType'             => 1,
-				'holderName'              => 'Jean Dupont',
-				'accountNumber'           => 'GB33BUKB20201555555555',
-				'holderCountry'           => 'US',
-				'bicCode'                 => '0002029205',
-				'bankName'                => 'CHBFSFCU',
-				'bankCountry'             => 'US',
-				'intermediaryBicCode'     => 'IRVTDEFX',
-				'intermediaryBankName'    => 'Bank OF NEW YORK MELLON',
-				'bankBranchCode'          => '0002029205',
-				'intermediaryBankCountry' => 'DE',
-				'bankBranchAddress'       =>
-					array(
-						'Street'  => 'Dupont',
-						'ZipCode' => '44600',
-						'City'    => 'Kathmandu',
-					),
-				'comment'                 => 'Previous bank account closed',
-			),
-		);
+		$url = $this->make_url( 'moneyouts/iban/extended/' );
 
 		$args = array(
 			'url'    => $url,
@@ -140,41 +158,56 @@ class Iban extends Api {
 				'bankCountry'             => $data['bank_country'],
 				'bankBranchCode'          => $data['bank_branch_code'],
 				'intermediaryBankCountry' => 'DE',
-				'bankBranchAddress'       =>
-					array(
-						'Street'  => $data['bank_branch_street'],
-						'ZipCode' => $data['bank_branch_zip_code'],
-						'City'    => $data['bank_branch_city'],
-					),
+				'bankBranchAddress'       => array(
+					'Street'  => $data['bank_branch_street'],
+					'ZipCode' => $data['bank_branch_zip_code'],
+					'City'    => $data['bank_branch_city'],
+				),
 			),
 		);
 
 		if ( ! empty( $data['comment'] ) ) {
 			$args['data']['comment'] = sanitize_text_field( $data['comment'] );
 		}
-		return $this->makeRequest( $args );
+
+		return $this->make_request( $args );
 	}
 
-	public function isLinkedIban( $merchant_id = null ) {
-
+	/**
+	 * Check if an IBAN is linked to a merchant account.
+	 *
+	 * @param string|null $merchant_id Merchant account ID.
+	 *
+	 * @return bool
+	 *
+	 * @since 1.0.0
+	 */
+	public function is_linked_iban( $merchant_id = null ) {
 		if ( empty( $merchant_id ) ) {
 			return false;
 		}
+
 		$iban = $this->retrieve( $merchant_id );
 
 		if ( is_wp_error( $iban ) ) {
 			return false;
 		}
 
-		if ( ! empty( $iban[0]['id'] ) ) {
-			return true;
-		}
-
-		return false;
+		return ! empty( $iban[0]['id'] );
 	}
 
+	/**
+	 * Initiate a withdrawal.
+	 *
+	 * @param array   $data       Withdrawal data.
+	 * @param string  $account_id Account ID.
+	 *
+	 * @return array|WP_Error
+	 *
+	 * @since 1.0.0
+	 */
 	public function withdraw( array $data, string $account_id ) {
-		$url = $this->makeUrl( $this->type );
+		$url = $this->make_url( $this->type );
 
 		$args = array(
 			'url'    => $url,
@@ -182,6 +215,6 @@ class Iban extends Api {
 			'data'   => $data,
 		);
 
-		return $this->makeRequest( $args );
+		return $this->make_request( $args );
 	}
 }

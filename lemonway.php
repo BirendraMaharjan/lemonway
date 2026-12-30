@@ -1,95 +1,65 @@
 <?php
 /**
- * Lemonway
+ * Plugin Name:       Lemonway Payment Gateway
+ * Plugin URI:        https://github.com/BirendraMaharjan/lemonway
+ * Description:       A secure Lemonway payment gateway for WooCommerce with card, PayPal, Apple Pay, and bank transfer support, plus WooCommerce refunds.
+ * Version:           1.0.0
+ * Requires at least: 5.5
+ * Requires PHP:      7.4
+ * Author:            Birendra Maharjan
+ * Author URI:        https://maharjanbirendra.com.np
+ * Text Domain:       lemonway
+ * Domain Path:       /languages
+ * License:           GPL v2 or later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  *
- * @package   lemonway
+ * @version 1.0.0
+ * @since   1.0.0
  *
- * Plugin Name:     Lemonway
- * Plugin URI:
- * Description:     A secure Lemonway payment gateway for WooCommerce
- * Version:         1.0.0
- * Author:           Birendra maharjan
- * Author URI:
- * Text Domain:     lemonway
- * Requires Plugins: woocommerce
- * Domain Path:     /languages
- * Requires PHP:    7.4
- * Requires WP:     5.5.0
- * Namespace:       Lemonway
+ * @package Lemonway
  */
-
-declare( strict_types = 1 );
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Stop execution if WooCommerce is not active.
+ * Absolute path to the main plugin file.
+ *
+ * @var string
  */
-if ( ! class_exists( 'WooCommerce' ) && ! class_exists( '\Automattic\WooCommerce\Utilities\OrderUtilInterface' ) ) {
-	add_action(
-		'admin_notices',
-		function () {
-			echo '<div class="error notice is-dismissible"><p>' .
-				esc_html__( 'Lemonway requires WooCommerce to be installed and activated.', 'lemonway' ) .
-				'</p></div>';
-		}
-	);
-	return;
-}
+const LEMONWAY_FILE = __FILE__;
 
 /**
- * Define the default root file of the plugin
+ * Absolute path to the plugin directory.
  *
- * @since 1.0.0
+ * @var string
  */
-const LEMONWAY_PLUGIN_FILE = __FILE__;
+define( 'LEMONWAY_PATH', plugin_dir_path( LEMONWAY_FILE ) );
 
-/**
- * Load PSR4 autoloader
- *
- * @since 1.0.0
- */
-$lemonway_autoloader = require plugin_dir_path( LEMONWAY_PLUGIN_FILE ) . 'vendor/autoload.php';
+require_once LEMONWAY_PATH . 'src/autoload.php';
 
-/**
- * Setup hooks (activation, deactivation, uninstall)
- *
- * @since 1.0.0
- */
-register_activation_hook( __FILE__, array( 'Lemonway\Config\Setup', 'activation' ) );
-register_deactivation_hook( __FILE__, array( 'Lemonway\Config\Setup', 'deactivation' ) );
-register_uninstall_hook( __FILE__, array( 'Lemonway\Config\Setup', 'uninstall' ) );
+// Activation / Deactivation.
+register_activation_hook(
+	LEMONWAY_FILE,
+	array( 'Lemonway\Config\Setup', 'activation' )
+);
+register_deactivation_hook(
+	LEMONWAY_FILE,
+	array( 'Lemonway\Config\Setup', 'deactivation' )
+);
 
-/**
- * Bootstrap the plugin
- *
- * @since 1.0.0
- */
-if ( ! class_exists( '\Lemonway\Bootstrap' ) ) {
-	wp_die( esc_html__( 'Lemonway is unable to find the Bootstrap class.', 'lemonway' ) );
-}
 add_action(
-	'init',
-	static function () use ( $lemonway_autoloader ) {
-		/**
-		 * Callback function
-		 *
-		 * @see \Lemonway\Bootstrap
-		 */
-		try {
-			new \Lemonway\Bootstrap( $lemonway_autoloader );
-		} catch ( Exception $e ) {
-			wp_die( esc_html__( 'Lemonway is unable to run the Bootstrap class.', 'lemonway' ) );
-		}
+	'plugins_loaded',
+	static function () {
+		new Lemonway\Init();
 	}
 );
 
 /**
- * Create a main function for external uses
+ * Get the Lemonway plugin config instance.
  *
- * @return \Lemonway\Common\Functions
+ * @return \Lemonway\Config\Plugin
  * @since 1.0.0
  */
-function lemonway(): \Lemonway\Common\Functions {
-	return new \Lemonway\Common\Functions();
+function lemonway(): \Lemonway\Config\Plugin {
+	return \Lemonway\Config\Plugin::get_instance();
 }

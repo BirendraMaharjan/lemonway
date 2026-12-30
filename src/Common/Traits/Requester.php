@@ -1,118 +1,165 @@
 <?php
 /**
- * Lemonway
+ * Requester trait.
  *
- * @package   lemonway
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
-
-declare( strict_types = 1 );
 
 namespace Lemonway\Common\Traits;
 
-use Lemonway\Common\Utils\Errors;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
- * The requester trait to determine what we request; used to determine
- * which classes we instantiate in the Bootstrap class
+ * Trait Requester
  *
- * @see Bootstrap
+ * Provides helper methods to identify the current WordPress request context.
+ * Import this trait into any class that needs to branch behaviour by context.
  *
- * @package Lemonway\Common\Traits
- * @since 1.0.0
+ * Usage:
+ *   if ( $this->is_request( 'admin' ) ) { ... }
+ *
+ * Supported types: installing_wp | frontend | admin | rest | cron | cli
+ *
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
 trait Requester {
 
 	/**
-	 * What type of request is this?
+	 * Determine whether the current request matches a given context type.
 	 *
-	 * @param string $type admin, cron, cli, amp or frontend.
-	 * @return bool
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @param string $type One of: installing_wp, frontend, admin, rest, cron, cli.
+	 *
+	 * @throws \InvalidArgumentException When an unrecognised type is passed.
+	 *
+	 * @return bool True if the request matches the given type.
 	 */
-	public function request( string $type ): bool {
+	public function is_request( string $type ): bool {
 		switch ( $type ) {
 			case 'installing_wp':
-				return $this->isInstallingWp();
+				return $this->is_installing_wp();
+
 			case 'frontend':
-				return $this->isFrontend();
-			case 'backend':
-				return $this->isAdminBackend();
+				return $this->is_frontend();
+
+			case 'admin':
+				return $this->is_admin_backend();
+
 			case 'rest':
-				return $this->isRest();
+				return $this->is_rest();
+
 			case 'cron':
-				return $this->isCron();
+				return $this->is_cron();
+
 			case 'cli':
-				return $this->isCli();
+				return $this->is_cli();
+
 			default:
-				Errors::wpDie(
-					sprintf( /* translators: %s: request function */
-						__( 'Unknown request type: %s', 'lemonway' ),
-						$type
-					),
-					__( 'Classes are not being correctly requested', 'lemonway' ),
-					__FILE__
+				throw new \InvalidArgumentException(
+					sprintf(
+					/* translators: %s: unknown request type string */
+						esc_html__( 'Unknown request type: "%s". Expected one of: installing_wp, frontend, admin, rest, cron, cli.', 'lemonway' ),
+						esc_html( $type )
+					)
 				);
-				return false;
 		}
 	}
 
 	/**
-	 * Is installing WP
+	 * Whether WordPress is currently being installed.
 	 *
-	 * @return bool
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return bool True if WordPress is being installed.
 	 */
-	public function isInstallingWp(): bool {
-		return defined( 'WP_INSTALLING' );
+	public function is_installing_wp(): bool {
+		return defined( 'WP_INSTALLING' ) && WP_INSTALLING;
 	}
 
 	/**
-	 * Is frontend
+	 * Whether this is a regular frontend (theme) request.
 	 *
-	 * @return bool
-	 * @since 1.0.0
+	 * Returns true only when it is none of: admin, REST, cron, or CLI.
+	 * This mirrors how WooCommerce and other major plugins define "frontend".
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return bool True for frontend requests.
 	 */
-	public function isFrontend(): bool {
-		return ! $this->isAdminBackend() && ! $this->isCron() && ! $this->isRest();
+	public function is_frontend(): bool {
+		return ! $this->is_admin_backend()
+				&& ! $this->is_rest()
+				&& ! $this->is_cron()
+				&& ! $this->is_cli();
 	}
 
 	/**
-	 * Is admin
+	 * Whether this is a wp-admin backend request.
 	 *
-	 * @return bool
-	 * @since 1.0.0
+	 * Uses `is_admin()` as the canonical check. Authentication state is
+	 * intentionally not required: plugins and themes can load before
+	 * authentication runs, and logged-out admin pages are still wp-admin.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return bool True for wp-admin requests.
 	 */
-	public function isAdminBackend(): bool {
-		return is_user_logged_in() && is_admin();
+	public function is_admin_backend(): bool {
+		return is_admin();
 	}
 
 	/**
-	 * Is rest
+	 * Whether this is a REST API request.
 	 *
-	 * @return bool
-	 * @since 1.0.0
+	 * REST_REQUEST is defined by WordPress core before any plugin code runs
+	 * during a REST request, so this is reliable at any hook priority.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return bool True for REST API requests.
 	 */
-	public function isRest(): bool {
-		return defined( 'REST_REQUEST' );
+	public function is_rest(): bool {
+		return defined( 'REST_REQUEST' ) && REST_REQUEST;
 	}
 
 	/**
-	 * Is cron
+	 * Whether this is a WP-Cron request.
 	 *
-	 * @return bool
-	 * @since 1.0.0
+	 * Prefers `wp_doing_cron()` (available since WP 4.8) and falls back to
+	 * the raw constant for environments that define it directly.
+	 *
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return bool True for WP-Cron requests.
 	 */
-	public function isCron(): bool {
-		return ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) || defined( 'DOING_CRON' );
+	public function is_cron(): bool {
+		return wp_doing_cron();
 	}
 
 	/**
-	 * Is cli
+	 * Whether this is a WP-CLI request.
 	 *
-	 * @return bool
-	 * @since 1.0.0
+	 * @version 1.0.0
+	 * @since   1.0.0
+	 *
+	 * @return bool True for WP-CLI requests.
 	 */
-	public function isCli(): bool {
-		return defined( 'WP_CLI' ) && WP_CLI; // phpcs:disable ImportDetection.Imports.RequireImports.Symbol -- this constant is global
+	public function is_cli(): bool {
+		return defined( 'WP_CLI' ) && WP_CLI;
 	}
 }

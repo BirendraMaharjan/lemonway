@@ -37,8 +37,8 @@ final class Requirements extends Base {
 		return apply_filters(
 			'lemonway_plugin_requirements',
 			array(
-				'php'    => $this->plugin->requiredPhp(),
-				'wp'     => $this->plugin->requiredWp(),
+				'php'    => $this->plugin->required_php(),
+				'wp'     => $this->plugin->required_wp(),
 				'plugin' => array(
 					'name'    => 'woocommerce/woocommerce.php',
 					'title'   => __( 'WooCommerce', 'lemonway' ),
@@ -59,7 +59,7 @@ final class Requirements extends Base {
 		// Check PHP version.
 		$php_version_check = version_compare( phpversion(), $this->requirements['php'], '>=' );
 		if ( ! $php_version_check ) {
-			$this->displayRequirementNotice(
+			$this->display_requirement_notice(
 				'Invalid PHP version',
 				sprintf(
 					/* translators: %1$1s: required php version, %2$2s: current php version */
@@ -73,7 +73,7 @@ final class Requirements extends Base {
 		// Check WordPress version.
 		$wp_version_check = version_compare( get_bloginfo( 'version' ), $this->requirements['wp'], '>=' );
 		if ( ! $wp_version_check ) {
-			$this->displayRequirementNotice(
+			$this->display_requirement_notice(
 				'Invalid WordPress version',
 				sprintf(
 					/* translators: 1: Required WordPress version, 2: Current WordPress version */
@@ -87,7 +87,7 @@ final class Requirements extends Base {
 		// Check WooCommerce is active.
 		if ( ! class_exists( 'WooCommerce' ) && ! class_exists( '\Automattic\WooCommerce\Utilities\OrderUtilInterface' ) ) {
 			if ( ! $this->is_woocommerce_active() ) {
-				$this->displayRequirementNotice(
+				$this->display_requirement_notice(
 					'WooCommerce not found',
 					__( 'Lemonway requires WooCommerce to be installed and activated.', 'lemonway' )
 				);
@@ -118,28 +118,28 @@ final class Requirements extends Base {
 	 *
 	 * @since 1.0.0
 	 */
-	public function versionCompare() {
+	public function version_compare() {
 		foreach (
 			array(
 				// PHP version check.
 				array(
 					'current' => phpversion(),
-					'compare' => $this->plugin->requiredPhp(),
+					'compare' => $this->plugin->required_php(),
 					'title'   => __( 'Invalid PHP version', 'lemonway' ),
 					'message' => sprintf( /* translators: %1$1s: required php version, %2$2s: current php version */
 						__( 'You must be using PHP %1$1s or greater. You are currently using PHP %2$2s.', 'lemonway' ),
-						$this->plugin->requiredPhp(),
+						$this->plugin->required_php(),
 						phpversion()
 					),
 				),
 				// WP version check.
 				array(
 					'current' => get_bloginfo( 'version' ),
-					'compare' => $this->plugin->requiredWp(),
+					'compare' => $this->plugin->required_wp(),
 					'title'   => __( 'Invalid WordPress version', 'lemonway' ),
 					'message' => sprintf( /* translators: %1$1s: required WordPress version, %2$2s: current WordPress version */
 						__( 'You must be using WordPress %1$1s or greater. You are currently using WordPress %2$2s.', 'lemonway' ),
-						$this->plugin->requiredWp(),
+						$this->plugin->required_wp(),
 						get_bloginfo( 'version' )
 					),
 				),
@@ -150,7 +150,7 @@ final class Requirements extends Base {
 				'>='
 			) ) {
 				// Kill plugin.
-				Errors::pluginDie(
+				Errors::plugin_die(
 					$compat_check['message'],
 					$compat_check['title'],
 					plugin_basename( __FILE__ )
@@ -167,8 +167,8 @@ final class Requirements extends Base {
 	 *
 	 * @since 1.0.0
 	 */
-	private function displayRequirementNotice( string $title, string $message ) {
-		Errors::pluginDie(
+	private function display_requirement_notice( string $title, string $message ) {
+		Errors::plugin_die(
 			$message,
 			$title,
 			plugin_basename( __FILE__ )

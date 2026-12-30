@@ -27,9 +27,9 @@ final class I18n extends Base {
 	 */
 	public function load() {
 		load_plugin_textdomain(
-			$this->plugin->textDomain(),
+			$this->plugin->text_domain(),
 			false,
-			dirname( plugin_basename( LEMONWAY_PLUGIN_FILE ) ) . '/languages' // phpcs:disable ImportDetection.Imports.RequireImports.Symbol -- this constant is global
+			dirname( plugin_basename( LEMONWAY_FILE ) ) . '/languages' // phpcs:disable ImportDetection.Imports.RequireImports.Symbol -- this constant is global
 		);
 	}
 }

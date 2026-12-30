@@ -1,20 +1,19 @@
 <?php
 /**
- * Lemonway
+ * Lemonway payment form template.
  *
- * @package   lemonway
+ * @package Lemonway
  */
 
 /**
  * Template for WC payment form.
  *
- * @see \Lemonway\App\Frontend\Templates
- * @var $args
+ * @var array $args
  */
 
-use Lemonway\Integrations\Gateway\Helper;
+use Lemonway\Gateway\Helper;
 
-$available_payment_types = Helper::getSettings( 'payments' ) ?? array();
+$available_payment_types = Helper::get_settings( 'payments' ) ?? array();
 
 if ( ! is_array( $available_payment_types ) ) {
 	$available_payment_types = array();
@@ -24,11 +23,6 @@ $first_payment = ! empty( $available_payment_types ) ? reset( $available_payment
 ?>
 <?php if ( ! empty( $available_payment_types ) ) : ?>
 	<div id="lemonway-payment-container">
-		<?php if ( $is_subscription ) : ?>
-			<div class="woocommerce-info">
-				<?php esc_html_e( 'Your cart contains a subscription product. Only Card payment is available for subscription purchases.', 'lemonway' ); ?>
-			</div>
-		<?php endif; ?>
 		<?php foreach ( $available_payment_types as $payment ) : ?>
 
 			<?php
@@ -52,18 +46,18 @@ $first_payment = ! empty( $available_payment_types ) ? reset( $available_payment
 							<ul class="card-list">
 								<li>
 									<div
-										style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/visa-classic-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+										style="background: url('<?php echo esc_url( lemonway()->data()['plugin_url'] . '/assets/public/svg/visa-classic-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 										title="<?php esc_html_e( 'Visa', 'lemonway' ); ?>"></div>
 								</li>
 								<li>
 									<div
-										style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/mastercard-full-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+										style="background: url('<?php echo esc_url( lemonway()->data()['plugin_url'] . '/assets/public/svg/mastercard-full-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 										title="<?php esc_html_e( 'Mastercard', 'lemonway' ); ?>"></div>
 								</li>
 								<li>
 									<div
 										class="cross-line"
-										style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/american-express-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+										style="background: url('<?php echo esc_url( lemonway()->data()['plugin_url'] . '/assets/public/svg/american-express-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 										title="<?php esc_html_e( 'American Express', 'lemonway' ); ?>"
 									></div>
 								</li>
@@ -83,8 +77,6 @@ $first_payment = ! empty( $available_payment_types ) ? reset( $available_payment
 							<label for="cvv"><?php esc_html_e( 'CVV', 'lemonway' ); ?></label>
 							<div class="field textbox" id="lemonway-card-cvv"></div>
 
-							<!--<label for="register-card">< ?php esc_html_e("Register Card?", 'lemonway'); ?></label>
-							<span class="field checkbox" id="register-card"></span>-->
 						</div>
 					</div>
 					<?php
@@ -105,7 +97,7 @@ $first_payment = ! empty( $available_payment_types ) ? reset( $available_payment
 							<ul class="card-list">
 								<li>
 									<div
-										style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/paypal-3-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+										style="background: url('<?php echo esc_url( lemonway()->data()['plugin_url'] . '/assets/public/svg/paypal-3-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 										title="<?php esc_html_e( 'Paypal', 'lemonway' ); ?>"
 									></div>
 								</li>
@@ -131,7 +123,7 @@ $first_payment = ! empty( $available_payment_types ) ? reset( $available_payment
 							<ul class="card-list">
 								<li>
 									<div
-										style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/tink-visa-black.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px; background-color: #fff; border-radius: 3px;"
+										style="background: url('<?php echo esc_url( lemonway()->data()['plugin_url'] . '/assets/public/svg/tink-visa-black.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px; background-color: #fff; border-radius: 3px;"
 										title="<?php esc_html_e( 'Tink visa', 'lemonway' ); ?>"
 									></div>
 								</li>
@@ -156,14 +148,13 @@ $first_payment = ! empty( $available_payment_types ) ? reset( $available_payment
 							<ul class="card-list">
 								<li>
 									<div
-										style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/apple-pay-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
-										title="<?php esc_html_e( 'Apple Pay', 'lemonway' ); ?>"
-									></div>
+										style="background: url('<?php echo esc_url( lemonway()->data()['plugin_url'] . '/assets/public/svg/apple-pay-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+										title="<?php esc_html_e( 'Apple Pay', 'lemonway' ); ?>"></div>
 								</li>
 								<li>
 									<div
 										class="cross-line"
-										style="background: url('<?php echo esc_url( lemonway()->getData()['plugin_url'] . '/assets/public/svg/american-express-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
+										style="background: url('<?php echo esc_url( lemonway()->data()['plugin_url'] . '/assets/public/svg/american-express-svgrepo-com.svg' ); ?>') no-repeat center / cover; width: 45px; height: 30px;"
 										title="<?php esc_html_e( 'American Express', 'lemonway' ); ?>"
 									></div>
 								</li>

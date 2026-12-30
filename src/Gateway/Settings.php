@@ -1,35 +1,48 @@
 <?php
 /**
- * Lemonway gateway setting
+ * Lemonway gateway settings
  *
  * @package Lemonway
  */
 
-declare( strict_types=1 );
+declare( strict_types = 1 );
 
-namespace Lemonway\Integrations\Gateway;
+namespace Lemonway\Gateway;
 
 use Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Class Settings
  *
  * Handles Lemonway settings for the WooCommerce payment gateway.
+ *
+ * @version 1.0.0
+ * @since   1.0.0
+ *
+ * @package Lemonway
  */
 class Settings {
+
 	/**
 	 * Initialize the class.
 	 *
 	 * @since 1.0.0
 	 */
 	public function init() {
-		add_action( 'add_meta_boxes', array( $this, 'metaBox' ) );
-		// Make sure the public webhook endpoint always has a shared secret.
-		Helper::ensureWebhookSecret();
+		add_action( 'add_meta_boxes', array( $this, 'meta_box' ) );
+		Helper::ensure_webhook_secret();
 	}
 
-	public function metaBox() {
-
+	/**
+	 * Register admin meta boxes for order pages.
+	 *
+	 * @since 1.0.0
+	 */
+	public function meta_box() {
 		$screen = class_exists( '\Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController' ) && wc_get_container()->get( CustomOrdersTableController::class )->custom_orders_table_usage_is_enabled()
 			? wc_get_page_screen_id( 'shop-order' )
 			: 'shop_order';
@@ -37,26 +50,33 @@ class Settings {
 		add_meta_box(
 			'lemonway_payment_transactions_details',
 			esc_html__( 'Lemonway Transaction Details:', 'lemonway' ),
-			array( $this, 'transactionsDetails' ),
+			array( $this, 'transactions_details' ),
 			$screen
 		);
 		add_meta_box(
 			'lemonway_payment_refund_details',
 			esc_html__( 'Lemonway Refund Details:', 'lemonway' ),
-			array( $this, 'refundDetails' ),
+			array( $this, 'refund_details' ),
 			$screen
 		);
 		add_meta_box(
 			'lemonway_details',
 			esc_html__( 'Lemonway Details:', 'lemonway' ),
-			array( $this, 'lemonwayDetails' ),
+			array( $this, 'lemonway_details' ),
 			$screen,
 			'side',
 			'default'
 		);
 	}
 
-	public function transactionsDetails( $post ) {
+	/**
+	 * Display transaction history meta box.
+	 *
+	 * @param WP_Post|WC_Order $post Order post object.
+	 *
+	 * @since 1.0.0
+	 */
+	public function transactions_details( $post ) {
 		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
 
 		if ( ! $order ) {
@@ -74,8 +94,14 @@ class Settings {
 		}
 	}
 
-	public function refundDetails( $post ) {
-
+	/**
+	 * Display refund history meta box.
+	 *
+	 * @param WP_Post|WC_Order $post Order post object.
+	 *
+	 * @since 1.0.0
+	 */
+	public function refund_details( $post ) {
 		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
 
 		if ( ! $order ) {
@@ -94,11 +120,59 @@ class Settings {
 	}
 
 	/**
+	 * Display Lemonway transaction link in WooCommerce admin order page.
+	 *
+	 * @param WP_Post|WC_Order $post Order post object.
+	 *
+	 * @since 1.0.0
+	 */
+	public function lemonway_details( $post ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
+
+			return;
+		}
+
+		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
+		if ( ! $order ) {
+			echo '<p>' . esc_html__( 'Order not found.', 'lemonway' ) . '</p>';
+
+			return;
+		}
+
+		$base_url = Helper::is_test_mode() ? 'https://sb-bo.lemonway.com' : 'https://dashboard.lemonway.com';
+
+		$transaction_id = Helper::get_order_transaction_id_key_value( $order );
+
+		if ( $transaction_id ) {
+			$transaction_url = sprintf(
+				'%s/santerris/transactions/%s/details',
+				esc_url( $base_url ),
+				esc_attr( $transaction_id )
+			);
+
+			echo '<p>' . sprintf(
+				/* translators: %1$s: Transaction label, %2$s: Transaction link, %3$s: Transaction ID */
+				'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
+				esc_html__( 'Transaction Details', 'lemonway' ),
+				esc_url( $transaction_url ),
+				esc_html( $transaction_id )
+			) . '</p>';
+		}
+	}
+
+	/**
 	 * Initialise Gateway Settings Form Fields.
+	 *
+	 * @param array $payments Available payment methods.
+	 *
+	 * @return array
+	 *
+	 * @since 1.0.0
 	 */
 	public function fields( $payments ) {
-		$webhook_url    = Helper::getWebhookUrl();
-		$webhook_secret = Helper::getWebhookSecret();
+		$webhook_url    = Helper::get_webhook_url();
+		$webhook_secret = Helper::get_webhook_secret();
 
 		if ( '' !== $webhook_secret ) {
 			$webhook_url = add_query_arg( 'token', $webhook_secret, $webhook_url );
@@ -228,51 +302,5 @@ class Settings {
 				'desc_tip'    => true,
 			),
 		);
-	}
-
-	/**
-	 * Display Lemonway transaction link in WooCommerce admin order page.
-	 *
-	 * @param Object $post Order post object.
-	 */
-	public function lemonwayDetails( $post ) {
-
-		// Only show to WooCommerce admins.
-		if ( ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.WP.Capabilities.Unknown -- 'manage_woocommerce' is registered by WooCommerce core
-			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
-
-			return;
-		}
-
-		// Get the order object.
-		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
-		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'Order not found.', 'lemonway' ) . '</p>';
-
-			return;
-		}
-
-		// Base URL depending on test mode.
-		$base_url = Helper::isTestMode() ? 'https://sb-bo.lemonway.com' : 'https://dashboard.lemonway.com';
-
-		// Get transaction ID.
-		$transaction_id = Helper::getOrderTransactionID( $order );
-
-		// Transaction URL.
-		if ( $transaction_id ) {
-			$transaction_url = sprintf(
-				'%s/santerris/transactions/%s/details',
-				esc_url( $base_url ),
-				esc_attr( $transaction_id )
-			);
-
-			echo '<p>' . sprintf(
-				/* translators: %1$s: Transaction label, %2$s: Transaction link, %3$s: Transaction ID */
-				'%1$s: <a href="%2$s" target="_blank">%3$s</a>',
-				esc_html__( 'Transaction Details', 'lemonway' ),
-				esc_url( $transaction_url ),
-				esc_html( $transaction_id )
-			) . '</p>';
-		}
 	}
 }

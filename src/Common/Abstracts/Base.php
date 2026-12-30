@@ -19,12 +19,12 @@ use Lemonway\Config\Plugin;
  */
 abstract class Base {
 	/**
-	 * Data container for plugin configuration.
+	 * Plugin configuration and metadata instance.
 	 *
-	 * @var array : will be filled with data from the plugin config class
+	 * @var Plugin
 	 * @see Plugin
 	 */
-	protected $plugin = array();
+	protected Plugin $plugin;
 
 	/**
 	 * Base constructor.
@@ -32,6 +32,6 @@ abstract class Base {
 	 * @since 1.0.0
 	 */
 	public function __construct() {
-		$this->plugin = Plugin::init();
+		$this->plugin = Plugin::get_instance();
 	}
 }
