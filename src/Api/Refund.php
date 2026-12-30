@@ -55,23 +55,4 @@ class Refund extends Api {
 
 		return $this->make_request( $args );
 	}
-
-	/**
-	 * Refund a transaction without PSP process.
-	 *
-	 * @param string $transaction_id Lemonway transaction ID.
-	 *
-	 * @return array|WP_Error|bool|string
-	 *
-	 * @since 1.0.0
-	 */
-	public function refund_transaction( $transaction_id ) {
-		$url  = $this->make_url( '/refundcreate/' . $transaction_id );
-		$args = array(
-			'url'    => $url,
-			'method' => 'put',
-		);
-
-		return $this->make_request( $args );
-	}
 }

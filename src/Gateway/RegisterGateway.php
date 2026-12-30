@@ -32,6 +32,11 @@ class RegisterGateway {
 	 */
 	public function init() {
 		add_filter( 'woocommerce_payment_gateways', array( $this, 'register_gateway' ) );
+
+		( new Handler() )->init();
+		( new Settings() )->init();
+		( new Webhook() )->init();
+		( new BackgroundProcess() )->init();
 	}
 
 	/**

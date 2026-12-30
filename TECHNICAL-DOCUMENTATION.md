@@ -15,17 +15,21 @@ This plugin adds a Lemonway payment gateway to WooCommerce. It supports:
 
 ### Namespaces
 
+The plugin uses a simple PSR-4 autoloader (`src/autoload.php`) that maps the
+`Lemonway\` namespace to the `src/` directory.
+
 | Namespace | Purpose |
 |---|---|
-| `Lemonway\Integrations\Gateway` | WooCommerce gateway integration |
-| `Lemonway\Integrations\Lemonway` | Lemonway API clients |
+| `Lemonway\` | Root namespace (`Init`, `lemonway()` helper) |
+| `Lemonway\Gateway` | WooCommerce gateway integration, webhook, background process |
+| `Lemonway\Api` | Lemonway API clients (base, Payment, Refund, Transaction) |
 | `Lemonway\Config` | Plugin configuration and setup |
-| `Lemonway\Common` | Shared base classes and traits |
-| `Lemonway\App` | Frontend and backend application code |
+| `Lemonway\Common\Abstracts` | Base class for modules |
+| `Lemonway\Common\Traits` | Requester and Singleton traits |
 
 ### Gateway Class
 
-`Lemonway\Integrations\Gateway\Lemonway` extends `WC_Payment_Gateway`.
+`Lemonway\Gateway\Lemonway` extends `WC_Payment_Gateway`.
 
 Gateway ID: `lemonway-gateway`
 
@@ -35,15 +39,14 @@ Supported features: `products`, `refunds`
 
 | Class | Purpose |
 |---|---|
-| `Lemonway\Integrations\Lemonway\Api` | Base API client with auth and request methods |
-| `Lemonway\Integrations\Lemonway\Payment` | Payment methods: card, PayPal, Apple Pay, Pay by Bank |
-| `Lemonway\Integrations\Lemonway\Refund` | Refund transactions |
-| `Lemonway\Integrations\Lemonway\Transaction` | Retrieve transaction details |
-| `Lemonway\Integrations\Lemonway\Iban` | IBAN management |
+| `Lemonway\Api\Api` | Base API client with auth and request methods |
+| `Lemonway\Api\Payment` | Payment methods: card, PayPal, Apple Pay, Pay by Bank |
+| `Lemonway\Api\Refund` | Refund transactions |
+| `Lemonway\Api\Transaction` | Retrieve transaction details |
 
 ### Webhook
 
-`Lemonway\Integrations\Gateway\Webhook` registers a public REST endpoint:
+`Lemonway\Gateway\Webhook` registers a public REST endpoint:
 
 ```
 POST /wp-json/lemonway/v1/webhook
@@ -55,30 +58,37 @@ The webhook only triggers a server-side re-verification of the transaction from 
 
 ### Background Process
 
-`Lemonway\Integrations\Gateway\BackgroundProcess` runs a daily cron to check pending Lemonway payments and update WooCommerce order status.
+`Lemonway\Gateway\BackgroundProcess` runs a daily cron to check pending Lemonway payments and update WooCommerce order status.
 
 ## Refunds
 
-WooCommerce refunds are handled by `process_refund()` in the gateway class. The refund calls the Lemonway API via `Refund::refundTransaction()` using the stored Lemonway transaction ID from the order meta.
+WooCommerce refunds are handled by `process_refund()` in the gateway class. The refund calls the Lemonway API via `Lemonway\Api\Refund::refund()` using the stored Lemonway transaction ID from the order meta.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `lemonway.php` | Main plugin file, bootstrap |
-| `src/Bootstrap.php` | Class loading and initialization |
-| `src/Integrations/Gateway/Lemonway.php` | WooCommerce payment gateway |
-| `src/Integrations/Gateway/RegisterGateway.php` | Registers gateway with WooCommerce |
-| `src/Integrations/Gateway/Handler.php` | Payment response and checkout handlers |
-| `src/Integrations/Gateway/Helper.php` | Settings and API credential helpers |
-| `src/Integrations/Gateway/Settings.php` | Gateway settings fields and admin meta boxes |
-| `src/Integrations/Gateway/BackgroundProcess.php` | Cron for payment status sync |
-| `src/Integrations/Gateway/Webhook.php` | Webhook receiver |
-| `src/Integrations/Lemonway/Payment.php` | Payment API methods |
-| `src/Integrations/Lemonway/Refund.php` | Refund API methods |
-| `src/Integrations/Lemonway/Transaction.php` | Transaction retrieval API |
-| `src/Integrations/Lemonway/Api.php` | Base API client |
-| `src/Integrations/Lemonway/Iban.php` | IBAN API methods |
+| `lemonway.php` | Main plugin file, bootstrap, `lemonway()` helper |
+| `src/autoload.php` | PSR-4 autoloader |
+| `src/Init.php` | Main bootstrap (loads Admin/Frontend modules by request, Gateway core) |
+| `src/Admin/Admin.php` | Admin module (settings link) |
+| `src/Frontend/Frontend.php` | Frontend module (checkout scripts/styles) |
+| `src/Gateway/RegisterGateway.php` | Registers gateway with WooCommerce |
+| `src/Gateway/Lemonway.php` | WooCommerce payment gateway |
+| `src/Gateway/Handler.php` | Payment response/AJAX handlers |
+| `src/Gateway/Helper.php` | Settings & API credential helpers |
+| `src/Gateway/Settings.php` | Gateway settings fields & admin meta boxes |
+| `src/Gateway/BackgroundProcess.php` | Cron for payment status sync |
+| `src/Gateway/Webhook.php` | Webhook receiver |
+| `src/Api/Api.php` | Base API client |
+| `src/Api/Payment.php` | Payment API methods |
+| `src/Api/Refund.php` | Refund API methods |
+| `src/Api/Transaction.php` | Transaction retrieval API |
+| `src/Common/Abstracts/Base.php` | Base class for modules |
+| `src/Common/Traits/Requester.php` | Request context detection |
+| `src/Common/Traits/Singleton.php` | Singleton trait |
+| `src/Config/Plugin.php` | Plugin config/metadata singleton |
+| `src/Config/Setup.php` | Activation/deactivation |
 | `templates/payment-form.php` | Checkout payment form template |
 
 ## Requirements

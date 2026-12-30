@@ -60,41 +60,4 @@ class Transaction extends Api {
 
 		return $this->make_request( $args );
 	}
-
-	/**
-	 * Retrieve all transactions.
-	 *
-	 * @return array|WP_Error
-	 *
-	 * @since 1.0.0
-	 */
-	public function retrieve_all() {
-		$url  = $this->make_url( $this->type );
-		$args = array(
-			'url'    => $url,
-			'method' => 'get',
-		);
-
-		return $this->make_request( $args );
-	}
-
-	/**
-	 * Retrieve all transactions by filter.
-	 *
-	 * @param string $transaction_id Transaction ID filter.
-	 *
-	 * @return array|WP_Error
-	 *
-	 * @since 1.0.0
-	 */
-	public function retrieve_all_by( $transaction_id ) {
-		$url  = $this->make_url( $this->type );
-		$args = array(
-			'url'    => $url,
-			'method' => 'get',
-			'data'   => array(),
-		);
-
-		return $this->make_request( $args );
-	}
 }

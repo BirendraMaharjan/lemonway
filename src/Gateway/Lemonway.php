@@ -365,7 +365,12 @@ class Lemonway extends WC_Payment_Gateway {
 		$order = wc_get_order( $order_id );
 
 		if ( ! $order instanceof WC_Order ) {
-			return wc_add_notice( __( 'Payment error: No valid order found.', 'lemonway' ), 'error' );
+			wc_add_notice( __( 'Payment error: No valid order found.', 'lemonway' ), 'error' );
+
+			return array(
+				'result'   => 'failure',
+				'redirect' => false,
+			);
 		}
 
 		$process_result = false;

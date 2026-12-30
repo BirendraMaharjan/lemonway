@@ -36,19 +36,6 @@ class Helper {
 	}
 
 	/**
-	 * Check if the Lemonway is enabled.
-	 *
-	 * @return bool True if the gateway is enabled, false otherwise.
-	 *
-	 * @since 1.0.0
-	 */
-	public static function is_enabled() {
-		$settings = static::get_settings();
-
-		return ! empty( $settings['enabled'] ) && 'yes' === $settings['enabled'];
-	}
-
-	/**
 	 * Check if the payment gateway is in test mode.
 	 *
 	 * @return bool Whether the gateway is in test mode.
@@ -59,22 +46,6 @@ class Helper {
 		$settings = static::get_settings();
 
 		return ! empty( $settings['test_mode'] ) && 'yes' === $settings['test_mode'];
-	}
-
-	/**
-	 * Check if the Lemonway is ready for use.
-	 *
-	 * @return bool True if the gateway is ready, false otherwise.
-	 *
-	 * @since 1.0.0
-	 */
-	public static function is_ready() {
-		if ( ! static::is_enabled() ||
-			empty( static::get_api_key() ) ) {
-			return false;
-		}
-
-		return true;
 	}
 
 	/**
@@ -97,12 +68,6 @@ class Helper {
 	 */
 	public static function get_gateway_id() {
 		return 'lemonway-gateway';
-	}
-
-	public static function get_gateway_title() {
-		$settings = static::get_settings();
-
-		return ! empty( $settings['title'] ) ? $settings['title'] : __( 'Lemonway Payment', 'lemonway' );
 	}
 
 	public static function get_site_url() {
@@ -259,47 +224,6 @@ class Helper {
 	}
 
 	/**
-	 * Check if debug mode is enabled in settings.
-	 *
-	 * @return bool Whether debug mode is enabled.
-	 *
-	 * @since 1.0.0
-	 */
-	public static function is_debug_enabled() {
-		$settings = self::get_settings();
-
-		return ! empty( $settings['debug'] ) && 'yes' === $settings['debug'];
-	}
-
-	/**
-	 * Credit card types that are available in Lemonway.
-	 *
-	 * @var array
-	 */
-	private static $available_payment_types = array(
-		'CB_VISA_MASTERCARD' => 'CB/Visa/Mastercard',
-		'MAESTRO'            => 'Maestro*',
-		'BCMC'               => 'Bancontact/Mister Cash',
-		'P24'                => 'Przelewy24*',
-		'DINERS'             => 'Diners*',
-		'PAYLIB'             => 'PayLib',
-		'IDEAL'              => 'iDeal*',
-		'MASTERPASS'         => 'MasterPass*',
-		'BANK_WIRE'          => 'Bankwire Direct*',
-	);
-
-	/**
-	 * Retrieves available credit card types.
-	 *
-	 * @return array
-	 *
-	 * @since 1.0.0
-	 */
-	public static function get_available_payment_types() {
-		return self::$available_payment_types;
-	}
-
-	/**
 	 * Get the key for the order's transaction ID based on test mode.
 	 *
 	 * @param bool|null $test_mode Optional. Whether to use test mode. Defaults to null (automatic detection).
@@ -407,22 +331,16 @@ class Helper {
 			return;
 		}
 
-		$logger = wc_get_logger();
-
+		$logger  = wc_get_logger();
 		$context = array(
-			'source'  => 'lemonway' . ( ! empty( $source ) ? '-' . $source : '' ),
-			'context' => $message,
+			'source' => 'lemonway' . ( ! empty( $source ) ? '-' . $source : '' ),
 		);
-
-		$logger->log( $level, $context['source'], $context );
-	}
-
-	public static function limit_text( $text, $limit = 100 ) {
-		$str_limit = $limit - 3;
-		if ( mb_strlen( $text ) <= $limit ) {
-			return $text;
+		$entry = is_scalar( $message ) ? (string) $message : wp_json_encode( $message );
+		if ( $category ) {
+			$entry = '[' . $category . '] ' . $entry;
 		}
 
-		return mb_substr( $text, 0, $str_limit ) . '...';
+		$logger->log( $level, $entry, $context );
 	}
+
 }

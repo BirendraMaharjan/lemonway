@@ -13,7 +13,6 @@ namespace Lemonway;
 use Lemonway\Admin\Admin;
 use Lemonway\Common\Abstracts\Base;
 use Lemonway\Common\Traits\Requester;
-use Lemonway\Config\I18n;
 use Lemonway\Frontend\Frontend;
 use Lemonway\Gateway\RegisterGateway;
 
@@ -24,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class Init
  *
- * Main plugin bootstrap. Loads translations and initialises
+ * Main plugin bootstrap. Initialises
  * Admin, Frontend, and Gateway modules based on the request context.
  *
  * @version 1.0.0
@@ -59,20 +58,7 @@ final class Init extends Base {
 	 * @return void
 	 */
 	public function setup(): void {
-		$this->load_i18n();
 		$this->load_modules();
-	}
-
-	/**
-	 * Load the plugin text domain.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	public function load_i18n(): void {
-		$i18n = new I18n();
-		$i18n->load();
 	}
 
 	/**
