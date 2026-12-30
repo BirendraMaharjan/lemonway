@@ -30,12 +30,14 @@ class Lemonway extends WC_Payment_Gateway {
 	 * @var bool
 	 */
 	public static $log_enabled = true;
+
 	/**
 	 * Logger instance.
 	 *
 	 * @var WC_Logger|false
 	 */
 	public static $log = false;
+
 	/**
 	 * Plugin metadata from the Plugin configuration.
 	 *
@@ -43,13 +45,13 @@ class Lemonway extends WC_Payment_Gateway {
 	 * @see Plugin
 	 */
 	protected $plugin = array();
+
 	/**
 	 * Whether logging is enabled.
 	 *
 	 * @var bool
 	 */
 	protected $setting_lemonway = array();
-
 
 	/**
 	 * Lemonway settings.
@@ -125,7 +127,32 @@ class Lemonway extends WC_Payment_Gateway {
 		add_action( 'wp_ajax_nopriv_lemonway_applepay_process', array( $this, 'handleLemonwayApplepay' ) );
 	}
 
+	/**
+	 * Check if this gateway is available for use.
+	 *
+	 * @return bool
+	 */
+	public function is_valid_for_use() {
+		if ( ! in_array( 'woocommerce/woocommerce.php', apply_filters( 'active_plugins', get_option( 'active_plugins' ) ), true ) ) {
+			return false;
+		}
+
+		return parent::is_valid_for_use();
+	}
+
+	/**
+	 * Get order payment request data for Apple Pay.
+	 *
+	 * @return void
+	 */
 	public function getOrderPaymentRequestData() {
+		if ( ! WC()->cart ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Cart not available.', 'lemonway' ),
+				)
+			);
+		}
 
 		$cart = WC()->cart;
 
@@ -141,29 +168,44 @@ class Lemonway extends WC_Payment_Gateway {
 			),
 			'total'                => array(
 				'label'  => get_bloginfo( 'name' ),
-				'amount' => wc_format_decimal( $cart->get_total( 'edit' ), 2 ), // Cart total.
+				'amount' => wc_format_decimal( $cart->get_total( 'edit' ), 2 ),
 			),
 		);
 
 		wp_send_json_success( $payment_request );
 	}
+
+	/**
+	 * Handle Lemonway Apple Pay processing.
+	 *
+	 * @return void
+	 */
 	public function handleLemonwayApplepay() {
+		// Verify nonce.
+		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ), 'lemonway_applepay_nonce' ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Invalid security token.', 'lemonway' ),
+				)
+			);
+		}
+
 		$post     = wp_unslash( $_POST );
-		$order_id = $post['order_id'];
+		$order_id = isset( $post['order_id'] ) ? absint( $post['order_id'] ) : 0;
 
 		if ( ! $order_id ) {
 			wp_send_json_error(
 				array(
-					'message' => 'Order ID missing.',
+					'message' => __( 'Order ID missing.', 'lemonway' ),
 				)
 			);
 		}
 
 		$order = wc_get_order( $order_id );
-		if ( ! $order ) {
+		if ( ! $order instanceof WC_Order ) {
 			wp_send_json_error(
 				array(
-					'message' => 'Invalid order ID.',
+					'message' => __( 'Invalid order ID.', 'lemonway' ),
 				)
 			);
 		}
@@ -173,10 +215,12 @@ class Lemonway extends WC_Payment_Gateway {
 		$payer_name       = trim( $payer_first_name . ' ' . $payer_last_name );
 
 		$new_data = array(
-			'webkitToken'         => $post['webkitToken'],
+			'webkitToken'         => isset( $post['webkitToken'] ) ? sanitize_text_field( wp_unslash( $post['webkitToken'] ) ) : '',
 			'merchantCheckoutUrl' => wc_get_checkout_url(),
 			'payerName'           => $payer_name,
-			'rawPaymentResponse'  => array( 'details' => $post['rawPaymentResponsePaymentData'] ),
+			'rawPaymentResponse'  => array(
+				'details' => isset( $post['rawPaymentResponsePaymentData'] ) ? wp_unslash( $post['rawPaymentResponsePaymentData'] ) : '',
+			),
 		);
 
 		$result = $this->payment->applePayResume( $new_data );
@@ -218,8 +262,12 @@ class Lemonway extends WC_Payment_Gateway {
 		$this->form_fields = $this->setting_lemonway->fields( $this->getPayments() );
 	}
 
+	/**
+	 * Get available payment methods.
+	 *
+	 * @return array
+	 */
 	private function getPayments() {
-
 		$saved = (array) $this->get_option( 'payments', array() );
 
 		$payment_options = array(
@@ -259,6 +307,9 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 	}
 
+	/**
+	 * Output the payment fields on the checkout page.
+	 */
 	public function payment_fields() {
 		if ( $this->description ) {
 			echo wp_kses_post( wpautop( $this->description ) );
@@ -273,17 +324,13 @@ class Lemonway extends WC_Payment_Gateway {
 				'available_payment_types' => $available_payment_types,
 			)
 		);
-		?>
-
-
-		<?php
 	}
 
-
 	/**
-	 * Process the payment and return the result
+	 * Process the payment and return the result.
 	 *
 	 * @param int $order_id The ID of the order being processed.
+	 * @return array
 	 */
 	public function process_payment( $order_id ) {
 		$order = wc_get_order( $order_id );
@@ -306,21 +353,13 @@ class Lemonway extends WC_Payment_Gateway {
 		} elseif ( $payment_type === 'paybybank' ) {
 			$process_result = $this->paybybankProcess( $order_id );
 		} elseif ( $payment_type === 'wire-transfer' ) {
-			$process_result = true;
+			$process_result = array(
+				'id' => 'wire-transfer-' . $order_id,
+			);
 		}
 
 		if ( is_wp_error( $process_result ) || empty( $process_result['id'] ) ) {
-			$error_message = $process_result->get_error_message();
-
-			if ( is_array( $error_message ) ) {
-				if ( isset( $error_message['title'] ) ) {
-					$error_message = $error_message['title'];
-				} elseif ( isset( $error_message['type'] ) ) {
-					$error_message = $error_message['type'];
-				} else {
-					$error_message = 'An unexpected error occurred.';
-				}
-			}
+			$error_message = $process_result instanceof WP_Error ? $process_result->get_error_message() : __( 'An unexpected error occurred.', 'lemonway' );
 
 			// Show WooCommerce notice.
 			wc_add_notice( $error_message, 'error' );
@@ -354,6 +393,8 @@ class Lemonway extends WC_Payment_Gateway {
 
 		$order->save();
 
+		do_action( 'lemonway_before_payment_return', $order, $payment_type, $transaction_id );
+
 		$return = array(
 			'result'                  => 'success',
 			'order_id'                => $order_id,
@@ -378,12 +419,24 @@ class Lemonway extends WC_Payment_Gateway {
 			$return['webkitToken']   = $process_result['webkitToken'];
 		}
 
+		do_action( 'lemonway_after_payment_process', $order, $process_result, $return );
+
 		return $return;
 	}
 
+	/**
+	 * Process PayPal payment.
+	 *
+	 * @param int $order_id Order ID.
+	 * @return array|WP_Error
+	 */
 	public function paypalProcess( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
+
+		if ( ! $order instanceof WC_Order ) {
+			return new \WP_Error( 'invalid_order', __( 'Invalid order.', 'lemonway' ) );
+		}
 
 		// Calculate discounts.
 		$total_discount = $order->get_total_discount();
@@ -399,7 +452,7 @@ class Lemonway extends WC_Payment_Gateway {
 				'accountId'      => Helper::getTechnicalAccountId(),
 				'totalAmount'    => Helper::toCents( $order->get_total() ),
 				'comment'        => sprintf(
-				/* translators: %s: Order ID */
+					/* translators: %s: Order ID */
 					esc_html__( 'Order number %s', 'lemonway' ),
 					$order_id
 				),
@@ -431,11 +484,22 @@ class Lemonway extends WC_Payment_Gateway {
 		return $this->payment->paypal( $data );
 	}
 
+	/**
+	 * Get payment return URL.
+	 *
+	 * @param int    $order_id Order ID.
+	 * @param string $status   Payment status (cancel, success, error).
+	 * @return string|false
+	 */
 	public function getPaymentReturnUrl( $order_id, $status = 'cancel' ) {
 		$order_id     = absint( $order_id );
 		$order        = wc_get_order( $order_id );
 		$allow_status = array( 'cancel', 'success', 'error' );
 		if ( ! in_array( $status, $allow_status, true ) ) {
+			return false;
+		}
+
+		if ( ! $order instanceof WC_Order ) {
 			return false;
 		}
 
@@ -449,11 +513,21 @@ class Lemonway extends WC_Payment_Gateway {
 		);
 	}
 
+	/**
+	 * Get product items for PayPal.
+	 *
+	 * @param \WC_Order $order Order object.
+	 * @return array
+	 */
 	public static function getProductItemsForPaypal( \WC_Order $order ) {
 		$items = array();
 
 		foreach ( $order->get_items( 'line_item' ) as $key => $line_item ) {
 			$product = wc_get_product( $line_item->get_product_id() );
+			if ( ! $product ) {
+				continue;
+			}
+
 			$type    = $product->is_downloadable() || $product->is_virtual() ? 2 : 1; // 1 = Physical. 2 = Digital.
 
 			if ( $line_item->get_subtotal() <= 0 ) {
@@ -472,10 +546,21 @@ class Lemonway extends WC_Payment_Gateway {
 		return $items;
 	}
 
+	/**
+	 * Process card payment.
+	 *
+	 * @param int $order_id Order ID.
+	 * @return array|WP_Error
+	 */
 	public function cardProcess( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
-		$data     = array(
+
+		if ( ! $order instanceof WC_Order ) {
+			return new \WP_Error( 'invalid_order', __( 'Invalid order.', 'lemonway' ) );
+		}
+
+		$data = array(
 			'returnUrl'      => $this->getPaymentReturnUrl( $order_id, 'success' ),
 			'errorUrl'       => $this->getPaymentReturnUrl( $order_id, 'error' ),
 			'cancelUrl'      => $this->getPaymentReturnUrl( $order_id, 'cancel' ),
@@ -484,7 +569,7 @@ class Lemonway extends WC_Payment_Gateway {
 			'accountId'      => Helper::getTechnicalAccountId(),
 			'totalAmount'    => Helper::toCents( $order->get_total() ),
 			'comment'        => sprintf(
-			/* translators: %s: Order ID */
+				/* translators: %s: Order ID */
 				esc_html__( 'Order number %s', 'lemonway' ),
 				$order_id
 			),
@@ -494,10 +579,19 @@ class Lemonway extends WC_Payment_Gateway {
 		return $this->payment->webinit( $data );
 	}
 
+	/**
+	 * Process Apple Pay payment.
+	 *
+	 * @param int $order_id Order ID.
+	 * @return array|WP_Error
+	 */
 	public function applePayProcess( $order_id ) {
-
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
+
+		if ( ! $order instanceof WC_Order ) {
+			return new \WP_Error( 'invalid_order', __( 'Invalid order.', 'lemonway' ) );
+		}
 
 		$data = array(
 			'returnUrl'      => $this->getPaymentReturnUrl( $order_id, 'success' ),
@@ -511,7 +605,7 @@ class Lemonway extends WC_Payment_Gateway {
 				'challengeMode' => 'Force_threeDS',
 			),
 			'comment'        => sprintf(
-			/* translators: %s: Order ID */
+				/* translators: %s: Order ID */
 				esc_html__( 'Order number %s', 'lemonway' ),
 				$order_id
 			),
@@ -521,11 +615,21 @@ class Lemonway extends WC_Payment_Gateway {
 		return $this->payment->applePayInit( $data );
 	}
 
+	/**
+	 * Process Pay by Bank payment.
+	 *
+	 * @param int $order_id Order ID.
+	 * @return array|WP_Error
+	 */
 	public function paybybankProcess( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
 
-		// Available country codes for lemonway pay by bank payment.
+		if ( ! $order instanceof WC_Order ) {
+			return new \WP_Error( 'invalid_order', __( 'Invalid order.', 'lemonway' ) );
+		}
+
+		// Available country codes for Lemonway pay by bank payment.
 		$available_countries = array(
 			'FR' => 'France',
 			'ES' => 'Spain',
@@ -550,7 +654,7 @@ class Lemonway extends WC_Payment_Gateway {
 			'accountId'      => Helper::getTechnicalAccountId(),
 			'totalAmount'    => Helper::toCents( $order->get_total() ),
 			'comment'        => sprintf(
-			/* translators: %s: Order ID */
+				/* translators: %s: Order ID */
 				esc_html__( 'Order number %s', 'lemonway' ),
 				$order_id
 			),
@@ -560,25 +664,50 @@ class Lemonway extends WC_Payment_Gateway {
 		return $this->payment->paybybankinit( $data );
 	}
 
+	/**
+	 * Process a refund for a WooCommerce order.
+	 *
+	 * @param int    $order_id Order ID.
+	 * @param float  $amount   Refund amount.
+	 * @param string $reason   Refund reason.
+	 * @return bool|WP_Error
+	 */
 	public function process_refund( $order_id, $amount = null, $reason = '' ) {
 		$order = wc_get_order( $order_id );
 
+		if ( ! $order instanceof WC_Order ) {
+			return new \WP_Error( 'invalid_order', __( 'Invalid order.', 'lemonway' ) );
+		}
+
 		if ( ! $this->can_refund_order( $order ) ) {
-			return new WP_Error( 'error', __( 'Refund failed.', 'lemonway' ) );
+			return new \WP_Error( 'error', __( 'Refund failed.', 'lemonway' ) );
 		}
 
 		$transaction_id = Helper::getOrderTransactionID( $order );
 
 		if ( empty( $transaction_id ) ) {
-			return new WP_Error( 'error', __( 'No Lemonway transaction found for this order.', 'lemonway' ) );
+			return new \WP_Error( 'error', __( 'No Lemonway transaction found for this order.', 'lemonway' ) );
 		}
 
 		$refund_amount = null !== $amount ? Helper::toCents( $amount ) : Helper::toCents( $order->get_total() );
 
-		$result = $this->refund->refundTransaction( $transaction_id );
+		$refund_data = array(
+			'totalAmount' => $refund_amount,
+			'comment'     => sprintf(
+				/* translators: %s: Order ID */
+				esc_html__( 'Refund for order #%s', 'lemonway' ),
+				$order_id
+			),
+		);
+
+		if ( ! empty( $reason ) ) {
+			$refund_data['comment'] .= ' - ' . sanitize_text_field( $reason );
+		}
+
+		$result = $this->refund->refund( $transaction_id, $refund_data );
 
 		if ( is_wp_error( $result ) ) {
-			return new WP_Error( 'error', $result->get_error_message() );
+			return new \WP_Error( 'error', $result->get_error_message() );
 		}
 
 		$order->add_order_note(
@@ -590,15 +719,41 @@ class Lemonway extends WC_Payment_Gateway {
 			false
 		);
 
+		do_action( 'lemonway_refund_processed', $order, $amount, $transaction_id );
+
+		return true;
+	}
+
+	/**
+	 * Check if the order can be refunded.
+	 *
+	 * @param WC_Order $order Order object.
+	 * @return bool
+	 */
+	public function can_refund_order( $order ) {
+		if ( ! $order instanceof WC_Order ) {
+			return false;
+		}
+
+		// Only refund orders that are completed or processing.
+		if ( ! in_array( $order->get_status(), array( 'completed', 'processing' ), true ) ) {
+			return false;
+		}
+
+		// Check if there's a Lemonway transaction ID.
+		$transaction_id = Helper::getOrderTransactionID( $order );
+		if ( empty( $transaction_id ) ) {
+			return false;
+		}
+
 		return true;
 	}
 
 	/**
 	 * Add Lemonway transaction note to WooCommerce order.
-	 * Admin sees link, customer sees plain text.
 	 *
-	 * @param WC_Order $order WC order.
-	 * @param string   $transaction_id Transiaction ID.
+	 * @param WC_Order $order         WC order.
+	 * @param string   $transaction_id Transaction ID.
 	 */
 	public function add_lemonway_transaction_note( $order, $transaction_id ) {
 		if ( ! $order instanceof WC_Order ) {

@@ -95,7 +95,7 @@ class Handler {
 	}
 
 	public function thankyouPage( $thankyou_text, $order ) {
-		if ( ! $order ) {
+		if ( ! $order instanceof WC_Order ) {
 			return $thankyou_text;
 		}
 		$payment_status      = $order->get_meta( 'lemonway_transaction_payment_status' );
@@ -114,6 +114,9 @@ class Handler {
 	}
 
 	public function emailPendingStatusNote( $order ) {
+		if ( ! $order instanceof WC_Order ) {
+			return '';
+		}
 		$payment_status = $order->get_meta( 'lemonway_transaction_payment_status' );
 		if ( $payment_status !== 'pending' ) {
 			return '';
@@ -126,8 +129,40 @@ class Handler {
 		);
 	}
 
+	/**
+	 * Create order via AJAX (called from checkout).
+	 *
+	 * @return void
+	 */
 	public function createOrder() {
+		// Verify nonce.
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_checkout_nonce' ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Invalid security token.', 'lemonway' ),
+				)
+			);
+		}
+
 		$order = $this->do_validation();
+
+		if ( ! $order instanceof WC_Order ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Order not found.', 'lemonway' ),
+				)
+			);
+		}
+
+		// Verify order belongs to current session/user.
+		$current_user = wp_get_current_user();
+		if ( $current_user->exists() && $order->get_user_id() !== $current_user->ID && $order->get_user_id() !== 0 ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Order does not belong to current user.', 'lemonway' ),
+				)
+			);
+		}
 
 		$lemonway        = new Lemonway();
 		$process_payment = $lemonway->process_payment( $order->get_id() );
@@ -148,6 +183,11 @@ class Handler {
 		);
 	}
 
+	/**
+	 * Verify payment response from Lemonway return URL.
+	 *
+	 * @return void
+	 */
 	public function lemonwayPaymentResponse() {
 
 		if ( ! is_checkout() || empty( $_SERVER['REQUEST_URI'] ) || ! isset( $_GET['key'] ) ) {
@@ -160,7 +200,7 @@ class Handler {
 
 		if (
 			empty( $wp->query_vars['order-received'] ) ||
-			! $order ||
+			! $order instanceof WC_Order ||
 			$order_id === 0 ||
 			$order->get_order_key() !== sanitize_text_field( wp_unslash( $_GET['key'] ) ) ||
 			$order->has_status( array( 'completed', 'processing' ) ) ||
@@ -208,36 +248,31 @@ class Handler {
 		exit;
 	}
 
-	public static function getCardHostedFieldsSdkUrl() {
-		return esc_url_raw( Helper::isTestMode() ? 'https://sandbox-webkit.lemonway.fr/hosted-fields/sdk/@lw/hosted-fields-sdk-2.0.0.iife.js' : 'https://webkit.lemonway.fr/hosted-fields/sdk/@lw/hosted-fields-sdk-2.0.0.iife.js' );
-	}
-
-	public static function getPaypalSdkUrl() {
-		$client_id         = Helper::getPaypalClientId();
-		$merchant_id       = Helper::isTestMode() ? 'LR8FJ9ETQ5YC6' : 'KCTDS29WU63AG';
-		$paypal_js_sdk_url = Helper::isTestMode() ? 'https://www.sandbox.paypal.com/sdk/js?' : 'https://www.paypal.com/sdk/js?';
-
-		$currency           = get_woocommerce_currency();
-		$paypal_js_sdk_url .= "client-id={$client_id}&merchant-id={$merchant_id}&currency={$currency}&intent=capture";
-
-		return esc_url_raw( $paypal_js_sdk_url );
-	}
-
-	public function display_checkout_buttons() {
-		?>
-		<div id="lemonway-paypal-button-container">
-		</div>
-		<div id="lemonway-applepay-button-container">
-			<apple-pay-button id="lemonway-applepay-button" buttonstyle="black" type="order" locale="en-US">
-			</apple-pay-button>
-		</div>
-
-		<?php
-	}
-
+	/**
+	 * Capture payment via AJAX.
+	 *
+	 * @return void
+	 */
 	public function capturePayment() {
+		// Verify nonce.
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_capture_nonce' ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Invalid security token.', 'lemonway' ),
+				)
+			);
+		}
+
 		try {
 			$order = $this->do_validation();
+
+			if ( ! $order instanceof WC_Order ) {
+				wp_send_json_error(
+					array(
+						'message' => __( 'Order not found.', 'lemonway' ),
+					)
+				);
+			}
 
 			$result = $this->lemonwayPaymentHandle( $order );
 		} catch ( \Exception $e ) {
@@ -248,13 +283,29 @@ class Handler {
 			);
 		}
 
-		if ( $result['status'] === 'completed' ) {
+		if ( isset( $result['status'] ) && $result['status'] === 'completed' ) {
 			wp_send_json_success( $result );
 		}
 		wp_send_json_error( $result );
 	}
 
+	/**
+	 * Handle Lemonway payment verification and update order status.
+	 *
+	 * @param WC_Order $order         Order object.
+	 * @param string   $transaction_id Optional transaction ID.
+	 * @return array
+	 */
 	public function lemonwayPaymentHandle( $order, $transaction_id = null ) {
+		if ( ! $order instanceof WC_Order ) {
+			return array(
+				'type'    => 'lemonway_payment_invalid_order',
+				'status'  => 'failed',
+				'message' => esc_html__( 'Invalid order.', 'lemonway' ),
+				'data'    => null,
+			);
+		}
+
 		if ( $transaction_id ) {
 			$lemonway_transaction_id = $transaction_id;
 		} else {
@@ -337,6 +388,7 @@ class Handler {
 					$status  = 'completed';
 					$message = esc_html__( 'Payment has been successful!', 'lemonway' );
 					$order->payment_complete();
+					do_action( 'lemonway_payment_completed', $order, $transaction_id );
 					break;
 				case 3:
 					$status  = 'failed';
@@ -391,6 +443,8 @@ class Handler {
 		$order->update_meta_data( 'lemonway_transaction_lemonway_payment_status', trim( $order->get_meta( 'lemonway_transaction_lemonway_payment_status', true ) . ', ' . sanitize_text_field( $transaction_status ), ', ' ) );
 		$order->save();
 
+		do_action( 'lemonway_payment_status_updated', $order, $status, $transaction_id );
+
 		$log_message = array(
 			'Order ID'              => $order->get_id(),
 			'Status'                => $status,
@@ -412,42 +466,42 @@ class Handler {
 	}
 
 	/**
-	 * Do the necessary validation
+	 * Do the necessary validation for AJAX requests.
 	 *
-	 * @return int|string
-	 * @since 3.3.0
+	 * @return WC_Order|null
 	 */
 	public function do_validation() {
-		$order_id = ( isset( $_POST['order_id'] ) ) ? sanitize_key( wp_unslash( $_POST['order_id'] ) ) : 0;
-		$result   = array();
+		$order_id = ( isset( $_POST['order_id'] ) ) ? absint( wp_unslash( $_POST['order_id'] ) ) : 0;
 		if ( ! $order_id ) {
-			$result = array(
-				'type'    => 'no_order_id',
-				'status'  => 'failed',
-				'message' => esc_html__( 'Order id not found.', 'lemonway' ),
+			wp_send_json_error(
+				array(
+					'type'    => 'no_order_id',
+					'status'  => 'failed',
+					'message' => esc_html__( 'Order id not found.', 'lemonway' ),
+				)
 			);
 		}
 
 		$order = wc_get_order( $order_id );
-		if ( ! $order ) {
-			$result = array(
-				'type'    => 'no_order',
-				'status'  => 'failed',
-				'message' => esc_html__( 'Order not found.', 'lemonway' ),
+		if ( ! $order instanceof WC_Order ) {
+			wp_send_json_error(
+				array(
+					'type'    => 'no_order',
+					'status'  => 'failed',
+					'message' => esc_html__( 'Order not found.', 'lemonway' ),
+				)
 			);
 		}
 
 		$transaction_id = $order->get_meta( Helper::getOrderTransactionIdKey() );
 		if ( ! $transaction_id ) {
-			$result = array(
-				'type'    => 'no_lemonway_transaction_id',
-				'status'  => 'failed',
-				'message' => esc_html__( 'Lemonway transaction id not found.', 'lemonway' ),
+			wp_send_json_error(
+				array(
+					'type'    => 'no_lemonway_transaction_id',
+					'status'  => 'failed',
+					'message' => esc_html__( 'Lemonway transaction id not found.', 'lemonway' ),
+				)
 			);
-		}
-
-		if ( ! empty( $result ) ) {
-			wp_send_json_error( $result );
 		}
 
 		return $order;
@@ -482,7 +536,41 @@ class Handler {
 		return $payment_type ? $title . ' ' . $payment_types[ $payment_type ] : $title;
 	}
 
+	/**
+	 * Log messages for Lemonway integration.
+	 *
+	 * @param mixed  $log_message The message or data to log.
+	 * @param string $category    Optional category label for the log entry.
+	 * @param string $level       Log level.
+	 */
 	public function log( $log_message, $category = 'Payment Handler', $level = 'debug' ) {
 		Helper::log( $log_message, $category, $level, 'payment-handler' );
+	}
+
+	public static function getCardHostedFieldsSdkUrl() {
+		return esc_url_raw( Helper::isTestMode() ? 'https://sandbox-webkit.lemonway.fr/hosted-fields/sdk/@lw/hosted-fields-sdk-2.0.0.iife.js' : 'https://webkit.lemonway.fr/hosted-fields/sdk/@lw/hosted-fields-sdk-2.0.0.iife.js' );
+	}
+
+	public static function getPaypalSdkUrl() {
+		$client_id         = Helper::getPaypalClientId();
+		$merchant_id       = Helper::isTestMode() ? 'LR8FJ9ETQ5YC6' : 'KCTDS29WU63AG';
+		$paypal_js_sdk_url = Helper::isTestMode() ? 'https://www.sandbox.paypal.com/sdk/js?' : 'https://www.paypal.com/sdk/js?';
+
+		$currency           = get_woocommerce_currency();
+		$paypal_js_sdk_url .= "client-id={$client_id}&merchant-id={$merchant_id}&currency={$currency}&intent=capture";
+
+		return esc_url_raw( $paypal_js_sdk_url );
+	}
+
+	public function display_checkout_buttons() {
+		?>
+		<div id="lemonway-paypal-button-container">
+		</div>
+		<div id="lemonway-applepay-button-container">
+			<apple-pay-button id="lemonway-applepay-button" buttonstyle="black" type="order" locale="en-US">
+			</apple-pay-button>
+		</div>
+
+		<?php
 	}
 }

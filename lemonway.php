@@ -6,14 +6,14 @@
  *
  * Plugin Name:     Lemonway
  * Plugin URI:
- * Description:     A secure, compliant and modular solution to simplify payments for product, service and financial marketplaces in Europe
+ * Description:     A secure Lemonway payment gateway for WooCommerce
  * Version:         1.0.0
  * Author:           Birendra maharjan
  * Author URI:
  * Text Domain:     lemonway
  * Requires Plugins: woocommerce
  * Domain Path:     /languages
- * Requires PHP:    7.1
+ * Requires PHP:    7.4
  * Requires WP:     5.5.0
  * Namespace:       Lemonway
  */
@@ -21,6 +21,21 @@
 declare( strict_types = 1 );
 
 defined( 'ABSPATH' ) || exit;
+
+/**
+ * Stop execution if WooCommerce is not active.
+ */
+if ( ! class_exists( 'WooCommerce' ) && ! class_exists( '\Automattic\WooCommerce\Utilities\OrderUtilInterface' ) ) {
+	add_action(
+		'admin_notices',
+		function () {
+			echo '<div class="error notice is-dismissible"><p>' .
+				esc_html__( 'Lemonway requires WooCommerce to be installed and activated.', 'lemonway' ) .
+				'</p></div>';
+		}
+	);
+	return;
+}
 
 /**
  * Define the default root file of the plugin

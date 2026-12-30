@@ -13,11 +13,7 @@ use Lemonway\Common\Abstracts\Base;
 use Lemonway\Common\Utils\Errors;
 
 /**
- * Check if any requirements are needed to run this plugin. We use the
- * "Requirements" package from "MicroPackage" to check if any PHP Extensions,
- * plugins, themes or PHP/WP version are required.
- *
- * @docs https://github.com/micropackage/requirements
+ * Check if any requirements are needed to run this plugin.
  *
  * @package Lemonway\Config
  * @since 1.0.0
@@ -41,8 +37,13 @@ final class Requirements extends Base {
 		return apply_filters(
 			'lemonway_plugin_requirements',
 			array(
-				'php' => $this->plugin->requiredPhp(),
-				'wp'  => $this->plugin->requiredWp(),
+				'php'    => $this->plugin->requiredPhp(),
+				'wp'     => $this->plugin->requiredWp(),
+				'plugin' => array(
+					'name'    => 'woocommerce/woocommerce.php',
+					'title'   => __( 'WooCommerce', 'lemonway' ),
+					'slug'    => 'woocommerce',
+				),
 			)
 		);
 	}
@@ -61,7 +62,7 @@ final class Requirements extends Base {
 			$this->displayRequirementNotice(
 				'Invalid PHP version',
 				sprintf(
-				/* translators: %1$1s: required php version, %2$2s: current php version */
+					/* translators: %1$1s: required php version, %2$2s: current php version */
 					__( 'You must be using PHP %1$1s or greater. You are currently using PHP %2$2s.', 'lemonway' ),
 					$this->requirements['php'],
 					phpversion()
@@ -75,13 +76,41 @@ final class Requirements extends Base {
 			$this->displayRequirementNotice(
 				'Invalid WordPress version',
 				sprintf(
-				/* translators: 1: Required WordPress version, 2: Current WordPress version */
+					/* translators: 1: Required WordPress version, 2: Current WordPress version */
 					__( 'You must be using WordPress %1$1s or greater. You are currently using WordPress %2$2s.', 'lemonway' ),
 					$this->requirements['wp'],
 					get_bloginfo( 'version' )
 				)
 			);
 		}
+
+		// Check WooCommerce is active.
+		if ( ! class_exists( 'WooCommerce' ) && ! class_exists( '\Automattic\WooCommerce\Utilities\OrderUtilInterface' ) ) {
+			if ( ! $this->is_woocommerce_active() ) {
+				$this->displayRequirementNotice(
+					'WooCommerce not found',
+					__( 'Lemonway requires WooCommerce to be installed and activated.', 'lemonway' )
+				);
+			}
+		}
+	}
+
+	/**
+	 * Check if WooCommerce plugin is active.
+	 *
+	 * @return bool True if WooCommerce is active, false otherwise.
+	 * @since 1.0.0
+	 */
+	private function is_woocommerce_active(): bool {
+		if ( class_exists( 'WooCommerce' ) ) {
+			return true;
+		}
+
+		if ( function_exists( 'is_plugin_active' ) && is_plugin_active( 'woocommerce/woocommerce.php' ) ) {
+			return true;
+		}
+
+		return false;
 	}
 
 	/**
