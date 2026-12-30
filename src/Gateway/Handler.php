@@ -154,7 +154,7 @@ class Handler {
 			);
 		}
 
-		$order = $this->do_validation();
+		$order = $this->do_validation( false );
 
 		if ( ! $order instanceof WC_Order ) {
 			wp_send_json_error(
@@ -164,11 +164,10 @@ class Handler {
 			);
 		}
 
-		$current_user = wp_get_current_user();
-		if ( $current_user->exists() && $order->get_user_id() !== $current_user->ID && $order->get_user_id() !== 0 ) {
+		if ( $order->is_paid() ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Order does not belong to current user.', 'lemonway' ),
+					'message' => __( 'This order has already been paid.', 'lemonway' ),
 				)
 			);
 		}
@@ -201,21 +200,30 @@ class Handler {
 	 */
 	public function lemonway_payment_response() {
 
-		if ( ! is_checkout() || empty( $_SERVER['REQUEST_URI'] ) || ! isset( $_GET['key'] ) ) {
+		if ( ! is_checkout() || empty( $_SERVER['REQUEST_URI'] ) || ! isset( $_GET['key'] ) || ! is_string( $_GET['key'] ) ) {
 			return;
 		}
 
 		global $wp;
-		$order_id = wc_get_order_id_by_order_key( wc_clean( wp_unslash( $_GET['key'] ) ) );
-		$order    = wc_get_order( $order_id );
+		$order_key = sanitize_text_field( wp_unslash( $_GET['key'] ) );
+		$order_id  = wc_get_order_id_by_order_key( $order_key );
+		$order     = wc_get_order( $order_id );
 
 		if (
 			empty( $wp->query_vars['order-received'] ) ||
 			! $order instanceof WC_Order ||
 			$order_id === 0 ||
-			$order->get_order_key() !== sanitize_text_field( wp_unslash( $_GET['key'] ) ) ||
+			! hash_equals( (string) $order->get_order_key(), $order_key ) ||
 			$order->has_status( array( 'completed', 'processing' ) ) ||
 			Helper::get_gateway_id() !== $order->get_payment_method() ) {
+			return;
+		}
+
+		$nonce = isset( $_GET['_wpnonce'] ) && is_string( $_GET['_wpnonce'] )
+			? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) )
+			: '';
+
+		if ( '' === $nonce || ! wp_verify_nonce( $nonce, 'lemonway_payment_' . $order->get_id() ) ) {
 			return;
 		}
 
@@ -381,10 +389,34 @@ class Handler {
 
 		Helper::order_log( $order, 'lemonway_payment_transactions_details', $transaction_details );
 
-		$transaction_amount = intval( $transaction_details['transactions']['value'][0]['creditAmount'] ) === Helper::to_cents( $order->get_total() );
-		$transaction_status = $transaction_details['transactions']['value'][0]['status'];
-		$transaction_id     = $transaction_details['transactions']['value'][0]['id'];
-		$psp_message        = stripslashes( $transaction_details['transactions']['value'][0]['PSP']['message'] ?? '' );
+		$transaction = isset( $transaction_details['transactions']['value'][0] ) && is_array( $transaction_details['transactions']['value'][0] )
+			? $transaction_details['transactions']['value'][0]
+			: null;
+
+		if ( null === $transaction || ! isset( $transaction['status'], $transaction['creditAmount'], $transaction['id'] ) ) {
+			$this->log(
+				array(
+					'Order ID'       => $order->get_id(),
+					'Status'         => $status,
+					'Transaction ID' => $lemonway_transaction_id,
+					'Message'        => 'Unexpected transaction response structure.',
+					'API Response'   => $transaction_details,
+				),
+				'Payment Transaction Retrieve'
+			);
+
+			return array(
+				'type'    => 'lemonwy_payment_transaction_retrieve',
+				'status'  => 'failed',
+				'message' => esc_html__( 'Payment has been failed.', 'lemonway' ),
+				'data'    => $transaction_details,
+			);
+		}
+
+		$transaction_amount = intval( $transaction['creditAmount'] ) === Helper::to_cents( $order->get_total() );
+		$transaction_status = $transaction['status'];
+		$transaction_id     = $transaction['id'];
+		$psp_message        = stripslashes( $transaction['PSP']['message'] ?? '' );
 
 		if ( $transaction_amount ) {
 			switch ( $transaction_status ) {
@@ -471,11 +503,13 @@ class Handler {
 	/**
 	 * Do the necessary validation for AJAX requests.
 	 *
+	 * @param bool $require_transaction Whether a Lemonway transaction ID is required.
+	 *
 	 * @return WC_Order|null
 	 *
 	 * @since 1.0.0
 	 */
-	public function do_validation() {
+	public function do_validation( $require_transaction = true ) {
 		$order_id = ( isset( $_POST['order_id'] ) ) ? absint( wp_unslash( $_POST['order_id'] ) ) : 0;
 		if ( ! $order_id ) {
 			wp_send_json_error(
@@ -498,15 +532,43 @@ class Handler {
 			);
 		}
 
-		$transaction_id = $order->get_meta( Helper::get_order_transaction_id_key() );
-		if ( ! $transaction_id ) {
+		$order_key = isset( $_POST['order_key'] ) && is_string( $_POST['order_key'] )
+			? sanitize_text_field( wp_unslash( $_POST['order_key'] ) )
+			: '';
+
+		if ( ! Helper::verify_order_access( $order, $order_key ) ) {
 			wp_send_json_error(
 				array(
-					'type'    => 'no_lemonway_transaction_id',
+					'type'    => 'invalid_order_access',
 					'status'  => 'failed',
-					'message' => esc_html__( 'Lemonway transaction id not found.', 'lemonway' ),
-				)
+					'message' => esc_html__( 'You are not allowed to access this order.', 'lemonway' ),
+				),
+				403
 			);
+		}
+
+		if ( '' !== $order->get_payment_method() && Helper::get_gateway_id() !== $order->get_payment_method() ) {
+			wp_send_json_error(
+				array(
+					'type'    => 'invalid_payment_method',
+					'status'  => 'failed',
+					'message' => esc_html__( 'Invalid payment method.', 'lemonway' ),
+				),
+				403
+			);
+		}
+
+		if ( $require_transaction ) {
+			$transaction_id = $order->get_meta( Helper::get_order_transaction_id_key() );
+			if ( ! $transaction_id ) {
+				wp_send_json_error(
+					array(
+						'type'    => 'no_lemonway_transaction_id',
+						'status'  => 'failed',
+						'message' => esc_html__( 'Lemonway transaction id not found.', 'lemonway' ),
+					)
+				);
+			}
 		}
 
 		return $order;
@@ -563,10 +625,17 @@ class Handler {
 	public static function get_paypal_sdk_url() {
 		$client_id         = Helper::get_paypal_client_id();
 		$merchant_id       = Helper::is_test_mode() ? 'LR8FJ9ETQ5YC6' : 'KCTDS29WU63AG';
-		$paypal_js_sdk_url = Helper::is_test_mode() ? 'https://www.sandbox.paypal.com/sdk/js?' : 'https://www.paypal.com/sdk/js?';
+		$paypal_js_sdk_url = Helper::is_test_mode() ? 'https://www.sandbox.paypal.com/sdk/js' : 'https://www.paypal.com/sdk/js';
 
-		$currency           = get_woocommerce_currency();
-		$paypal_js_sdk_url .= "client-id={$client_id}&merchant-id={$merchant_id}&currency={$currency}&intent=capture";
+		$paypal_js_sdk_url = add_query_arg(
+			array(
+				'client-id'   => $client_id,
+				'merchant-id' => $merchant_id,
+				'currency'    => get_woocommerce_currency(),
+				'intent'      => 'capture',
+			),
+			$paypal_js_sdk_url
+		);
 
 		return esc_url_raw( $paypal_js_sdk_url );
 	}

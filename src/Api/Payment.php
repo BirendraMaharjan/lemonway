@@ -65,7 +65,7 @@ class Payment extends Api {
 	 * @since 1.0.0
 	 */
 	public function paypal_resume( $transaction_id ) {
-		$url  = $this->make_url( '/moneyins/paypal/' . $transaction_id . '/resume' );
+		$url  = $this->make_url( '/moneyins/paypal/' . rawurlencode( (string) $transaction_id ) . '/resume' );
 		$args = array(
 			'url' => $url,
 		);

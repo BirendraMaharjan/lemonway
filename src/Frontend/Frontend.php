@@ -128,7 +128,16 @@ final class Frontend extends Base {
 
 		if ( is_checkout_pay_page() || ( ! is_order_received_page() && is_checkout() ) ) {
 			global $wp;
-			$order_id = isset( $wp->query_vars['order-pay'] ) ? absint( $wp->query_vars['order-pay'] ) : null;
+			$order_id  = isset( $wp->query_vars['order-pay'] ) ? absint( $wp->query_vars['order-pay'] ) : null;
+			$order_key = '';
+
+			if ( $order_id ) {
+				$order = wc_get_order( $order_id );
+
+				if ( $order instanceof \WC_Order ) {
+					$order_key = $order->get_order_key();
+				}
+			}
 
 			$payments = \Lemonway\Gateway\Helper::get_settings( 'payments' );
 			$payments = is_array( $payments ) ? $payments : array();
@@ -149,8 +158,11 @@ final class Frontend extends Base {
 				'lemonway_payment'     => true,
 				'lemonway_payments'    => $payments,
 				'nonce'                => wp_create_nonce( 'lemonway_checkout_nonce' ),
+				'capture_nonce'        => wp_create_nonce( 'lemonway_capture_nonce' ),
+				'applepay_nonce'       => wp_create_nonce( 'lemonway_applepay_nonce' ),
 				'is_checkout_pay_page' => is_checkout_pay_page(),
 				'order_id'             => $order_id,
+				'order_key'            => $order_key,
 				'ajaxurl'              => admin_url( 'admin-ajax.php' ),
 			);
 

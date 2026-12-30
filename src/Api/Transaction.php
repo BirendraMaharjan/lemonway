@@ -52,7 +52,7 @@ class Transaction extends Api {
 	 * @since 1.0.0
 	 */
 	public function retrieve( $transaction_id ) {
-		$url  = $this->make_url( $this->type . '?transactionId=' . $transaction_id );
+		$url  = $this->make_url( $this->type . '?transactionId=' . rawurlencode( (string) $transaction_id ) );
 		$args = array(
 			'url'    => $url,
 			'method' => 'get',

@@ -82,7 +82,7 @@ trait Singleton {
 	 *
 	 * @return static Shared instance of the class.
 	 */
-	final public static function get_instance(): static {
+	final public static function get_instance() {
 		if ( null === static::$instance ) {
 			static::$instance = new static();
 		}

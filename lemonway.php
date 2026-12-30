@@ -1,11 +1,12 @@
 <?php
 /**
- * Plugin Name:       Lemonway Payment Gateway
+ * Plugin Name:       Lemonway Payment Gateway for WooCommerce
  * Plugin URI:        https://github.com/BirendraMaharjan/lemonway
  * Description:       A secure Lemonway payment gateway for WooCommerce with card, PayPal, Apple Pay, and bank transfer support, plus WooCommerce refunds.
  * Version:           1.0.0
- * Requires at least: 5.5
+ * Requires at least: 5.8
  * Requires PHP:      7.4
+ * Requires Plugins:  woocommerce
  * Author:            Birendra Maharjan
  * Author URI:        https://maharjanbirendra.com.np
  * Text Domain:       lemonway
@@ -51,6 +52,15 @@ add_action(
 	'plugins_loaded',
 	static function () {
 		new Lemonway\Init();
+	}
+);
+
+add_action(
+	'before_woocommerce_init',
+	static function () {
+		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', LEMONWAY_FILE, true );
+		}
 	}
 );
 

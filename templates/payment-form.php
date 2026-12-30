@@ -13,6 +13,8 @@
 
 use Lemonway\Gateway\Helper;
 
+defined( 'ABSPATH' ) || exit;
+
 $available_payment_types = Helper::get_settings( 'payments' ) ?? array();
 
 if ( ! is_array( $available_payment_types ) ) {

@@ -46,7 +46,7 @@ class Refund extends Api {
 	 * @since 1.0.0
 	 */
 	public function refund( $transaction_id, $data ) {
-		$url  = $this->make_url( 'refund/' . $transaction_id );
+		$url  = $this->make_url( 'refund/' . rawurlencode( (string) $transaction_id ) );
 		$args = array(
 			'url'    => $url,
 			'method' => 'put',

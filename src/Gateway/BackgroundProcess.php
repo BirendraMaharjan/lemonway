@@ -70,16 +70,9 @@ class BackgroundProcess {
 	 * @since 1.0.0
 	 */
 	public function payment_status_checking( $order_id = null ) {
-		$args = array(
-			'limit'        => -1,
-			'post_status'  => 'any',
-			'meta_key'     => 'lemonway_transaction_payment_status',
-			'meta_value'   => 'pending',
-			'meta_compare' => '=',
-		);
-
 		if ( $order_id ) {
-			$args['post__in'] = array( $order_id );
+			$order  = wc_get_order( absint( $order_id ) );
+			$orders = $order instanceof WC_Order ? array( $order ) : array();
 		} else {
 			Helper::log(
 				array(
@@ -90,9 +83,21 @@ class BackgroundProcess {
 				'info',
 				'payment-status-checking'
 			);
-		}
 
-		$orders = wc_get_orders( $args );
+			$orders = wc_get_orders(
+				array(
+					'limit'      => -1,
+					'status'     => 'any',
+					'meta_query' => array(
+						array(
+							'key'     => 'lemonway_transaction_payment_status',
+							'value'   => 'pending',
+							'compare' => '=',
+						),
+					),
+				)
+			);
+		}
 
 		if ( ! $orders ) {
 			Helper::log(
@@ -133,11 +138,11 @@ class BackgroundProcess {
 			if ( is_wp_error( $transaction_details ) ) {
 				Helper::log(
 					array(
-						'Order ID'               => $order->get_id(),
+						'Order ID'                => $order->get_id(),
 						'Lemonway transaction ID' => $lemonway_transaction_id,
-						'Message'                => 'Failed to retrieve transaction details',
-						'Status'                 => $status,
-						'API Response'           => $transaction_details,
+						'Message'                 => 'Failed to retrieve transaction details',
+						'Status'                  => $status,
+						'API Response'            => $transaction_details,
 					),
 					'Lemonway Transaction',
 					'debug',

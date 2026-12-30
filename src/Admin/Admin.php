@@ -51,14 +51,15 @@ final class Admin extends Base {
 	 * @since   1.0.0
 	 */
 	public function add_settings_link( $links ) {
-		$url = esc_url(
-			add_query_arg(
-				'page',
-				'wc-settings&tab=checkout&section=lemonway-gateway',
-				get_admin_url() . 'admin.php'
-			)
+		$url           = add_query_arg(
+			array(
+				'page'    => 'wc-settings',
+				'tab'     => 'checkout',
+				'section' => 'lemonway-gateway',
+			),
+			admin_url( 'admin.php' )
 		);
-		$settings_link = "<a href='$url'>" . esc_html__( 'Settings', 'lemonway' ) . '</a>';
+		$settings_link = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Settings', 'lemonway' ) . '</a>';
 
 		array_unshift( $links, $settings_link );
 

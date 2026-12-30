@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Lemonway\Common\Abstracts;
 
+defined( 'ABSPATH' ) || exit;
+
 use Lemonway\Config\Plugin;
 
 /**

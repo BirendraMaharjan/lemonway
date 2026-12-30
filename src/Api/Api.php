@@ -200,8 +200,8 @@ class Api {
 		}
 
 		$args = array(
-			'timeout'     => '120',
-			'redirection' => '120',
+			'timeout'     => '30',
+			'redirection' => '5',
 			'httpversion' => '1.0',
 			'blocking'    => true,
 			'headers'     => $header,
@@ -225,24 +225,28 @@ class Api {
 		$body     = json_decode( wp_remote_retrieve_body( $response ), true );
 		$debug_id = wp_remote_retrieve_header( $response, 'cf-ray' );
 
-		if ( isset( $body['Error'] ) ) {
-			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['Error']['Message'] ) );
+		if ( ! is_array( $body ) ) {
+			$body = array();
+		}
+
+		if ( isset( $body['Error']['Message'] ) ) {
+			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['Error']['Message'] ), array( 'lemonway_debug_id' => $debug_id ) );
 		}
 
 		if ( isset( $body['code'] ) ) {
-			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['message'] ) );
+			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['message'] ?? '' ), array( 'lemonway_debug_id' => $debug_id ) );
 		}
 
-		if ( isset( $body['error'] ) ) {
-			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['error']['message'] ) );
+		if ( isset( $body['error']['message'] ) ) {
+			return new WP_Error( 'lemonway_request_error', $this->error_message( $body['error']['message'] ), array( 'lemonway_debug_id' => $debug_id ) );
 		}
 
 		$status_code = wp_remote_retrieve_response_code( $response );
 
 		if ( ! in_array( $status_code, array( 200, 201, 202, 204 ), true ) ) {
-			return empty( $body )
-				? new WP_Error( 'lemonway_request_error', $this->error_message( wp_remote_retrieve_response_message( $response ) ) )
-				: new WP_Error( 'lemonway_request_error', $body, array( 'lemonway_debug_id' => $debug_id ) );
+			$error_key = ! empty( $body['message'] ) ? $body['message'] : wp_remote_retrieve_response_message( $response );
+
+			return new WP_Error( 'lemonway_request_error', $this->error_message( $error_key ), array( 'lemonway_debug_id' => $debug_id ) );
 		}
 
 		if ( $debug_id ) {
@@ -316,18 +320,18 @@ class Api {
 	 */
 	public function error_message( $key = null ) {
 		$errors = array(
-			'Forbidden'                               => esc_html__( "We're having trouble connecting right now. Please reload the page and try again.", 'lemonway' ),
-			'Not Found'                               => esc_html__( 'Please reload and try later.', 'lemonway' ),
-			"The requested resource with API version '2' does not support HTTP method 'GET'." => esc_html__( 'Please reload and try later.', 'lemonway' ),
-			'AMOUNT NOT ALLOWED'                      => esc_html__( 'Amount not allowed', 'lemonway' ),
-			'Incorrect URL address format '           => esc_html__( 'Invalid Website URL', 'lemonway' ),
-			'Amount higher than your account balance' => esc_html__( 'Amount higher than your account balance', 'lemonway' ),
+			'Forbidden'                               => __( "We're having trouble connecting right now. Please reload the page and try again.", 'lemonway' ),
+			'Not Found'                               => __( 'Please reload and try later.', 'lemonway' ),
+			"The requested resource with API version '2' does not support HTTP method 'GET'." => __( 'Please reload and try later.', 'lemonway' ),
+			'AMOUNT NOT ALLOWED'                      => __( 'Amount not allowed', 'lemonway' ),
+			'Incorrect URL address format '           => __( 'Invalid Website URL', 'lemonway' ),
+			'Amount higher than your account balance' => __( 'Amount higher than your account balance', 'lemonway' ),
 		);
 
 		if ( $key !== null && array_key_exists( (string) $key, $errors ) ) {
 			return $errors[ (string) $key ];
 		}
 
-		return is_string( $key ) && '' !== $key ? $key : __( 'An unknown error occurred.', 'lemonway' );
+		return is_string( $key ) && '' !== $key ? sanitize_text_field( $key ) : __( 'An unknown error occurred.', 'lemonway' );
 	}
 }

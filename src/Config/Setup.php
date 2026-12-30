@@ -51,6 +51,7 @@ final class Setup {
 	 */
 	public static function deactivation(): void {
 		wp_clear_scheduled_hook( 'lemonway_payment_status_checking' );
+		wp_clear_scheduled_hook( 'lemonway_process_webhook' );
 		flush_rewrite_rules();
 	}
 }

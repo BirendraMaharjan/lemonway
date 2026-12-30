@@ -77,6 +77,12 @@ class Settings {
 	 * @since 1.0.0
 	 */
 	public function transactions_details( $post ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
+
+			return;
+		}
+
 		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
 
 		if ( ! $order ) {
@@ -102,6 +108,12 @@ class Settings {
 	 * @since 1.0.0
 	 */
 	public function refund_details( $post ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
+
+			return;
+		}
+
 		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
 
 		if ( ! $order ) {
@@ -146,10 +158,21 @@ class Settings {
 
 		if ( $transaction_id ) {
 			$transaction_url = sprintf(
-				'%s/santerris/transactions/%s/details',
-				esc_url( $base_url ),
-				esc_attr( $transaction_id )
+				'%s/transactions/%s/details',
+				untrailingslashit( $base_url ),
+				rawurlencode( (string) $transaction_id )
 			);
+
+			/**
+			 * Filter the Lemonway dashboard transaction details URL.
+			 *
+			 * @param string   $transaction_url Transaction details URL.
+			 * @param WC_Order $order           Order object.
+			 * @param string   $transaction_id  Lemonway transaction ID.
+			 *
+			 * @since 1.0.0
+			 */
+			$transaction_url = apply_filters( 'lemonway_transaction_dashboard_url', $transaction_url, $order, $transaction_id );
 
 			echo '<p>' . sprintf(
 				/* translators: %1$s: Transaction label, %2$s: Transaction link, %3$s: Transaction ID */
@@ -233,7 +256,7 @@ class Settings {
 			),
 			'api_key'                   => array(
 				'title' => __( 'API Key', 'lemonway' ),
-				'type'  => 'safe_text',
+				'type'  => 'password',
 			),
 			'technical_account_id'      => array(
 				'title'   => __( 'Technical Account Id', 'lemonway' ),
@@ -266,7 +289,7 @@ class Settings {
 			),
 			'test_api_key'              => array(
 				'title' => __( 'API Key', 'lemonway' ),
-				'type'  => 'safe_text',
+				'type'  => 'password',
 			),
 			'test_technical_account_id' => array(
 				'title'   => __( 'Technical Account Id', 'lemonway' ),
@@ -296,7 +319,7 @@ class Settings {
 			),
 			'webhook_secret'            => array(
 				'title'       => __( 'Webhook Secret', 'lemonway' ),
-				'type'        => 'safe_text',
+				'type'        => 'password',
 				'description' => __( 'Required shared secret. It is added to the URL above as ?token=... A strong secret is generated automatically when empty. You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended).', 'lemonway' ),
 				'default'     => $webhook_secret,
 				'desc_tip'    => true,

@@ -354,14 +354,17 @@ class Webhook {
 	 * @since 1.0.0
 	 */
 	private function is_authorized( WP_REST_Request $request, $secret ) {
-		$provided = (string) $request->get_header( 'x-lemonway-token' );
+		$provided = $request->get_header( 'x-lemonway-token' );
+		$provided = is_string( $provided ) ? trim( $provided ) : '';
 
 		if ( '' === $provided ) {
-			$provided = (string) $request->get_param( 'token' );
+			$token_param = $request->get_param( 'token' );
+			$provided    = is_string( $token_param ) ? trim( $token_param ) : '';
 		}
 
 		if ( '' === $provided ) {
-			$authorization = (string) $request->get_header( 'authorization' );
+			$authorization = $request->get_header( 'authorization' );
+			$authorization = is_string( $authorization ) ? $authorization : '';
 
 			if ( 0 === stripos( $authorization, 'bearer ' ) ) {
 				$provided = trim( substr( $authorization, 7 ) );

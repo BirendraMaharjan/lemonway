@@ -70,6 +70,39 @@ class Helper {
 		return 'lemonway-gateway';
 	}
 
+	/**
+	 * Check whether the current visitor is allowed to act on an order.
+	 *
+	 * Access is granted to the logged-in order owner, or to any visitor who
+	 * possesses the order key (used by WooCommerce guest pay links).
+	 *
+	 * @param WC_Order $order     Order object.
+	 * @param string   $order_key Order key supplied by the client.
+	 *
+	 * @return bool Whether access is allowed.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function verify_order_access( $order, $order_key = '' ) {
+		if ( ! $order instanceof WC_Order ) {
+			return false;
+		}
+
+		$user_id = get_current_user_id();
+
+		if ( $user_id && (int) $order->get_user_id() === (int) $user_id ) {
+			return true;
+		}
+
+		$order_key = is_string( $order_key ) ? $order_key : '';
+
+		if ( '' !== $order_key ) {
+			return hash_equals( (string) $order->get_order_key(), $order_key );
+		}
+
+		return false;
+	}
+
 	public static function get_site_url() {
 		$key      = self::is_test_mode() ? 'test_site_url' : 'site_url';
 		$settings = static::get_settings();
@@ -137,7 +170,7 @@ class Helper {
 			$settings = array();
 		}
 
-		$secret = wp_generate_password( 48, false, false );
+		$secret                     = wp_generate_password( 48, false, false );
 		$settings['webhook_secret'] = $secret;
 
 		update_option( 'woocommerce_' . self::get_gateway_id() . '_settings', $settings, false );
@@ -335,12 +368,11 @@ class Helper {
 		$context = array(
 			'source' => 'lemonway' . ( ! empty( $source ) ? '-' . $source : '' ),
 		);
-		$entry = is_scalar( $message ) ? (string) $message : wp_json_encode( $message );
+		$entry   = is_scalar( $message ) ? (string) $message : wp_json_encode( $message );
 		if ( $category ) {
 			$entry = '[' . $category . '] ' . $entry;
 		}
 
 		$logger->log( $level, $entry, $context );
 	}
-
 }

@@ -53,6 +53,7 @@ jQuery(function ($) {
     paymentMethod: '',
     orderSuccessRedirectUrl: '',
     orderCancelRedirectUrl: '',
+    orderKey: '',
     hostedFields: null,
     isPaypalInitialized: false,
     isCardInitialized: false,
@@ -192,6 +193,7 @@ jQuery(function ($) {
       this.orderSuccessRedirectUrl = '';
       this.orderCancelRedirectUrl = '';
       this.currentOrderId = '';
+      this.orderKey = '';
       this.isProcessing = false;
     },
     /**
@@ -639,10 +641,10 @@ jQuery(function ($) {
             url: lemonway_payment.ajaxurl,
             data: {
               action: 'lemonway_applepay_process',
-              nonce: lemonway_payment.nonce,
+              nonce: lemonway_payment.applepay_nonce,
               rawPaymentResponsePaymentData: paymentData,
               order_id: this.currentOrderId,
-              orderSuccessRedirectUrl: this.orderSuccessRedirectUrl,
+              order_key: this.orderKey || lemonway_payment.order_key || '',
               webkitToken: this.lemonwayWebkitToken
             },
             dataType: 'json'
@@ -680,6 +682,7 @@ jQuery(function ($) {
       const isPayPage = lemonway_payment.is_checkout_pay_page;
       const requestData = isPayPage ? {
         order_id: lemonway_payment.order_id,
+        order_key: lemonway_payment.order_key || '',
         action: 'lemonway_create_order',
         nonce: lemonway_payment.nonce,
         lemonway_payment_type: this.paymentType,
@@ -713,6 +716,7 @@ jQuery(function ($) {
         this.orderSuccessRedirectUrl = response.success_redirect;
         this.orderCancelRedirectUrl = response.cancel_redirect;
         this.currentOrderId = response.order_id;
+        this.orderKey = response.order_key || lemonway_payment.order_key || this.orderKey || '';
         switch (response.payment_type) {
           case 'card':
             return {
@@ -757,8 +761,9 @@ jQuery(function ($) {
         url: lemonway_payment.ajaxurl,
         data: {
           order_id: orderId,
+          order_key: this.orderKey || lemonway_payment.order_key || '',
           action: 'lemonway_capture_payment',
-          nonce: lemonway_payment.nonce
+          nonce: lemonway_payment.capture_nonce
         },
         dataType: 'json'
       }).then(response => {

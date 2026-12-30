@@ -79,6 +79,14 @@ final class Init extends Base {
 			$admin->init();
 		}
 
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			if ( $this->is_request( 'admin' ) ) {
+				add_action( 'admin_notices', array( $this, 'woocommerce_missing_notice' ) );
+			}
+
+			return;
+		}
+
 		if ( $this->is_request( 'frontend' ) ) {
 			$frontend = new Frontend();
 			$frontend->init();
@@ -86,5 +94,18 @@ final class Init extends Base {
 
 		$gateway = new RegisterGateway();
 		$gateway->init();
+	}
+
+	/**
+	 * Show an admin notice when WooCommerce is not active.
+	 *
+	 * @return void
+	 */
+	public function woocommerce_missing_notice(): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		echo '<div class="notice notice-error"><p>' . esc_html__( 'Lemonway Payment Gateway requires WooCommerce to be installed and activated.', 'lemonway' ) . '</p></div>';
 	}
 }

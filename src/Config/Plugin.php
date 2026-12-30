@@ -339,7 +339,7 @@ final class Plugin {
 	 *
 	 * @return mixed Array of settings, or false if not yet saved.
 	 */
-	public function settings(): mixed {
+	public function settings() {
 		return get_option( $this->data()['prefix'] );
 	}
 }
