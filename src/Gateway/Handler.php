@@ -45,6 +45,10 @@ class Handler {
 		add_action( 'wp_ajax_nopriv_lemonway_create_order', array( $this, 'create_order' ) );
 		add_action( 'wp_ajax_lemonway_capture_payment', array( $this, 'capture_payment' ) );
 		add_action( 'wp_ajax_nopriv_lemonway_capture_payment', array( $this, 'capture_payment' ) );
+		add_action( 'wp_ajax_get_order_payment_request_data', array( $this, 'get_order_payment_request_data' ) );
+		add_action( 'wp_ajax_nopriv_get_order_payment_request_data', array( $this, 'get_order_payment_request_data' ) );
+		add_action( 'wp_ajax_lemonway_applepay_process', array( $this, 'handle_lemonway_applepay' ) );
+		add_action( 'wp_ajax_nopriv_lemonway_applepay_process', array( $this, 'handle_lemonway_applepay' ) );
 
 		add_action( 'template_redirect', array( $this, 'lemonway_payment_response' ) );
 
@@ -723,6 +727,192 @@ class Handler {
 		$paypal_js_sdk_url = add_query_arg( $args, $config['paypal_sdk_url'] );
 
 		return esc_url_raw( $paypal_js_sdk_url );
+	}
+
+	/**
+	 * Get order payment request data for Apple Pay.
+	 *
+	 * @return void
+	 *
+	 * @since 1.0.0
+	 */
+	public function get_order_payment_request_data() {
+		if ( ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_checkout_nonce' ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Invalid security token.', 'lemonway' ),
+				),
+				403
+			);
+		}
+
+		$order_id = isset( $_POST['order_id'] ) ? absint( wp_unslash( $_POST['order_id'] ) ) : 0;
+
+		if ( $order_id ) {
+			$order     = wc_get_order( $order_id );
+			$order_key = isset( $_POST['order_key'] ) && is_string( $_POST['order_key'] )
+				? sanitize_text_field( wp_unslash( $_POST['order_key'] ) )
+				: '';
+
+			if (
+				! $order instanceof WC_Order ||
+				! Helper::verify_order_access( $order, $order_key ) ||
+				( '' !== $order->get_payment_method() && Helper::get_gateway_id() !== $order->get_payment_method() )
+			) {
+				wp_send_json_error(
+					array(
+						'message' => __( 'You are not allowed to access this order.', 'lemonway' ),
+					),
+					403
+				);
+			}
+
+			$amount = wc_format_decimal( $order->get_total(), 2 );
+		} else {
+			if ( ! WC()->cart ) {
+				wp_send_json_error(
+					array(
+						'message' => __( 'Cart not available.', 'lemonway' ),
+					)
+				);
+			}
+
+			$amount = wc_format_decimal( WC()->cart->get_total( 'edit' ), 2 );
+		}
+
+		$payment_request = array(
+			'countryCode'          => WC()->countries->get_base_country(),
+			'currencyCode'         => get_woocommerce_currency(),
+			'supportedNetworks'    => array(
+				'visa',
+				'masterCard',
+			),
+			'merchantCapabilities' => array(
+				'supports3DS',
+			),
+			'total'                => array(
+				'label'  => get_bloginfo( 'name' ),
+				'amount' => $amount,
+			),
+		);
+
+		wp_send_json_success( $payment_request );
+	}
+
+	/**
+	 * Handle Lemonway Apple Pay processing.
+	 *
+	 * @return void
+	 *
+	 * @since 1.0.0
+	 */
+	public function handle_lemonway_applepay() {
+		if ( ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_applepay_nonce' ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Invalid security token.', 'lemonway' ),
+				),
+				403
+			);
+		}
+
+		$post     = wp_unslash( $_POST );
+		$order_id = isset( $post['order_id'] ) ? absint( $post['order_id'] ) : 0;
+
+		if ( ! $order_id ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Order ID missing.', 'lemonway' ),
+				)
+			);
+		}
+
+		$order = wc_get_order( $order_id );
+		if ( ! $order instanceof WC_Order ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Invalid order ID.', 'lemonway' ),
+				)
+			);
+		}
+
+		$order_key = isset( $post['order_key'] ) && is_string( $post['order_key'] )
+			? sanitize_text_field( $post['order_key'] )
+			: '';
+
+		if (
+			! Helper::verify_order_access( $order, $order_key ) ||
+			( '' !== $order->get_payment_method() && Helper::get_gateway_id() !== $order->get_payment_method() ) ||
+			$order->is_paid()
+		) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'You are not allowed to access this order.', 'lemonway' ),
+				),
+				403
+			);
+		}
+
+		$payment_type = $order->get_meta( 'lemonway_payment_type' );
+		$webkit_token = isset( $post['webkitToken'] ) && is_string( $post['webkitToken'] )
+			? sanitize_text_field( $post['webkitToken'] )
+			: '';
+
+		if ( ! in_array( $payment_type, array( 'applepay', 'applepay_session' ), true ) || '' === $webkit_token ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Invalid Apple Pay request.', 'lemonway' ),
+				)
+			);
+		}
+
+		$stored_payment = $order->get_meta( 'lemonway_payment_return_data' );
+		if (
+			is_array( $stored_payment ) &&
+			! empty( $stored_payment['webkitToken'] ) &&
+			! hash_equals( (string) $stored_payment['webkitToken'], $webkit_token )
+		) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Invalid Apple Pay token.', 'lemonway' ),
+				),
+				403
+			);
+		}
+
+		$payer_first_name = $order->get_billing_first_name();
+		$payer_last_name  = $order->get_billing_last_name();
+		$payer_name       = trim( $payer_first_name . ' ' . $payer_last_name );
+
+		$payment_data = isset( $post['rawPaymentResponsePaymentData'] ) && ( is_array( $post['rawPaymentResponsePaymentData'] ) || is_string( $post['rawPaymentResponsePaymentData'] ) )
+			? $post['rawPaymentResponsePaymentData']
+			: '';
+		$new_data     = array(
+			'webkitToken'         => $webkit_token,
+			'merchantCheckoutUrl' => wc_get_checkout_url(),
+			'payerName'           => $payer_name,
+			'rawPaymentResponse'  => array(
+				'details' => $payment_data,
+			),
+		);
+
+		$payment = new Payment( Helper::get_order_payment_mode( $order ) );
+		$result  = $payment->apple_pay_resume( $new_data );
+
+		if ( is_wp_error( $result ) ) {
+			$error_message = sanitize_text_field( $result->get_error_message() );
+			wc_add_notice( $error_message, 'error' );
+
+			wp_send_json_error(
+				array(
+					'redirect' => false,
+					'message'  => $error_message,
+					'messages' => '<ul class="woocommerce-error" role="alert"><li>' . esc_html( $error_message ) . '</li></ul>',
+				)
+			);
+		}
+
+		wp_send_json_success( $result );
 	}
 
 	/**

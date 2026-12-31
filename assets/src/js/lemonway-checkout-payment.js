@@ -698,18 +698,25 @@ jQuery( function ( $ ) {
 		 * @return {Promise<Object>} Apple Pay payment request data.
 		 */
 		async getOrderPaymentRequestDate() {
+			const requestData = {
+				action: 'get_order_payment_request_data',
+				nonce: lemonway_payment.nonce
+			};
+
+			if ( lemonway_payment.is_checkout_pay_page && lemonway_payment.order_id ) {
+				requestData.order_id = lemonway_payment.order_id;
+				requestData.order_key = lemonway_payment.order_key || '';
+			}
+
 			const response = await $.ajax( {
 				url: lemonway_payment.ajaxurl,
 				type: 'POST',
 				dataType: 'json',
-				data: {
-					action: 'get_order_payment_request_data',
-					nonce: lemonway_payment.nonce
-				}
+				data: requestData
 			} );
 
 			if ( ! response.success ) {
-				throw new Error( response.data.message );
+				throw new Error( response.data?.message || __( 'Unable to load Apple Pay request.', 'lemonway' ) );
 			}
 			return response.data;
 		},
@@ -721,6 +728,9 @@ jQuery( function ( $ ) {
 			const button = document.getElementById( 'lemonway-applepay-button' );
 
 			if ( ! button || ! window.ApplePaySession ) {
+				if ( button ) {
+					button.style.display = 'none';
+				}
 				return;
 			}
 
@@ -729,22 +739,22 @@ jQuery( function ( $ ) {
 				return;
 			}
 
-			// Fetch initial Apple Pay payment request
-			this.applePaymentRequest = await this.getOrderPaymentRequestDate();
-
-			// Update payment request when checkout updates
-			$( 'body' )
-				.off( 'updated_checkout.lemonwayApplePay' )
-				.on( 'updated_checkout.lemonwayApplePay', async () => {
-					this.applePaymentRequest = await this.getOrderPaymentRequestDate();
-				} );
-
-			// Click handler
+			// Click handler must be attached before any async request so the
+			// button keeps working even if refreshing the payment request fails.
 			$( button )
 				.off( 'click.lemonwayApplePay' )
-				.on( 'click.lemonwayApplePay', async () => {
+				.on( 'click.lemonwayApplePay', ( event ) => {
+					event.preventDefault();
+
 					if ( this.applePaySession ) {
 						console.warn( __( 'Apple Pay already active', 'lemonway' ) );
+						return;
+					}
+
+					if ( ! this.applePaymentRequest ) {
+						this.handleError(
+							__( 'Apple Pay is not ready. Please refresh the page and try again.', 'lemonway' )
+						);
 						return;
 					}
 
@@ -753,6 +763,23 @@ jQuery( function ( $ ) {
 
 					this.startApplePaySession();
 				} );
+
+			const refreshPaymentRequest = async () => {
+				try {
+					this.applePaymentRequest = await this.getOrderPaymentRequestDate();
+				} catch ( error ) {
+					// eslint-disable-next-line no-console
+					console.error( __( 'Unable to load Apple Pay request:', 'lemonway' ), error );
+				}
+			};
+
+			// Update payment request when checkout updates
+			$( 'body' )
+				.off( 'updated_checkout.lemonwayApplePay' )
+				.on( 'updated_checkout.lemonwayApplePay', refreshPaymentRequest );
+
+			// Fetch initial Apple Pay payment request
+			await refreshPaymentRequest();
 		},
 		/**
 		 * Start Apple Pay session
@@ -765,8 +792,18 @@ jQuery( function ( $ ) {
 			}
 
 			const paymentRequest = this.applePaymentRequest;
+			let session;
 
-			const session = new ApplePaySession( 3, paymentRequest );
+			try {
+				session = new ApplePaySession( 3, paymentRequest );
+			} catch ( error ) {
+				this.resetApplePayState();
+				this.handleError(
+					error.message || __( 'Unable to start Apple Pay.', 'lemonway' )
+				);
+				return;
+			}
+
 			this.applePaySession = session;
 
 			// -------------------------------------------------
@@ -826,7 +863,14 @@ jQuery( function ( $ ) {
 
 					session.completePayment( ApplePaySession.STATUS_SUCCESS );
 
-					window.location.href = response.data.redirectUrl;
+					const redirectUrl =
+						response.data.redirectUrl ||
+						response.data.redirect ||
+						this.orderSuccessRedirectUrl;
+
+					if ( redirectUrl ) {
+						window.location.href = redirectUrl;
+					}
 
 				} catch ( error ) {
 					session.completePayment( ApplePaySession.STATUS_FAILURE );
@@ -849,6 +893,7 @@ jQuery( function ( $ ) {
 		 */
 		resetApplePayState() {
 			this.applePaySession = null;
+			this.isProcessing = false;
 		},
 
 		// -------------------------------------------------------------------------
