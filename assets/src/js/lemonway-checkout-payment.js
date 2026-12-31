@@ -893,7 +893,6 @@ jQuery( function ( $ ) {
 		 */
 		resetApplePayState() {
 			this.applePaySession = null;
-			this.isProcessing = false;
 		},
 
 		// -------------------------------------------------------------------------
