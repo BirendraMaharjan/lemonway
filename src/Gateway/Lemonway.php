@@ -485,6 +485,29 @@ class Lemonway extends WC_Payment_Gateway {
 			);
 		}
 
+		// Check if Lemonway is properly configured
+		$mode                 = Helper::get_order_payment_mode( $order );
+		$technical_account_id = Helper::get_technical_account_id( $order );
+		$mode_setting         = Helper::get_mode_setting( 'technical_account_id', $mode );
+
+		if ( '' === $mode_setting ) {
+			// Check if user can manage WooCommerce settings
+			$can_manage = current_user_can( 'manage_woocommerce' );
+
+			if ( $can_manage ) {
+				$notice_msg = __( 'Lemonway is not properly configured. Please complete the setup in WooCommerce → Settings → Lemonway Payment gateway.', 'lemonway' );
+			} else {
+				$notice_msg = __( 'Please contact the site administrator. Lemonway payment is not fully configured.', 'lemonway' );
+			}
+
+			wc_add_notice( $notice_msg, 'error' );
+
+			return array(
+				'result'   => 'failure',
+				'redirect' => false,
+			);
+		}
+
 		$process_result = false;
 		$payment_type   = isset( $_POST['lemonway_payment_type'] ) && is_string( $_POST['lemonway_payment_type'] )
 			? sanitize_text_field( wp_unslash( $_POST['lemonway_payment_type'] ) )

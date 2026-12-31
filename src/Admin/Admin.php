@@ -65,6 +65,58 @@ final class Admin {
 		wp_register_style( 'lemonway-admin-settings', false, array(), '1.0.0' );
 		wp_enqueue_style( 'lemonway-admin-settings' );
 		wp_add_inline_style( 'lemonway-admin-settings', $this->get_settings_inline_style() );
+
+		// Check Lemonway configuration and show admin notice
+		$this->check_lemonway_configuration();
+	}
+
+	/**
+	 * Check Lemonway configuration and display admin notice.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @return void
+	 */
+	private function check_lemonway_configuration(): void {
+		$notice = null;
+
+		$technical_account_id = Helper::get_settings( 'technical_account_id' );
+		$mode                 = Helper::get_settings( 'mode' );
+		$dashboard_url        = Helper::get_settings( 'dashboard_url' );
+
+		$mode_setting = Helper::get_mode_setting( 'technical_account_id' );
+
+		// Build a detailed message about what's missing
+		$missing_parts = array();
+
+		// Check technical_account_id
+		if ( '' === $mode_setting ) {
+			$missing_parts[] = __( 'Technical Account ID', 'lemonway' );
+		}
+
+		// Check dashboard_url
+		if ( '' === $dashboard_url ) {
+			$missing_parts[] = __( 'Dashboard URL', 'lemonway' );
+		}
+
+		if ( ! empty( $missing_parts ) ) {
+			$notice = sprintf(
+				// Translators: %s: comma-separated list of missing fields
+				__( 'Lemonway is not properly configured. The following required fields are missing: %s. Please complete the setup in WooCommerce → Settings → Lemonway Payment gateway.', 'lemonway' ),
+				implode( ', ', $missing_parts )
+			);
+		} else {
+			$notice = null;
+		}
+
+		if ( $notice ) {
+			add_action(
+				'admin_notices',
+				function () use ( $notice ) {
+					wc_add_notice( $notice, 'error' );
+				}
+			);
+		}
 	}
 
 	/**
