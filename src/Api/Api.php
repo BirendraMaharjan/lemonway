@@ -78,13 +78,6 @@ class Api {
 	 */
 	protected $bearer_token_key = '_lemonway_bearer_access_token';
 
-	/**
-	 * Initializes the API.
-	 *
-	 * @since 1.0.0
-	 */
-	public function init() {
-	}
 
 	/**
 	 * Api constructor.

@@ -34,13 +34,6 @@ class Transaction extends Api {
 	 */
 	protected $type = 'moneyins';
 
-	/**
-	 * Initialize the Transaction API client.
-	 *
-	 * @since 1.0.0
-	 */
-	public function init() {
-	}
 
 	/**
 	 * Retrieve a transaction by ID.

@@ -10,8 +10,6 @@
 
 namespace Lemonway\Admin;
 
-use Lemonway\Common\Abstracts\Base;
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -26,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @package Lemonway
  */
-final class Admin extends Base {
+final class Admin {
 
 	/**
 	 * Initialize the admin module.

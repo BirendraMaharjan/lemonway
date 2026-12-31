@@ -10,7 +10,7 @@
 
 namespace Lemonway\Frontend;
 
-use Lemonway\Common\Abstracts\Base;
+use Lemonway\Config\Plugin;
 use Lemonway\Gateway\Handler;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @package Lemonway
  */
-final class Frontend extends Base {
+final class Frontend {
 
 	/**
 	 * Initialize the frontend module.
@@ -55,7 +55,7 @@ final class Frontend extends Base {
 			'lemonway-frontend-css',
 			plugins_url( '/assets/public/css/frontend.css', LEMONWAY_FILE ),
 			array(),
-			$this->plugin->version()
+			Plugin::get_instance()->version()
 		);
 
 		// Register JS scripts used on the checkout page.
@@ -86,7 +86,7 @@ final class Frontend extends Base {
 				'source'    => plugins_url( '/assets/public/js/lemonway-checkout-payment.js', LEMONWAY_FILE ),
 				'deps'      => array( 'jquery', 'wp-i18n' ),
 				'in_footer' => true,
-				'version'   => $this->plugin->version(),
+				'version'   => Plugin::get_instance()->version(),
 			),
 		);
 

@@ -28,13 +28,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Payment extends Api {
 
-	/**
-	 * Initialize the Payment API client.
-	 *
-	 * @since 1.0.0
-	 */
-	public function init() {
-	}
 
 	/**
 	 * Initiate a PayPal payment.

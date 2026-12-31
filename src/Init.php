@@ -11,8 +11,6 @@
 namespace Lemonway;
 
 use Lemonway\Admin\Admin;
-use Lemonway\Common\Abstracts\Base;
-use Lemonway\Common\Traits\Requester;
 use Lemonway\Frontend\Frontend;
 use Lemonway\Gateway\RegisterGateway;
 
@@ -31,29 +29,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @package Lemonway
  */
-final class Init extends Base {
-
-	use Requester;
+final class Init {
 
 	/**
 	 * Constructor.
-	 *
-	 * Calls the parent constructor to set up the plugin config object,
-	 * then kicks off the bootstrap sequence.
-	 *
-	 * @version 1.0.0
-	 * @since   1.0.0
 	 */
 	public function __construct() {
-		parent::__construct();
 		$this->setup();
 	}
 
 	/**
 	 * Run the bootstrap sequence.
-	 *
-	 * @version 1.0.0
-	 * @since   1.0.0
 	 *
 	 * @return void
 	 */
@@ -64,30 +50,26 @@ final class Init extends Base {
 	/**
 	 * Conditionally load plugin modules based on the current request type.
 	 *
-	 * - Admin  : loaded only for wp-admin / AJAX requests.
-	 * - Frontend: loaded only for front-end (non-admin) requests.
-	 * - Gateway: loaded for every request type (REST, cron, webhook, etc.).
-	 *
-	 * @version 1.0.0
-	 * @since   1.0.0
-	 *
 	 * @return void
 	 */
 	public function load_modules(): void {
-		if ( $this->is_request( 'admin' ) ) {
+		$is_admin = is_admin();
+
+		if ( $is_admin ) {
 			$admin = new Admin();
 			$admin->init();
 		}
 
 		if ( ! class_exists( 'WooCommerce' ) ) {
-			if ( $this->is_request( 'admin' ) ) {
+			if ( $is_admin ) {
 				add_action( 'admin_notices', array( $this, 'woocommerce_missing_notice' ) );
 			}
 
 			return;
 		}
 
-		if ( $this->is_request( 'frontend' ) ) {
+		$is_cli = defined( 'WP_CLI' ) && WP_CLI;
+		if ( ! $is_admin && ! $is_cli && ! wp_doing_cron() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 			$frontend = new Frontend();
 			$frontend->init();
 		}

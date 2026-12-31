@@ -10,8 +10,6 @@
 
 namespace Lemonway\Config;
 
-use Lemonway\Common\Traits\Singleton;
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -28,8 +26,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @package Lemonway
  */
 final class Setup {
-
-	use Singleton;
 
 	/**
 	 * Runs on plugin activation.

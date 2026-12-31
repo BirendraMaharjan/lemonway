@@ -27,13 +27,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Refund extends Api {
 
-	/**
-	 * Initialize the Refund API client.
-	 *
-	 * @since 1.0.0
-	 */
-	public function init() {
-	}
 
 	/**
 	 * Refund a Money-In transaction.

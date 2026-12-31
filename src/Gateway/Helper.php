@@ -27,13 +27,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Helper {
 
-	/**
-	 * Initialize the class.
-	 *
-	 * @since 1.0.0
-	 */
-	public function init() {
-	}
 
 	/**
 	 * Check if the payment gateway is in test mode.
