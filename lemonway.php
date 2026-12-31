@@ -50,6 +50,11 @@ register_deactivation_hook(
 
 add_action(
 	'plugins_loaded',
+	/**
+	 * Bootstrap the plugin after all plugins are loaded.
+	 *
+	 * @return void
+	 */
 	static function () {
 		new Lemonway\Init();
 	}
@@ -57,6 +62,11 @@ add_action(
 
 add_action(
 	'before_woocommerce_init',
+	/**
+	 * Declare compatibility with WooCommerce features.
+	 *
+	 * @return void
+	 */
 	static function () {
 		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
 			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', LEMONWAY_FILE, true );

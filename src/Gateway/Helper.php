@@ -18,7 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class Helper
  *
- * Provides helper methods for interacting with Lemonway payment gateway settings.
+ * Provides helper methods for interacting with Lemonway payment gateway settings,
+ * mode configuration, order metadata, and transaction statuses.
  *
  * @version 1.0.0
  * @since   1.0.0
@@ -27,29 +28,98 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Helper {
 
+	const MODE_SANDBOX = 'sandbox';
+	const MODE_LIVE    = 'live';
+
+	const STATUS_COMPLETED = 'completed';
+	const STATUS_PENDING   = 'pending';
+	const STATUS_FAILED    = 'failed';
+	const STATUS_CANCELLED = 'cancelled';
 
 	/**
-	 * Check if the payment gateway is in test mode.
+	 * Check if the payment gateway is in test/sandbox mode.
 	 *
-	 * @return bool Whether the gateway is in test mode.
+	 * @param string|bool|null $mode Optional mode to check.
+	 *
+	 * @return bool Whether the selected/current mode is sandbox.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function is_test_mode() {
+	public static function is_test_mode( $mode = null ) {
+		if ( null !== $mode ) {
+			return self::MODE_SANDBOX === self::normalize_mode( $mode );
+		}
+
 		$settings = static::get_settings();
 
 		return ! empty( $settings['test_mode'] ) && 'yes' === $settings['test_mode'];
 	}
 
 	/**
-	 * Get the current payment mode based on test mode setting.
+	 * Get the current payment mode.
 	 *
-	 * @return string 'sandbox' if test mode, otherwise 'live'.
+	 * @return string Either sandbox or live.
 	 *
 	 * @since 1.0.0
 	 */
 	public static function get_payment_mode() {
-		return self::is_test_mode() ? 'sandbox' : 'live';
+		return self::is_test_mode() ? self::MODE_SANDBOX : self::MODE_LIVE;
+	}
+
+	/**
+	 * Normalize a mode value to sandbox or live.
+	 *
+	 * @param string|bool|null $mode Mode, test flag, or null for current mode.
+	 *
+	 * @return string Either sandbox or live.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function normalize_mode( $mode = null ) {
+		if ( true === $mode || in_array( $mode, array( self::MODE_SANDBOX, 'test' ), true ) ) {
+			return self::MODE_SANDBOX;
+		}
+
+		if ( false === $mode || self::MODE_LIVE === $mode ) {
+			return self::MODE_LIVE;
+		}
+
+		return self::get_payment_mode();
+	}
+
+	/**
+	 * Get endpoint configuration for a Lemonway mode.
+	 *
+	 * @param string|null $mode Optional mode. Defaults to current mode.
+	 *
+	 * @return array Mode endpoint configuration.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function get_mode_config( $mode = null ) {
+		$mode = self::normalize_mode( $mode );
+
+		if ( self::MODE_SANDBOX === $mode ) {
+			$config = array(
+				'mode'               => self::MODE_SANDBOX,
+				'auth_url'           => 'https://sandbox-api.lemonway.fr/oauth/api/v1/oauth/token',
+				'webkit_url'         => 'https://sandbox-webkit.lemonway.fr',
+				'dashboard_url'      => 'https://sb-bo.lemonway.com',
+				'paypal_sdk_url'     => 'https://www.sandbox.paypal.com/sdk/js',
+				'paypal_merchant_id' => 'LR8FJ9ETQ5YC6',
+			);
+		} else {
+			$config = array(
+				'mode'               => self::MODE_LIVE,
+				'auth_url'           => 'https://auth.lemonway.com/oauth/api/v1/oauth/token',
+				'webkit_url'         => 'https://webkit.lemonway.fr',
+				'dashboard_url'      => 'https://dashboard.lemonway.com',
+				'paypal_sdk_url'     => 'https://www.paypal.com/sdk/js',
+				'paypal_merchant_id' => 'KCTDS29WU63AG',
+			);
+		}
+
+		return apply_filters( 'lemonway_mode_config', $config, $mode );
 	}
 
 	/**
@@ -61,6 +131,71 @@ class Helper {
 	 */
 	public static function get_gateway_id() {
 		return 'lemonway-gateway';
+	}
+
+	/**
+	 * Get all supported payment method options.
+	 *
+	 * @return array<string, string> Method key => label.
+	 */
+	public static function get_payment_method_options() {
+		return array(
+			'card'      => __( 'Card', 'lemonway' ),
+			'paypal'    => __( 'PayPal', 'lemonway' ),
+			'paybybank' => __( 'Pay By Bank Transfer', 'lemonway' ),
+			'applepay'  => __( 'Apple Pay', 'lemonway' ),
+		);
+	}
+
+	/**
+	 * Get enabled payment methods in the saved display order.
+	 *
+	 * @return string[] Ordered method keys.
+	 */
+	public static function get_saved_payment_methods() {
+		$saved   = self::get_settings( 'payments' );
+		$valid   = array_keys( self::get_payment_method_options() );
+		$methods = array();
+
+		if ( ! is_array( $saved ) ) {
+			return $methods;
+		}
+
+		foreach ( $saved as $method ) {
+			$method = sanitize_key( (string) $method );
+
+			if ( in_array( $method, $valid, true ) && ! in_array( $method, $methods, true ) ) {
+				$methods[] = $method;
+			}
+		}
+
+		return $methods;
+	}
+
+	/**
+	 * Get payment methods in order, optionally including disabled methods.
+	 *
+	 * @param bool $include_disabled Include methods not currently enabled.
+	 *
+	 * @return string[] Ordered method keys.
+	 */
+	public static function get_ordered_payment_methods( $include_disabled = false ) {
+		$methods = self::get_saved_payment_methods();
+
+		if ( $include_disabled ) {
+			$methods = array_merge( $methods, array_diff( array_keys( self::get_payment_method_options() ), $methods ) );
+		}
+
+		return $methods;
+	}
+
+	/**
+	 * Get enabled payment methods in display order for checkout.
+	 *
+	 * @return string[] Ordered method keys.
+	 */
+	public static function get_checkout_payment_methods() {
+		return self::get_saved_payment_methods();
 	}
 
 	/**
@@ -96,16 +231,30 @@ class Helper {
 		return false;
 	}
 
-	public static function get_site_url() {
-		$key      = self::is_test_mode() ? 'test_site_url' : 'site_url';
-		$settings = static::get_settings();
-		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : wp_parse_url( site_url(), PHP_URL_HOST );
+	/**
+	 * Get mode-specific site URL.
+	 *
+	 * @param string|null $mode Optional mode.
+	 *
+	 * @return string Site URL.
+	 */
+	public static function get_site_url( $mode = null ) {
+		$value = self::get_mode_setting( 'site_url', $mode );
+
+		return '' !== $value ? $value : wp_parse_url( site_url(), PHP_URL_HOST );
 	}
 
-	public static function get_site_title() {
-		$key      = self::is_test_mode() ? 'test_site_title' : 'site_title';
-		$settings = static::get_settings();
-		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : get_bloginfo( 'name' );
+	/**
+	 * Get mode-specific site title.
+	 *
+	 * @param string|null $mode Optional mode.
+	 *
+	 * @return string Site title.
+	 */
+	public static function get_site_title( $mode = null ) {
+		$value = self::get_mode_setting( 'site_title', $mode );
+
+		return '' !== $value ? $value : get_bloginfo( 'name' );
 	}
 
 	/**
@@ -113,17 +262,74 @@ class Helper {
 	 *
 	 * @param string|null $key Optional. Specific setting key to retrieve.
 	 *
-	 * @return mixed|array|string|null The settings array or specific setting value if key provided.
+	 * @return mixed Settings array or setting value, or null if key is missing.
 	 *
 	 * @since 1.0.0
 	 */
 	public static function get_settings( $key = null ) {
 		$settings = get_option( 'woocommerce_' . static::get_gateway_id() . '_settings', array() );
-		if ( $key && isset( $settings[ $key ] ) ) {
-			return $settings[ $key ];
+
+		if ( ! is_array( $settings ) ) {
+			$settings = array();
+		}
+
+		if ( null !== $key ) {
+			return array_key_exists( $key, $settings ) ? $settings[ $key ] : null;
 		}
 
 		return $settings;
+	}
+
+	/**
+	 * Get a setting value for a specific mode.
+	 *
+	 * Live keys are unprefixed; sandbox keys use the test_ prefix.
+	 *
+	 * @param string      $key     Base setting key.
+	 * @param string|null $mode    Optional mode.
+	 * @param mixed       $fallback Default value when not configured.
+	 *
+	 * @return mixed Setting value.
+	 */
+	public static function get_mode_setting( $key, $mode = null, $fallback = '' ) {
+		$mode     = self::normalize_mode( $mode );
+		$settings = self::get_settings();
+		$key      = ( self::MODE_SANDBOX === $mode ? 'test_' : '' ) . $key;
+
+		return isset( $settings[ $key ] ) && '' !== $settings[ $key ] ? $settings[ $key ] : $fallback;
+	}
+
+	/**
+	 * Get the mode used for an order.
+	 *
+	 * Orders keep their original mode so switching the store between sandbox
+	 * and live does not break status checks or refunds for existing orders.
+	 *
+	 * @param WC_Order $order Order object.
+	 *
+	 * @return string Either sandbox or live.
+	 */
+	public static function get_order_payment_mode( $order ) {
+		if ( $order instanceof WC_Order ) {
+			$mode = $order->get_meta( 'lemonway_payment_mode', true );
+
+			if ( in_array( $mode, array( self::MODE_SANDBOX, self::MODE_LIVE ), true ) ) {
+				return $mode;
+			}
+
+			$has_test = '' !== (string) $order->get_meta( 'lemonway_test_order_transaction_id', true );
+			$has_live = '' !== (string) $order->get_meta( 'lemonway_order_transaction_id', true );
+
+			if ( $has_test && ! $has_live ) {
+				return self::MODE_SANDBOX;
+			}
+
+			if ( $has_live && ! $has_test ) {
+				return self::MODE_LIVE;
+			}
+		}
+
+		return self::get_payment_mode();
 	}
 
 	/**
@@ -183,90 +389,104 @@ class Helper {
 	}
 
 	/**
-	 * Get PSU IP address based on test mode.
+	 * Get PSU IP address based on mode.
+	 *
+	 * @param string|null $mode Optional mode.
 	 *
 	 * @return string PSU IP address.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function get_psu_ip_address() {
-		$key      = self::is_test_mode() ? 'test_psu_ip_address' : 'psu_ip_address';
-		$settings = static::get_settings();
-
-		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : '';
+	public static function get_psu_ip_address( $mode = null ) {
+		return (string) self::get_mode_setting( 'psu_ip_address', $mode );
 	}
 
 	/**
-	 * Get Technical Account.
+	 * Get Technical Account based on mode.
+	 *
+	 * @param string|null $mode Optional mode.
 	 *
 	 * @return string Technical Account ID.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function get_technical_account_id() {
-		$key      = self::is_test_mode() ? 'test_technical_account_id' : 'technical_account_id';
-		$settings = static::get_settings();
-
-		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : '';
+	public static function get_technical_account_id( $mode = null ) {
+		return (string) self::get_mode_setting( 'technical_account_id', $mode );
 	}
 
 	/**
-	 * Get API Key based on test mode.
+	 * Get API Key based on mode.
+	 *
+	 * @param string|null $mode Optional mode.
 	 *
 	 * @return string API Key.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function get_api_key() {
-		$key      = self::is_test_mode() ? 'test_api_key' : 'api_key';
-		$settings = static::get_settings();
-
-		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : '';
+	public static function get_api_key( $mode = null ) {
+		return (string) self::get_mode_setting( 'api_key', $mode );
 	}
 
 	/**
-	 * Get API Endpoint based on test mode.
+	 * Get API Endpoint based on mode.
+	 *
+	 * @param string|null $mode Optional mode.
 	 *
 	 * @return string API Endpoint.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function get_api_endpoint() {
-		$key      = self::is_test_mode() ? 'test_api_endpoint' : 'api_endpoint';
-		$settings = self::get_settings();
-
-		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : '';
+	public static function get_api_endpoint( $mode = null ) {
+		return (string) self::get_mode_setting( 'api_endpoint', $mode );
 	}
 
 	/**
-	 * Get API Webkit Endpoint based on test mode.
+	 * Get API Webkit Endpoint based on mode.
 	 *
-	 * @return string API Endpoint.
+	 * @param string|null $mode Optional mode.
+	 *
+	 * @return string Webkit endpoint.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function get_webkit_api_endpoint() {
-		return self::is_test_mode() ? 'https://sandbox-webkit.lemonway.fr' : 'https://webkit.lemonway.fr';
+	public static function get_webkit_api_endpoint( $mode = null ) {
+		$config = self::get_mode_config( $mode );
+
+		return $config['webkit_url'];
 	}
 
 	/**
-	 * Get the key for the order's transaction ID based on test mode.
+	 * Get the Lemonway dashboard URL for a mode.
 	 *
-	 * @param bool|null $test_mode Optional. Whether to use test mode. Defaults to null (automatic detection).
+	 * @param string|null $mode Optional mode.
+	 *
+	 * @return string Dashboard URL.
+	 */
+	public static function get_dashboard_url( $mode = null ) {
+		$config = self::get_mode_config( $mode );
+
+		return $config['dashboard_url'];
+	}
+
+	/**
+	 * Get the key for the order's transaction ID based on mode.
+	 *
+	 * @param bool|string|null $test_mode Optional mode or legacy test flag.
 	 *
 	 * @return string The transaction ID key.
 	 *
 	 * @since 1.0.0
 	 */
 	public static function get_order_transaction_id_key( $test_mode = null ) {
-		if ( null === $test_mode ) {
-			$test_mode = static::is_test_mode();
-		}
-		return $test_mode ? 'lemonway_test_order_transaction_id' : 'lemonway_order_transaction_id';
+		return self::MODE_SANDBOX === self::normalize_mode( $test_mode )
+			? 'lemonway_test_order_transaction_id'
+			: 'lemonway_order_transaction_id';
 	}
 
 	/**
-	 * Get the order's transaction ID.
+	 * Get the order's Lemonway transaction ID.
+	 *
+	 * Uses the order's stored mode first and falls back to both legacy keys.
 	 *
 	 * @param int|WC_Order $order The ID of the order or order object.
 	 *
@@ -279,18 +499,103 @@ class Helper {
 			$order = wc_get_order( $order );
 		}
 
-		if ( ! $order ) {
+		if ( ! $order instanceof WC_Order ) {
 			return '';
 		}
 
-		return (string) $order->get_meta( static::get_order_transaction_id_key(), true );
+		$mode = self::get_order_payment_mode( $order );
+		$id   = (string) $order->get_meta( self::get_order_transaction_id_key( $mode ), true );
+
+		if ( '' !== $id ) {
+			return $id;
+		}
+
+		foreach ( array( self::MODE_SANDBOX, self::MODE_LIVE ) as $fallback_mode ) {
+			$key = self::get_order_transaction_id_key( $fallback_mode );
+			if ( $key === self::get_order_transaction_id_key( $mode ) ) {
+				continue;
+			}
+
+			$fallback_id = (string) $order->get_meta( $key, true );
+			if ( '' !== $fallback_id ) {
+				return $fallback_id;
+			}
+		}
+
+		return '';
 	}
 
-	public static function get_paypal_client_id() {
-		$key      = self::is_test_mode() ? 'test_paypal_client_id' : 'paypal_client_id';
-		$settings = self::get_settings();
+	/**
+	 * Get PayPal client ID based on mode.
+	 *
+	 * @param string|null $mode Optional mode.
+	 *
+	 * @return string PayPal client ID.
+	 */
+	public static function get_paypal_client_id( $mode = null ) {
+		return (string) self::get_mode_setting( 'paypal_client_id', $mode );
+	}
 
-		return ! empty( $settings[ $key ] ) ? $settings[ $key ] : '';
+	/**
+	 * Map a Lemonway transaction status code to a normalized payment state.
+	 *
+	 * @return array<int, array<string, mixed>> Status map.
+	 */
+	public static function get_transaction_status_map() {
+		return array(
+			0  => array(
+				'status'       => self::STATUS_COMPLETED,
+				'order_status' => null,
+				'message'      => __( 'Payment has been successful!', 'lemonway' ),
+			),
+			3  => array(
+				'status'       => self::STATUS_FAILED,
+				'order_status' => 'failed',
+				'message'      => __( 'Payment failed due to a Lemonway error.', 'lemonway' ),
+			),
+			4  => array(
+				'status'       => self::STATUS_PENDING,
+				'order_status' => 'on-hold',
+				'message'      => __( 'Your payment is pending. Please wait for confirmation.', 'lemonway' ),
+			),
+			6  => array(
+				'status'       => self::STATUS_FAILED,
+				'order_status' => 'failed',
+				'message'      => __( 'Payment has failed due to PSP error.', 'lemonway' ),
+			),
+			7  => array(
+				'status'       => self::STATUS_CANCELLED,
+				'order_status' => 'cancelled',
+				'message'      => __( 'Payment was cancelled by customer.', 'lemonway' ),
+			),
+			16 => array(
+				'status'       => self::STATUS_PENDING,
+				'order_status' => 'on-hold',
+				'message'      => __( 'Payment validation is pending. Please wait for confirmation.', 'lemonway' ),
+			),
+		);
+	}
+
+	/**
+	 * Get normalized status information for a Lemonway status code.
+	 *
+	 * @param int|string $code Lemonway transaction status code.
+	 *
+	 * @return array{status:string, order_status:string|null, message:string}
+	 */
+	public static function get_transaction_status( $code ) {
+		$map  = self::get_transaction_status_map();
+		$code = (int) $code;
+
+		if ( isset( $map[ $code ] ) ) {
+			return $map[ $code ];
+		}
+
+		return array(
+			'status'       => self::STATUS_FAILED,
+			'order_status' => 'failed',
+			'message'      => __( 'Payment failed due to unknown status.', 'lemonway' ),
+		);
 	}
 
 	/**

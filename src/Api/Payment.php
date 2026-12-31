@@ -101,10 +101,14 @@ class Payment extends Api {
 			return $web_init;
 		}
 
+		if ( empty( $web_init['webKitToken'] ) ) {
+			return new WP_Error( 'lemonway_missing_token', __( 'Lemonway did not return a payment token.', 'lemonway' ) );
+		}
+
 		$data = array(
 			'webkitToken' => $web_init['webKitToken'],
-			'displayName' => Helper::get_site_title(),
-			'domainName'  => Helper::get_site_url(),
+			'displayName' => Helper::get_site_title( $this->mode ),
+			'domainName'  => Helper::get_site_url( $this->mode ),
 		);
 
 		$url  = $this->make_url( 'direct-payment/xpay/apple/session', 'webkit' );

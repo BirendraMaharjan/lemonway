@@ -15,6 +15,13 @@
 defined( 'ABSPATH' ) || exit;
 
 spl_autoload_register(
+	/**
+	 * Load Lemonway namespaced classes from the src directory.
+	 *
+	 * @param string $class_name Fully qualified class name.
+	 *
+	 * @return void
+	 */
 	static function ( $class_name ) {
 		$prefix = 'Lemonway\\';
 		$length = strlen( $prefix );

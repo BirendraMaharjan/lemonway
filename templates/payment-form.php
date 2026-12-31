@@ -15,11 +15,7 @@ use Lemonway\Gateway\Helper;
 
 defined( 'ABSPATH' ) || exit;
 
-$available_payment_types = Helper::get_settings( 'payments' ) ?? array();
-
-if ( ! is_array( $available_payment_types ) ) {
-	$available_payment_types = array();
-}
+$available_payment_types = Helper::get_checkout_payment_methods();
 
 $first_payment = ! empty( $available_payment_types ) ? reset( $available_payment_types ) : '';
 ?>

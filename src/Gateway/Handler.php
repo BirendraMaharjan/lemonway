@@ -30,24 +30,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Handler {
 
 	/**
-	 * The payment object for handling payment operations.
+	 * Register Lemonway handler hooks.
 	 *
-	 * @var Payment
-	 */
-	protected $payment;
-
-	/**
-	 * The transaction object for handling transaction operations.
+	 * @return void
 	 *
-	 * @var Transaction
+	 * @since 1.0.0
 	 */
-	protected $transaction;
-
-	public function __construct() {
-		$this->payment     = new Payment();
-		$this->transaction = new Transaction();
-	}
-
 	public function init() {
 
 		add_action( 'woocommerce_pay_order_after_submit', array( $this, 'display_checkout_buttons' ), 20 );
@@ -75,8 +63,22 @@ class Handler {
 		);
 	}
 
+	/**
+	 * Display the pending payment status on the order received page.
+	 *
+	 * @param int $order_id Order ID.
+	 *
+	 * @return void
+	 *
+	 * @since 1.0.0
+	 */
 	public function add_pending_status( $order_id ) {
-		$order          = wc_get_order( $order_id );
+		$order = wc_get_order( $order_id );
+
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+
 		$payment_status = $order->get_meta( 'lemonway_transaction_payment_status' );
 
 		if ( $payment_status !== 'pending' ) {
@@ -103,6 +105,16 @@ class Handler {
 		<?php
 	}
 
+	/**
+	 * Append a pending payment notice to the order received text.
+	 *
+	 * @param string   $thankyou_text Order received text.
+	 * @param WC_Order $order         Order object.
+	 *
+	 * @return string Modified order received text.
+	 *
+	 * @since 1.0.0
+	 */
 	public function thankyou_page( $thankyou_text, $order ) {
 		if ( ! $order instanceof WC_Order ) {
 			return $thankyou_text;
@@ -115,13 +127,24 @@ class Handler {
 		}
 		$thankyou_text .= ' ';
 		$thankyou_text .= esc_html__( 'Please be aware of that the payment is still in the status "pending".', 'lemonway' );
-		$thankyou_text .= $payment_psp_message
-			? '<br>' . esc_html__( 'Reason:', 'lemonway' ) . ' ' . esc_html( $this->payment->error_message( $payment_psp_message ) )
-			: '';
+
+		if ( $payment_psp_message ) {
+			$payment        = new Payment( Helper::get_order_payment_mode( $order ) );
+			$thankyou_text .= '<br>' . esc_html__( 'Reason:', 'lemonway' ) . ' ' . esc_html( $payment->error_message( $payment_psp_message ) );
+		}
 
 		return $thankyou_text;
 	}
 
+	/**
+	 * Display a pending payment note in order emails.
+	 *
+	 * @param WC_Order $order Order object.
+	 *
+	 * @return string|int|false Note output, or an empty string when not applicable.
+	 *
+	 * @since 1.0.0
+	 */
 	public function email_pending_status_note( $order ) {
 		if ( ! $order instanceof WC_Order ) {
 			return '';
@@ -146,7 +169,7 @@ class Handler {
 	 * @since 1.0.0
 	 */
 	public function create_order() {
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_checkout_nonce' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_checkout_nonce' ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Invalid security token.', 'lemonway' ),
@@ -231,9 +254,9 @@ class Handler {
 			return;
 		}
 
-		$lemonway_payment          = isset( $_GET['lemonway-payment'] ) ? sanitize_text_field( wp_unslash( $_GET['lemonway-payment'] ) ) : '';
-		$payment_status            = isset( $_GET['payment'] ) ? sanitize_text_field( wp_unslash( $_GET['payment'] ) ) : '';
-		$payment_response_wk_token = isset( $_GET['response_wkToken'] ) ? sanitize_text_field( wp_unslash( $_GET['response_wkToken'] ) ) : 0;
+		$lemonway_payment          = isset( $_GET['lemonway-payment'] ) && is_string( $_GET['lemonway-payment'] ) ? sanitize_text_field( wp_unslash( $_GET['lemonway-payment'] ) ) : '';
+		$payment_status            = isset( $_GET['payment'] ) && is_string( $_GET['payment'] ) ? sanitize_text_field( wp_unslash( $_GET['payment'] ) ) : '';
+		$payment_response_wk_token = isset( $_GET['response_wkToken'] ) && is_scalar( $_GET['response_wkToken'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['response_wkToken'] ) ) : 0;
 		$message                   = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
 
 		if (
@@ -274,7 +297,7 @@ class Handler {
 	 * @since 1.0.0
 	 */
 	public function capture_payment() {
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_capture_nonce' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_capture_nonce' ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Invalid security token.', 'lemonway' ),
@@ -334,16 +357,28 @@ class Handler {
 			$lemonway_transaction_id = Helper::get_order_transaction_id_key_value( $order );
 		}
 
-		$lemonway_payment_type = $order->get_meta( 'lemonway_payment_type', true );
+		if ( '' === (string) $lemonway_transaction_id ) {
+			return array(
+				'type'    => 'lemonway_payment_missing_transaction',
+				'status'  => 'failed',
+				'message' => esc_html__( 'Lemonway transaction id not found.', 'lemonway' ),
+				'data'    => null,
+			);
+		}
 
-		$status  = 'cancelled';
+		$lemonway_payment_type = $order->get_meta( 'lemonway_payment_type', true );
+		$payment_mode          = Helper::get_order_payment_mode( $order );
+		$payment               = new Payment( $payment_mode );
+		$transaction_api       = new Transaction( $payment_mode );
+
+		$status  = Helper::STATUS_CANCELLED;
 		$message = esc_html__( 'Payment has been unsuccessful!', 'lemonway' );
 
-		if ( $lemonway_payment_type === 'paypal' ) :
-			$processor = $this->payment->paypal_resume( $lemonway_transaction_id );
+		if ( 'paypal' === $lemonway_payment_type ) :
+			$processor = $payment->paypal_resume( $lemonway_transaction_id );
 			if ( is_wp_error( $processor ) ) {
 
-				$message = $this->payment->error_message( $processor->get_error_message() );
+				$message = $payment->error_message( $processor->get_error_message() );
 
 				$log_message = array(
 					'Order ID'              => $order->get_id(),
@@ -364,10 +399,10 @@ class Handler {
 			}
 		endif;
 
-		$transaction_details = $this->transaction->retrieve( $lemonway_transaction_id );
+		$transaction_details = $transaction_api->retrieve( $lemonway_transaction_id );
 
 		if ( is_wp_error( $transaction_details ) ) {
-			$message = $this->payment->error_message( $transaction_details->get_error_message() );
+			$message = $payment->error_message( $transaction_details->get_error_message() );
 
 			$log_message = array(
 				'Order ID'              => $order->get_id(),
@@ -413,69 +448,52 @@ class Handler {
 			);
 		}
 
-		$transaction_amount = intval( $transaction['creditAmount'] ) === Helper::to_cents( $order->get_total() );
-		$transaction_status = $transaction['status'];
-		$transaction_id     = $transaction['id'];
-		$psp_message        = stripslashes( $transaction['PSP']['message'] ?? '' );
+		$expected_amount    = Helper::to_cents( $order->get_total() );
+		$paid_amount        = (int) $transaction['creditAmount'];
+		$transaction_amount = $paid_amount === $expected_amount;
+		$transaction_status = (int) $transaction['status'];
+		$transaction_id     = (string) $transaction['id'];
+		$psp_message        = '';
 
-		if ( $transaction_amount ) {
-			switch ( $transaction_status ) {
-				case 0:
-					$status  = 'completed';
-					$message = esc_html__( 'Payment has been successful!', 'lemonway' );
-					$order->payment_complete();
-					do_action( 'lemonway_payment_completed', $order, $transaction_id );
-					break;
-				case 3:
-					$status  = 'failed';
-					$message = $psp_message
-						? esc_html( $this->payment->error_message( $psp_message ) )
-						: esc_html__( 'Payment failed due to a Lemonway error.', 'lemonway' );
-					$order->update_status( 'failed' );
-					break;
-				case 4:
-					$status  = 'pending';
-					$message = $psp_message
-						? esc_html( $this->payment->error_message( $psp_message ) )
-						: esc_html__( 'Your payment is pending. Please wait for confirmation.', 'lemonway' );
-					$order->update_status( 'on-hold' );
-					break;
+		if ( isset( $transaction['PSP']['message'] ) && is_scalar( $transaction['PSP']['message'] ) ) {
+			$psp_message = stripslashes( (string) $transaction['PSP']['message'] );
+		}
 
-				case 6:
-					$status  = 'failed';
-					$message = $psp_message
-						? esc_html( $this->payment->error_message( $psp_message ) )
-						: esc_html__( 'Payment has failed due to PSP error.', 'lemonway' );
-					$order->update_status( 'failed' );
-					break;
+		$status_info = Helper::get_transaction_status( $transaction_status );
+		$status      = $status_info['status'];
+		$message     = $psp_message
+			? esc_html( $payment->error_message( $psp_message ) )
+			: esc_html( $status_info['message'] );
 
-				case 7:
-					$status  = 'cancelled';
-					$message = $psp_message
-						? esc_html( $this->payment->error_message( $psp_message ) )
-						: esc_html__( 'Payment was cancelled by customer.', 'lemonway' );
-					$order->update_status( 'cancelled' );
-					break;
-				case 16:
-					$status  = 'pending';
-					$message = $psp_message
-						? esc_html( $this->payment->error_message( $psp_message ) )
-						: esc_html__( 'Payment validation is pending. Please wait for confirmation.', 'lemonway' );
-					$order->update_status( 'on-hold' );
-					break;
-				default:
-					$status  = 'failed';
-					$message = $psp_message
-						? esc_html( $this->payment->error_message( $psp_message ) )
-						: esc_html__( 'Payment failed due to unknown status.', 'lemonway' );
-					$order->update_status( 'failed' );
-					break;
+		$order_is_paid = $order->is_paid() || $order->has_status( array( 'processing', 'completed' ) );
+
+		if ( ! $transaction_amount ) {
+			$status  = Helper::STATUS_FAILED;
+			$message = esc_html__( 'Payment amount does not match the order total.', 'lemonway' );
+		}
+
+		if ( $transaction_amount && Helper::STATUS_COMPLETED === $status ) {
+			if ( ! $order_is_paid ) {
+				$order->payment_complete( $transaction_id );
 			}
+			do_action( 'lemonway_payment_completed', $order, $transaction_id );
+		} elseif ( $order_is_paid ) {
+			// Never downgrade an order that is already paid from a stale status refresh.
+			$status  = Helper::STATUS_COMPLETED;
+			$message = esc_html__( 'Payment has been successful!', 'lemonway' );
+		} elseif ( ! $transaction_amount ) {
+			$order->update_status( 'failed' );
+		} elseif ( ! empty( $status_info['order_status'] ) ) {
+			$order->update_status( $status_info['order_status'] );
+		}
+
+		if ( ! $order->get_meta( 'lemonway_payment_mode', true ) ) {
+			$order->update_meta_data( 'lemonway_payment_mode', $payment_mode );
 		}
 
 		$order->update_meta_data( 'lemonway_transaction_payment_status', $status );
 		$order->update_meta_data( 'lemonway_transaction_payment_psp_message', $message );
-		$order->update_meta_data( 'lemonway_transaction_lemonway_payment_status', trim( $order->get_meta( 'lemonway_transaction_lemonway_payment_status', true ) . ', ' . sanitize_text_field( $transaction_status ), ', ' ) );
+		$order->update_meta_data( 'lemonway_transaction_lemonway_payment_status', trim( $order->get_meta( 'lemonway_transaction_lemonway_payment_status', true ) . ', ' . sanitize_text_field( (string) $transaction_status ), ', ' ) );
 		$order->save();
 
 		do_action( 'lemonway_payment_status_updated', $order, $status, $transaction_id );
@@ -486,6 +504,7 @@ class Handler {
 			'Transaction ID'        => $transaction_id,
 			'Transaction Status'    => $transaction_status,
 			'Transaction Amount'    => $transaction_amount,
+			'Payment Mode'          => $payment_mode,
 			'Lemonway Payment Type' => $lemonway_payment_type,
 			'Message'               => $message,
 			'API Response'          => $transaction_details,
@@ -509,8 +528,8 @@ class Handler {
 	 *
 	 * @since 1.0.0
 	 */
-	public function do_validation( $require_transaction = true ) {
-		$order_id = ( isset( $_POST['order_id'] ) ) ? absint( wp_unslash( $_POST['order_id'] ) ) : 0;
+	private function do_validation( $require_transaction = true ) {
+		$order_id = isset( $_POST['order_id'] ) && is_scalar( $_POST['order_id'] ) ? absint( wp_unslash( (string) $_POST['order_id'] ) ) : 0;
 		if ( ! $order_id ) {
 			wp_send_json_error(
 				array(
@@ -559,7 +578,7 @@ class Handler {
 		}
 
 		if ( $require_transaction ) {
-			$transaction_id = $order->get_meta( Helper::get_order_transaction_id_key() );
+			$transaction_id = Helper::get_order_transaction_id_key_value( $order );
 			if ( ! $transaction_id ) {
 				wp_send_json_error(
 					array(
@@ -596,13 +615,14 @@ class Handler {
 
 		$payment_type  = $order->get_meta( 'lemonway_payment_type' );
 		$payment_types = array(
-			'card'      => __( 'Card', 'lemonway' ),
-			'paypal'    => __( 'PayPal', 'lemonway' ),
-			'paybybank' => __( 'Pay By Bank', 'lemonway' ),
-			'applepay'  => __( 'Apple Pay', 'lemonway' ),
+			'card'             => __( 'Card', 'lemonway' ),
+			'paypal'           => __( 'PayPal', 'lemonway' ),
+			'paybybank'        => __( 'Pay By Bank', 'lemonway' ),
+			'applepay'         => __( 'Apple Pay', 'lemonway' ),
+			'applepay_session' => __( 'Apple Pay', 'lemonway' ),
 		);
 
-		return $payment_type ? $title . ' ' . $payment_types[ $payment_type ] : $title;
+		return $payment_type && isset( $payment_types[ $payment_type ] ) ? $title . ' ' . $payment_types[ $payment_type ] : $title;
 	}
 
 	/**
@@ -614,32 +634,53 @@ class Handler {
 	 *
 	 * @since 1.0.0
 	 */
-	public function log( $log_message, $category = 'Payment Handler', $level = 'debug' ) {
+	private function log( $log_message, $category = 'Payment Handler', $level = 'debug' ) {
 		Helper::log( $log_message, $category, $level, 'payment-handler' );
 	}
 
+	/**
+	 * Get the hosted fields SDK URL for the active payment mode.
+	 *
+	 * @return string Hosted fields SDK URL.
+	 *
+	 * @since 1.0.0
+	 */
 	public static function get_card_hosted_fields_sdk_url() {
-		return esc_url_raw( Helper::is_test_mode() ? 'https://sandbox-webkit.lemonway.fr/hosted-fields/sdk/@lw/hosted-fields-sdk-2.0.0.iife.js' : 'https://webkit.lemonway.fr/hosted-fields/sdk/@lw/hosted-fields-sdk-2.0.0.iife.js' );
+		$config = Helper::get_mode_config();
+
+		return esc_url_raw( trailingslashit( $config['webkit_url'] ) . 'hosted-fields/sdk/@lw/hosted-fields-sdk-2.0.0.iife.js' );
 	}
 
+	/**
+	 * Get the PayPal SDK URL for the active payment mode.
+	 *
+	 * @return string PayPal SDK URL.
+	 *
+	 * @since 1.0.0
+	 */
 	public static function get_paypal_sdk_url() {
-		$client_id         = Helper::get_paypal_client_id();
-		$merchant_id       = Helper::is_test_mode() ? 'LR8FJ9ETQ5YC6' : 'KCTDS29WU63AG';
-		$paypal_js_sdk_url = Helper::is_test_mode() ? 'https://www.sandbox.paypal.com/sdk/js' : 'https://www.paypal.com/sdk/js';
+		$config = Helper::get_mode_config();
 
 		$paypal_js_sdk_url = add_query_arg(
 			array(
-				'client-id'   => $client_id,
-				'merchant-id' => $merchant_id,
+				'client-id'   => Helper::get_paypal_client_id(),
+				'merchant-id' => $config['paypal_merchant_id'],
 				'currency'    => get_woocommerce_currency(),
 				'intent'      => 'capture',
 			),
-			$paypal_js_sdk_url
+			$config['paypal_sdk_url']
 		);
 
 		return esc_url_raw( $paypal_js_sdk_url );
 	}
 
+	/**
+	 * Render the PayPal and Apple Pay checkout containers.
+	 *
+	 * @return void
+	 *
+	 * @since 1.0.0
+	 */
 	public function display_checkout_buttons() {
 		?>
 		<div id="lemonway-paypal-button-container">

@@ -30,6 +30,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Api {
 
 	/**
+	 * Current API mode.
+	 *
+	 * @var string
+	 */
+	protected $mode = Helper::MODE_LIVE;
+
+	/**
 	 * Indicates whether the API is in test mode.
 	 *
 	 * @var bool
@@ -41,7 +48,7 @@ class Api {
 	 *
 	 * @var string
 	 */
-	protected $api_auth_url = 'https://auth.lemonway.com/oauth/api/v1/oauth/token';
+	protected $api_auth_url;
 
 	/**
 	 * Webkit URL for the API requests.
@@ -82,18 +89,23 @@ class Api {
 	/**
 	 * Api constructor.
 	 *
-	 * Sets the API to test mode if applicable and initializes base URL.
+	 * Sets mode-specific endpoints and token storage.
+	 *
+	 * @param string|null $mode Optional mode for the request context.
 	 *
 	 * @since 1.0.0
 	 */
-	public function __construct() {
-		if ( Helper::is_test_mode() ) {
-			$this->test_mode        = true;
+	public function __construct( $mode = null ) {
+		$this->mode           = Helper::normalize_mode( $mode );
+		$this->test_mode      = Helper::MODE_SANDBOX === $this->mode;
+		$config               = Helper::get_mode_config( $this->mode );
+		$this->api_auth_url   = $config['auth_url'];
+		$this->api_base_url   = Helper::get_api_endpoint( $this->mode );
+		$this->api_webkit_url = $config['webkit_url'];
+
+		if ( $this->test_mode ) {
 			$this->bearer_token_key = '_lemonway_test_bearer_access_token';
-			$this->api_auth_url     = 'https://sandbox-api.lemonway.fr/oauth/api/v1/oauth/token';
 		}
-		$this->api_base_url   = Helper::get_api_endpoint();
-		$this->api_webkit_url = Helper::get_webkit_api_endpoint();
 	}
 
 	/**
@@ -114,10 +126,23 @@ class Api {
 		} elseif ( 'webkit' === $type ) {
 			$base_url = $this->api_webkit_url;
 		} else {
-			$base_url = trailingslashit( $this->api_base_url ) . $this->api_version;
+			$base_url = trailingslashit( (string) $this->api_base_url ) . $this->api_version;
+		}
+
+		if ( '' === trim( (string) $base_url ) ) {
+			return '';
 		}
 
 		return trailingslashit( $base_url ) . $path;
+	}
+
+	/**
+	 * Get the API mode for this client.
+	 *
+	 * @return string Either sandbox or live.
+	 */
+	public function get_mode(): string {
+		return $this->mode;
 	}
 
 	/**
@@ -128,7 +153,7 @@ class Api {
 	 * @since 1.0.0
 	 */
 	public function get_api_key(): string {
-		return Helper::get_api_key();
+		return Helper::get_api_key( $this->mode );
 	}
 
 	/**
@@ -160,7 +185,7 @@ class Api {
 		}
 
 		$headers['Authorization']  = 'Bearer ' . $access_token;
-		$headers['PSU-IP-Address'] = Helper::get_psu_ip_address();
+		$headers['PSU-IP-Address'] = Helper::get_psu_ip_address( $this->mode );
 
 		return array_merge( $headers, $this->additional_request_header );
 	}
@@ -205,6 +230,10 @@ class Api {
 			$args['body'] = $parsed_args['content_type_json'] ? wp_json_encode( $parsed_args['data'] ) : $parsed_args['data'];
 		}
 
+		if ( ! is_string( $parsed_args['url'] ) || '' === trim( $parsed_args['url'] ) ) {
+			return new WP_Error( 'lemonway_configuration_error', __( 'Lemonway API endpoint is not configured for this payment mode.', 'lemonway' ) );
+		}
+
 		$valid_methods = array( 'get', 'post', 'put', 'delete', 'patch' );
 		$method        = strtolower( $parsed_args['method'] );
 
@@ -236,7 +265,7 @@ class Api {
 
 		$status_code = wp_remote_retrieve_response_code( $response );
 
-		if ( ! in_array( $status_code, array( 200, 201, 202, 204 ), true ) ) {
+		if ( ! in_array( (int) $status_code, array( 200, 201, 202, 204 ), true ) ) {
 			$error_key = ! empty( $body['message'] ) ? $body['message'] : wp_remote_retrieve_response_message( $response );
 
 			return new WP_Error( 'lemonway_request_error', $this->error_message( $error_key ), array( 'lemonway_debug_id' => $debug_id ) );
@@ -257,8 +286,10 @@ class Api {
 	 * @since 1.0.0
 	 */
 	public function get_bearer_token() {
-		if ( get_transient( $this->bearer_token_key ) ) {
-			return get_transient( $this->bearer_token_key );
+		$access_token = get_transient( $this->bearer_token_key );
+
+		if ( false !== $access_token && '' !== $access_token ) {
+			return $access_token;
 		}
 
 		$access_token = $this->create_bearer_token();
@@ -321,10 +352,16 @@ class Api {
 			'Amount higher than your account balance' => __( 'Amount higher than your account balance', 'lemonway' ),
 		);
 
-		if ( $key !== null && array_key_exists( (string) $key, $errors ) ) {
-			return $errors[ (string) $key ];
+		if ( ! is_scalar( $key ) ) {
+			return __( 'An unknown error occurred.', 'lemonway' );
 		}
 
-		return is_string( $key ) && '' !== $key ? sanitize_text_field( $key ) : __( 'An unknown error occurred.', 'lemonway' );
+		$key = (string) $key;
+
+		if ( '' !== $key && array_key_exists( $key, $errors ) ) {
+			return $errors[ $key ];
+		}
+
+		return '' !== $key ? sanitize_text_field( $key ) : __( 'An unknown error occurred.', 'lemonway' );
 	}
 }

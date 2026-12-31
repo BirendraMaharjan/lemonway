@@ -11,7 +11,6 @@ namespace Lemonway\Gateway;
 
 use Lemonway\Api\Payment;
 use Lemonway\Api\Refund;
-use Lemonway\Api\Transaction;
 use Lemonway\Config\Plugin;
 use WC_Logger;
 use WC_Order;
@@ -48,29 +47,11 @@ class Lemonway extends WC_Payment_Gateway {
 	public static $log = false;
 
 	/**
-	 * Plugin metadata from the Plugin configuration.
+	 * Settings helper instance.
 	 *
-	 * @var array
+	 * @var Settings
 	 */
-	protected $plugin = array();
-
-	/**
-	 * Whether logging is enabled.
-	 *
-	 * @var bool
-	 */
-	protected $setting_lemonway = array();
-
-	/**
-	 * Lemonway settings defaults.
-	 *
-	 * @var array
-	 */
-	protected $default_instance = array(
-		'title'       => 'title',
-		'description' => 'description',
-		'enabled'     => 'enabled',
-	);
+	protected $setting_lemonway;
 
 	/**
 	 * Gateway method title (shown in the WooCommerce admin).
@@ -87,43 +68,19 @@ class Lemonway extends WC_Payment_Gateway {
 	public $method_description = '';
 
 	/**
-	 * Payment instance.
-	 *
-	 * @var Payment
-	 */
-	protected Payment $payment;
-
-	/**
-	 * Transaction instance.
-	 *
-	 * @var Transaction
-	 */
-	protected Transaction $transaction;
-
-	/**
-	 * Refund instance.
-	 *
-	 * @var Refund
-	 */
-	protected Refund $refund;
-
-	/**
 	 * Constructor for the payment gateway.
 	 *
 	 * @since 1.0.0
 	 */
 	public function __construct() {
-		$this->plugin           = \Lemonway\Config\Plugin::get_instance();
+		$plugin                 = Plugin::get_instance();
 		$this->setting_lemonway = new Settings();
-		$this->payment          = new Payment();
-		$this->transaction      = new Transaction();
-		$this->refund           = new Refund();
 
 		$this->id                 = 'lemonway-gateway';
 		$this->icon               = '';
 		$this->has_fields         = true;
-		$this->method_title       = $this->plugin->name();
-		$this->method_description = $this->plugin->description();
+		$this->method_title       = $plugin->name();
+		$this->method_description = $plugin->description();
 
 		$this->supports = array(
 			'products',
@@ -141,6 +98,8 @@ class Lemonway extends WC_Payment_Gateway {
 
 		add_action( 'wp_ajax_lemonway_applepay_process', array( $this, 'handle_lemonway_applepay' ) );
 		add_action( 'wp_ajax_nopriv_lemonway_applepay_process', array( $this, 'handle_lemonway_applepay' ) );
+
+		$this->init();
 	}
 
 	/**
@@ -166,7 +125,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 * @since 1.0.0
 	 */
 	public function get_order_payment_request_data() {
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_checkout_nonce' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_checkout_nonce' ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Invalid security token.', 'lemonway' ),
@@ -212,7 +171,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 * @since 1.0.0
 	 */
 	public function handle_lemonway_applepay() {
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_applepay_nonce' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['nonce'] ) ), 'lemonway_applepay_nonce' ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Invalid security token.', 'lemonway' ),
@@ -289,7 +248,9 @@ class Lemonway extends WC_Payment_Gateway {
 		$payer_last_name  = $order->get_billing_last_name();
 		$payer_name       = trim( $payer_first_name . ' ' . $payer_last_name );
 
-		$payment_data = isset( $post['rawPaymentResponsePaymentData'] ) ? $post['rawPaymentResponsePaymentData'] : '';
+		$payment_data = isset( $post['rawPaymentResponsePaymentData'] ) && ( is_array( $post['rawPaymentResponsePaymentData'] ) || is_string( $post['rawPaymentResponsePaymentData'] ) )
+			? $post['rawPaymentResponsePaymentData']
+			: '';
 		$new_data     = array(
 			'webkitToken'         => $webkit_token,
 			'merchantCheckoutUrl' => wc_get_checkout_url(),
@@ -299,7 +260,8 @@ class Lemonway extends WC_Payment_Gateway {
 			),
 		);
 
-		$result = $this->payment->apple_pay_resume( $new_data );
+		$payment = new Payment( Helper::get_order_payment_mode( $order ) );
+		$result  = $payment->apple_pay_resume( $new_data );
 
 		if ( is_wp_error( $result ) ) {
 			$error_message = sanitize_text_field( $result->get_error_message() );
@@ -349,29 +311,14 @@ class Lemonway extends WC_Payment_Gateway {
 	 * @since 1.0.0
 	 */
 	private function get_payments() {
-		$saved = (array) $this->get_option( 'payments', array() );
+		$payment_options = Helper::get_payment_method_options();
+		$ordered         = array();
 
-		$payment_options = array(
-			'card'      => __( 'Card', 'lemonway' ),
-			'paypal'    => __( 'PayPal', 'lemonway' ),
-			'paybybank' => __( 'Pay By Bank Transfer', 'lemonway' ),
-			'applepay'  => __( 'Apple Pay', 'lemonway' ),
-		);
-
-		if ( empty( $saved ) ) {
-			return $payment_options;
+		foreach ( Helper::get_ordered_payment_methods( true ) as $method ) {
+			$ordered[ $method ] = $payment_options[ $method ];
 		}
 
-		$ordered = array();
-
-		foreach ( $saved as $value ) {
-			if ( isset( $payment_options[ $value ] ) ) {
-				$ordered[ $value ] = $payment_options[ $value ];
-				unset( $payment_options[ $value ] );
-			}
-		}
-
-		return $ordered + $payment_options;
+		return $ordered;
 	}
 
 	/**
@@ -388,6 +335,94 @@ class Lemonway extends WC_Payment_Gateway {
 			}
 			self::$log->add( esc_html__( 'Lemonway', 'lemonway' ), $message );
 		}
+	}
+
+	/**
+	 * Generate sortable payment-method checkboxes.
+	 *
+	 * @param string $key  Field key.
+	 * @param array  $data Field data.
+	 *
+	 * @return string
+	 */
+	public function generate_lemonway_sortable_checkboxes_html( $key, $data ) {
+		$field_key = $this->get_field_key( $key );
+		$defaults  = array(
+			'title'             => '',
+			'disabled'          => false,
+			'class'             => '',
+			'css'               => '',
+			'type'              => 'lemonway_sortable_checkboxes',
+			'desc_tip'          => false,
+			'description'       => '',
+			'custom_attributes' => array(),
+			'options'           => array(),
+			'default'           => array(),
+		);
+
+		$data  = wp_parse_args( $data, $defaults );
+		$value = array_map( 'strval', (array) $this->get_option( $key, $data['default'] ) );
+
+		ob_start();
+		?>
+		<tr valign="top">
+			<th scope="row" class="titledesc">
+				<label for="<?php echo esc_attr( $field_key ); ?>"><?php echo wp_kses_post( $data['title'] ); ?> <?php echo $this->get_tooltip_html( $data ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_tooltip_html() returns sanitized help-tip markup. ?></label>
+			</th>
+			<td class="forminp">
+				<fieldset>
+					<legend class="screen-reader-text"><span><?php echo wp_kses_post( $data['title'] ); ?></span></legend>
+					<ul class="lemonway-sortable-payments" id="<?php echo esc_attr( $field_key ); ?>">
+						<?php foreach ( (array) $data['options'] as $option_key => $option_value ) : ?>
+							<li class="lemonway-sortable-payment-item">
+								<span class="lemonway-sortable-handle dashicons dashicons-menu" aria-hidden="true"></span>
+								<label for="<?php echo esc_attr( $field_key . '_' . $option_key ); ?>">
+									<input
+										type="checkbox"
+										name="<?php echo esc_attr( $field_key ); ?>[]"
+										id="<?php echo esc_attr( $field_key . '_' . $option_key ); ?>"
+										value="<?php echo esc_attr( $option_key ); ?>"
+										<?php checked( in_array( (string) $option_key, $value, true ), true ); ?>
+									/>
+									<?php echo esc_html( $option_value ); ?>
+								</label>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+					<?php echo $this->get_description_html( $data ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_description_html() sanitizes the description. ?>
+				</fieldset>
+			</td>
+		</tr>
+		<?php
+
+		return ob_get_clean();
+	}
+
+	/**
+	 * Validate sortable payment-method checkboxes while preserving their order.
+	 *
+	 * @param string $key   Field key.
+	 * @param mixed  $value Posted value.
+	 *
+	 * @return string[]
+	 */
+	public function validate_lemonway_sortable_checkboxes_field( $key, $value ) {
+		$options = Helper::get_payment_method_options();
+		$clean   = array();
+
+		if ( ! is_array( $value ) ) {
+			return $clean;
+		}
+
+		foreach ( $value as $method ) {
+			$method = sanitize_key( (string) $method );
+
+			if ( isset( $options[ $method ] ) && ! in_array( $method, $clean, true ) ) {
+				$clean[] = $method;
+			}
+		}
+
+		return $clean;
 	}
 
 	/**
@@ -427,7 +462,7 @@ class Lemonway extends WC_Payment_Gateway {
 			);
 		}
 
-		if ( $order->is_paid() || ( '' !== $order->get_payment_method() && Helper::get_gateway_id() !== $order->get_payment_method() ) ) {
+		if ( ! $order->needs_payment() || $order->is_paid() || ( '' !== $order->get_payment_method() && Helper::get_gateway_id() !== $order->get_payment_method() ) ) {
 			wc_add_notice( __( 'Payment error: This order cannot be paid.', 'lemonway' ), 'error' );
 
 			return array(
@@ -437,25 +472,34 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 
 		$process_result = false;
-		$payment_type   = ! empty( $_POST['lemonway_payment_type'] )
+		$payment_type   = isset( $_POST['lemonway_payment_type'] ) && is_string( $_POST['lemonway_payment_type'] )
 			? sanitize_text_field( wp_unslash( $_POST['lemonway_payment_type'] ) )
 			: '';
+
+		if ( 'applepay_session' === $payment_type ) {
+			$payment_type = 'applepay';
+		}
+
+		if ( ! in_array( $payment_type, Helper::get_checkout_payment_methods(), true ) ) {
+			wc_add_notice( __( 'Payment error: Please select a valid payment method.', 'lemonway' ), 'error' );
+
+			return array(
+				'result'   => 'failure',
+				'redirect' => false,
+			);
+		}
 
 		if ( $payment_type === 'paypal' ) {
 			$process_result = $this->paypal_process( $order_id );
 		} elseif ( $payment_type === 'card' ) {
 			$process_result = $this->card_process( $order_id );
-		} elseif ( $payment_type === 'applepay' || $payment_type === 'applepay_session' ) {
+		} elseif ( $payment_type === 'applepay' ) {
 			$process_result = $this->apple_pay_process( $order_id );
 		} elseif ( $payment_type === 'paybybank' ) {
 			$process_result = $this->paybybank_process( $order_id );
-		} elseif ( $payment_type === 'wire-transfer' ) {
-			$process_result = array(
-				'id' => 'wire-transfer-' . $order_id,
-			);
 		}
 
-		if ( is_wp_error( $process_result ) || empty( $process_result['id'] ) ) {
+		if ( is_wp_error( $process_result ) || ! is_array( $process_result ) || empty( $process_result['id'] ) ) {
 			$error_message = $process_result instanceof \WP_Error ? $process_result->get_error_message() : __( 'An unexpected error occurred.', 'lemonway' );
 
 			wc_add_notice( $error_message, 'error' );
@@ -467,15 +511,36 @@ class Lemonway extends WC_Payment_Gateway {
 			);
 		}
 
+		$required_response_fields = array(
+			'paypal'    => array( 'payPalOrderId', 'redirectionUrl' ),
+			'card'      => array( 'webKitToken' ),
+			'paybybank' => array( 'redirectUrl' ),
+			'applepay'  => array( 'session', 'webkitToken' ),
+		);
+
+		foreach ( isset( $required_response_fields[ $payment_type ] ) ? $required_response_fields[ $payment_type ] : array() as $response_field ) {
+			if ( empty( $process_result[ $response_field ] ) && '0' !== (string) ( $process_result[ $response_field ] ?? '' ) ) {
+				$error_message = __( 'An unexpected error occurred.', 'lemonway' );
+				wc_add_notice( $error_message, 'error' );
+
+				return array(
+					'result'   => 'failure',
+					'redirect' => false,
+					'messages' => '<ul class="woocommerce-error" role="alert"><li>' . esc_html( $error_message ) . '</li></ul>',
+				);
+			}
+		}
+
 		$order->update_status( 'pending', sprintf( /* translators: %s: Order ID */ __( 'Lemonway %1$s payment pending: Order #%2$s.', 'lemonway' ), esc_attr( $payment_type ), absint( $order_id ) ) );
 
 		$transaction_id = sanitize_text_field( $process_result['id'] );
+		$payment_mode   = Helper::get_order_payment_mode( $order );
 
 		$order->update_meta_data( 'lemonway_payment_return_data', $process_result );
-		$order->update_meta_data( Helper::get_order_transaction_id_key(), $transaction_id );
+		$order->update_meta_data( Helper::get_order_transaction_id_key( $payment_mode ), $transaction_id );
 		$this->add_lemonway_transaction_note( $order, $transaction_id );
 		$order->update_meta_data( 'lemonway_payment_type', $payment_type );
-		$order->update_meta_data( 'lemonway_payment_mode', Helper::get_payment_mode() );
+		$order->update_meta_data( 'lemonway_payment_mode', $payment_mode );
 
 		if ( $payment_type === 'card' && ! empty( $process_result['cardId'] ) ) {
 			$order->update_meta_data(
@@ -527,7 +592,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @since 1.0.0
 	 */
-	public function paypal_process( $order_id ) {
+	protected function paypal_process( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
 
@@ -560,7 +625,7 @@ class Lemonway extends WC_Payment_Gateway {
 				'shippingDiscount' => 0,
 				'discount'         => Helper::to_cents( $order->get_total_discount() ),
 			),
-			'items'           => $this->get_product_items_for_paypal( $order ),
+			'items'           => self::get_product_items_for_paypal( $order ),
 			'delivery'        => array(
 				'address'  => array(
 					'country'  => $order->get_billing_country(),
@@ -575,7 +640,7 @@ class Lemonway extends WC_Payment_Gateway {
 			),
 		);
 
-		return $this->payment->paypal( $data );
+		return ( new Payment( Helper::get_order_payment_mode( $order ) ) )->paypal( $data );
 	}
 
 	/**
@@ -588,7 +653,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @since 1.0.0
 	 */
-	public function get_payment_return_url( $order_id, $status = 'cancel' ) {
+	protected function get_payment_return_url( $order_id, $status = 'cancel' ) {
 		$order_id     = absint( $order_id );
 		$order        = wc_get_order( $order_id );
 		$allow_status = array( 'cancel', 'success', 'error' );
@@ -619,7 +684,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @since 1.0.0
 	 */
-	public static function get_product_items_for_paypal( \WC_Order $order ) {
+	protected static function get_product_items_for_paypal( \WC_Order $order ) {
 		$items = array();
 
 		foreach ( $order->get_items( 'line_item' ) as $key => $line_item ) {
@@ -655,7 +720,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @since 1.0.0
 	 */
-	public function card_process( $order_id ) {
+	protected function card_process( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
 
@@ -679,7 +744,7 @@ class Lemonway extends WC_Payment_Gateway {
 			'autoCommission' => false,
 		);
 
-		return $this->payment->web_init( $data );
+		return ( new Payment( Helper::get_order_payment_mode( $order ) ) )->web_init( $data );
 	}
 
 	/**
@@ -691,7 +756,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @since 1.0.0
 	 */
-	public function apple_pay_process( $order_id ) {
+	protected function apple_pay_process( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
 
@@ -718,7 +783,7 @@ class Lemonway extends WC_Payment_Gateway {
 			'autoCommission' => false,
 		);
 
-		return $this->payment->apple_pay_init( $data );
+		return ( new Payment( Helper::get_order_payment_mode( $order ) ) )->apple_pay_init( $data );
 	}
 
 	/**
@@ -730,7 +795,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @since 1.0.0
 	 */
-	public function paybybank_process( $order_id ) {
+	protected function paybybank_process( $order_id ) {
 		$order_id = absint( $order_id );
 		$order    = wc_get_order( $order_id );
 
@@ -746,7 +811,9 @@ class Lemonway extends WC_Payment_Gateway {
 			'PT' => 'Portugal',
 		);
 
-		$billing_country = isset( $_POST['billing_country'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) : 'DE';
+		$billing_country = isset( $_POST['billing_country'] ) && is_string( $_POST['billing_country'] )
+			? sanitize_text_field( wp_unslash( $_POST['billing_country'] ) )
+			: 'DE';
 
 		if ( ! array_key_exists( $billing_country, $available_countries ) ) {
 			$billing_country = 'DE';
@@ -768,7 +835,7 @@ class Lemonway extends WC_Payment_Gateway {
 			'autoCommission' => false,
 		);
 
-		return $this->payment->pay_by_bank_init( $data );
+		return ( new Payment( Helper::get_order_payment_mode( $order ) ) )->pay_by_bank_init( $data );
 	}
 
 	/**
@@ -814,7 +881,8 @@ class Lemonway extends WC_Payment_Gateway {
 			$refund_data['comment'] .= ' - ' . sanitize_text_field( $reason );
 		}
 
-		$result = $this->refund->refund( $transaction_id, $refund_data );
+		$refund = new Refund( Helper::get_order_payment_mode( $order ) );
+		$result = $refund->refund( $transaction_id, $refund_data );
 
 		if ( is_wp_error( $result ) ) {
 			return new \WP_Error( 'error', $result->get_error_message() );
@@ -868,7 +936,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @since 1.0.0
 	 */
-	public function add_lemonway_transaction_note( $order, $transaction_id ) {
+	protected function add_lemonway_transaction_note( $order, $transaction_id ) {
 		if ( ! $order instanceof WC_Order ) {
 			return;
 		}

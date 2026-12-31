@@ -12,6 +12,7 @@ namespace Lemonway\Frontend;
 
 use Lemonway\Config\Plugin;
 use Lemonway\Gateway\Handler;
+use Lemonway\Gateway\Helper;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -126,31 +127,40 @@ final class Frontend {
 			return;
 		}
 
-		if ( is_checkout_pay_page() || ( ! is_order_received_page() && is_checkout() ) ) {
+		$is_pay_page = is_checkout_pay_page();
+
+		if ( $is_pay_page || ( ! is_order_received_page() && is_checkout() ) ) {
 			global $wp;
 			$order_id  = isset( $wp->query_vars['order-pay'] ) ? absint( $wp->query_vars['order-pay'] ) : null;
 			$order_key = '';
 
 			if ( $order_id ) {
-				$order = wc_get_order( $order_id );
+				$order            = wc_get_order( $order_id );
+				$request_key      = isset( $_GET['key'] ) && is_string( $_GET['key'] )
+					? sanitize_text_field( wp_unslash( $_GET['key'] ) )
+					: '';
+				$is_allowed_order = $order instanceof \WC_Order && Helper::verify_order_access( $order, $request_key );
 
-				if ( $order instanceof \WC_Order ) {
-					$order_key = $order->get_order_key();
+				if ( ! $is_allowed_order ) {
+					return;
+				}
+
+				$order_key = $order->get_order_key();
+			}
+
+			$payments   = Helper::get_checkout_payment_methods();
+			$sdk_script = array(
+				'card'     => 'lemonway-card-sdk',
+				'applepay' => 'lemonway-applepay-sdk',
+				'paypal'   => 'lemonway-paypal-sdk',
+			);
+
+			foreach ( $sdk_script as $payment_method => $script_handle ) {
+				if ( in_array( $payment_method, $payments, true ) ) {
+					wp_enqueue_script( $script_handle );
 				}
 			}
 
-			$payments = \Lemonway\Gateway\Helper::get_settings( 'payments' );
-			$payments = is_array( $payments ) ? $payments : array();
-
-			if ( in_array( 'card', $payments, true ) ) {
-				wp_enqueue_script( 'lemonway-card-sdk' );
-			}
-			if ( in_array( 'applepay', $payments, true ) ) {
-				wp_enqueue_script( 'lemonway-applepay-sdk' );
-			}
-			if ( in_array( 'paypal', $payments, true ) ) {
-				wp_enqueue_script( 'lemonway-paypal-sdk' );
-			}
 			wp_enqueue_script( 'lemonway-checkout-payment' );
 
 			$data = array(
@@ -160,7 +170,7 @@ final class Frontend {
 				'nonce'                => wp_create_nonce( 'lemonway_checkout_nonce' ),
 				'capture_nonce'        => wp_create_nonce( 'lemonway_capture_nonce' ),
 				'applepay_nonce'       => wp_create_nonce( 'lemonway_applepay_nonce' ),
-				'is_checkout_pay_page' => is_checkout_pay_page(),
+				'is_checkout_pay_page' => $is_pay_page,
 				'order_id'             => $order_id,
 				'order_key'            => $order_key,
 				'ajaxurl'              => admin_url( 'admin-ajax.php' ),

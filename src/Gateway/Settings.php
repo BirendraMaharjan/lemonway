@@ -77,27 +77,7 @@ class Settings {
 	 * @since 1.0.0
 	 */
 	public function transactions_details( $post ) {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
-
-			return;
-		}
-
-		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
-
-		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
-
-			return;
-		}
-
-		$transaction_history = $order->get_meta( 'lemonway_payment_transactions_details' );
-
-		if ( ! empty( $transaction_history ) ) {
-			echo '<pre>' . esc_html( wp_json_encode( $transaction_history, JSON_PRETTY_PRINT ) ) . '</pre>';
-		} else {
-			echo '<p>' . esc_html__( 'No history available.', 'lemonway' ) . '</p>';
-		}
+		$this->render_history_meta_box( $post, 'lemonway_payment_transactions_details' );
 	}
 
 	/**
@@ -108,27 +88,56 @@ class Settings {
 	 * @since 1.0.0
 	 */
 	public function refund_details( $post ) {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
+		$this->render_history_meta_box( $post, 'lemonway_payment_refund_details' );
+	}
 
-			return;
-		}
-
-		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
+	/**
+	 * Render a stored Lemonway history meta box.
+	 *
+	 * @param WP_Post|WC_Order $post     Order post object.
+	 * @param string           $meta_key Meta key holding the history.
+	 *
+	 * @return void
+	 */
+	private function render_history_meta_box( $post, $meta_key ) {
+		$order = $this->get_order_for_meta_box( $post );
 
 		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
-
 			return;
 		}
 
-		$transaction_history = $order->get_meta( 'lemonway_payment_refund_details' );
+		$transaction_history = $order->get_meta( $meta_key );
 
 		if ( ! empty( $transaction_history ) ) {
 			echo '<pre>' . esc_html( wp_json_encode( $transaction_history, JSON_PRETTY_PRINT ) ) . '</pre>';
 		} else {
 			echo '<p>' . esc_html__( 'No history available.', 'lemonway' ) . '</p>';
 		}
+	}
+
+	/**
+	 * Validate the current admin user and resolve the order for a meta box.
+	 *
+	 * @param WP_Post|WC_Order $post Order post object.
+	 *
+	 * @return WC_Order|null Order when available and allowed, otherwise null.
+	 */
+	private function get_order_for_meta_box( $post ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
+
+			return null;
+		}
+
+		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
+
+		if ( ! $order instanceof \WC_Order ) {
+			echo '<p>' . esc_html__( 'No order found.', 'lemonway' ) . '</p>';
+
+			return null;
+		}
+
+		return $order;
 	}
 
 	/**
@@ -139,20 +148,17 @@ class Settings {
 	 * @since 1.0.0
 	 */
 	public function lemonway_details( $post ) {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			echo '<p>' . esc_html__( 'You do not have permission to view this.', 'lemonway' ) . '</p>';
+		$order = $this->get_order_for_meta_box( $post );
 
-			return;
-		}
-
-		$order = is_a( $post, 'WP_Post' ) ? wc_get_order( $post->ID ) : $post;
 		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'Order not found.', 'lemonway' ) . '</p>';
-
 			return;
 		}
 
-		$base_url = Helper::is_test_mode() ? 'https://sb-bo.lemonway.com' : 'https://dashboard.lemonway.com';
+		$order_mode = Helper::get_order_payment_mode( $order );
+		$base_url   = Helper::get_dashboard_url( $order_mode );
+		$mode_label = Helper::MODE_SANDBOX === $order_mode ? __( 'Sandbox', 'lemonway' ) : __( 'Live', 'lemonway' );
+
+		echo '<p>' . esc_html__( 'Mode:', 'lemonway' ) . ' <strong>' . esc_html( $mode_label ) . '</strong></p>';
 
 		$transaction_id = Helper::get_order_transaction_id_key_value( $order );
 
@@ -201,128 +207,117 @@ class Settings {
 			$webhook_url = add_query_arg( 'token', $webhook_secret, $webhook_url );
 		}
 
-		return array(
-			'enabled'                   => array(
+		$fields = array(
+			'enabled'      => array(
 				'title'   => __( 'Enable/Disable', 'lemonway' ),
 				'type'    => 'checkbox',
 				'default' => 'no',
 			),
-			'title'                     => array(
+			'title'        => array(
 				'title'       => __( 'Title', 'lemonway' ),
 				'type'        => 'safe_text',
 				'description' => __( 'This controls the title which the user sees during checkout.', 'lemonway' ),
 				'default'     => __( 'Lemonway Payment', 'lemonway' ),
 				'desc_tip'    => true,
 			),
-			'description'               => array(
+			'description'  => array(
 				'title'       => __( 'Description', 'lemonway' ),
 				'type'        => 'textarea',
 				'description' => __( 'Payment method description that the customer will see on your checkout.', 'lemonway' ),
 				'default'     => '',
 				'desc_tip'    => true,
 			),
-			'instructions'              => array(
+			'instructions' => array(
 				'title'       => __( 'Instructions', 'lemonway' ),
 				'type'        => 'textarea',
 				'description' => __( 'Instructions that will be added to the thank you page and emails.', 'lemonway' ),
 				'default'     => '',
 				'desc_tip'    => true,
 			),
-			'payments'                  => array(
+			'payments'     => array(
 				'title'       => __( 'Payments', 'lemonway' ),
-				'type'        => 'multiselect',
-				'description' => __( 'Select which payment methods to enable.', 'lemonway' ),
-				'desc_tip'    => true,
+				'type'        => 'lemonway_sortable_checkboxes',
+				'description' => __( 'Select enabled payment methods. Drag to reorder how they appear at checkout.', 'lemonway' ),
+				'desc_tip'    => false,
 				'default'     => array( 'card' ),
 				'options'     => $payments,
-				'class'       => 'wc-enhanced-select lemonway-sortable-select',
 			),
-			'test_mode'                 => array(
+			'test_mode'    => array(
 				'title' => __( 'Sandbox', 'lemonway' ),
 				'label' => __( 'Enable/Disable', 'lemonway' ),
 				'type'  => 'checkbox',
 			),
-			'live_title'                => array(
-				'title' => __( 'Live/Production Lemonway Details:', 'lemonway' ),
-				'type'  => 'title',
+		);
+
+		$fields['live_title'] = array(
+			'title' => __( 'Live/Production Lemonway Details:', 'lemonway' ),
+			'type'  => 'title',
+		);
+		$fields               = array_merge( $fields, $this->mode_fields() );
+
+		$fields['test_title'] = array(
+			'title' => __( 'Test/Sandbox Lemonway Details:', 'lemonway' ),
+			'type'  => 'title',
+		);
+		$fields               = array_merge( $fields, $this->mode_fields( 'test_' ) );
+
+		$fields['webhook_title']  = array(
+			'title'       => __( 'Webhooks', 'lemonway' ),
+			'type'        => 'title',
+			'description' => sprintf(
+				/* translators: %s: Lemonway webhook URL (with token when configured). */
+				__( 'Add this URL in Lemonway Dashboard → Developers → Notifications, then enable payment notifications: %s.', 'lemonway' ),
+				'<code>' . esc_html( $webhook_url ) . '</code>'
 			),
-			'psu_ip_address'            => array(
+		);
+		$fields['webhook_secret'] = array(
+			'title'       => __( 'Webhook Secret', 'lemonway' ),
+			'type'        => 'password',
+			'description' => __( 'Required shared secret. It is added to the URL above as ?token=... A strong secret is generated automatically when empty. You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended).', 'lemonway' ),
+			'default'     => $webhook_secret,
+			'desc_tip'    => true,
+		);
+
+		return $fields;
+	}
+
+	/**
+	 * Build the shared credential fields for a mode.
+	 *
+	 * @param string $prefix Setting key prefix: empty for live, test_ for sandbox.
+	 *
+	 * @return array
+	 */
+	private function mode_fields( $prefix = '' ) {
+		return array(
+			$prefix . 'psu_ip_address'       => array(
 				'title' => __( 'PSU-IP-Address', 'lemonway' ),
 				'type'  => 'safe_text',
 			),
-			'api_endpoint'              => array(
+			$prefix . 'api_endpoint'         => array(
 				'title' => __( 'API Endpoint', 'lemonway' ),
 				'type'  => 'safe_text',
 			),
-			'api_key'                   => array(
+			$prefix . 'api_key'              => array(
 				'title' => __( 'API Key', 'lemonway' ),
 				'type'  => 'password',
 			),
-			'technical_account_id'      => array(
+			$prefix . 'technical_account_id' => array(
 				'title'   => __( 'Technical Account Id', 'lemonway' ),
 				'type'    => 'safe_text',
 				'default' => 'MKP',
 			),
-			'paypal_client_id'          => array(
+			$prefix . 'paypal_client_id'     => array(
 				'title' => __( 'Paypal client Id', 'lemonway' ),
 				'type'  => 'textarea',
 			),
-			'site_title'                => array(
+			$prefix . 'site_title'           => array(
 				'title' => __( 'Site Name for Apple Pay', 'lemonway' ),
 				'type'  => 'safe_text',
 			),
-			'site_url'                  => array(
+			$prefix . 'site_url'             => array(
 				'title' => __( 'Site URL for Apple Pay', 'lemonway' ),
 				'type'  => 'safe_text',
-			),
-			'test_title'                => array(
-				'title' => __( 'Test/Sandbox Lemonway Details:', 'lemonway' ),
-				'type'  => 'title',
-			),
-			'test_psu_ip_address'       => array(
-				'title' => __( 'PSU-IP-Address', 'lemonway' ),
-				'type'  => 'safe_text',
-			),
-			'test_api_endpoint'         => array(
-				'title' => __( 'API Endpoint', 'lemonway' ),
-				'type'  => 'safe_text',
-			),
-			'test_api_key'              => array(
-				'title' => __( 'API Key', 'lemonway' ),
-				'type'  => 'password',
-			),
-			'test_technical_account_id' => array(
-				'title'   => __( 'Technical Account Id', 'lemonway' ),
-				'type'    => 'safe_text',
-				'default' => 'MKP',
-			),
-			'test_paypal_client_id'     => array(
-				'title' => __( 'Paypal client Id', 'lemonway' ),
-				'type'  => 'textarea',
-			),
-			'test_site_title'           => array(
-				'title' => __( 'Site Name for Apple Pay', 'lemonway' ),
-				'type'  => 'safe_text',
-			),
-			'test_site_url'             => array(
-				'title' => __( 'Site URL for Apple Pay', 'lemonway' ),
-				'type'  => 'safe_text',
-			),
-			'webhook_title'             => array(
-				'title'       => __( 'Webhooks', 'lemonway' ),
-				'type'        => 'title',
-				'description' => sprintf(
-					/* translators: %s: Lemonway webhook URL (with token when configured). */
-					__( 'Add this URL in Lemonway Dashboard → Developers → Notifications, then enable payment notifications: %s.', 'lemonway' ),
-					'<code>' . esc_html( $webhook_url ) . '</code>'
-				),
-			),
-			'webhook_secret'            => array(
-				'title'       => __( 'Webhook Secret', 'lemonway' ),
-				'type'        => 'password',
-				'description' => __( 'Required shared secret. It is added to the URL above as ?token=... A strong secret is generated automatically when empty. You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended).', 'lemonway' ),
-				'default'     => $webhook_secret,
-				'desc_tip'    => true,
 			),
 		);
 	}

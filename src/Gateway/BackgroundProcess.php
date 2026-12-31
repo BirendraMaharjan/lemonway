@@ -112,17 +112,19 @@ class BackgroundProcess {
 			return false;
 		}
 
+		$handler = new Handler();
+
 		foreach ( $orders as $order ) {
 			if ( ! $order instanceof WC_Order ) {
 				continue;
 			}
-			if ( $order->has_status( 'completed' ) || $order->has_status( 'processing' ) ) {
+			if ( $order->is_paid() || $order->has_status( array( 'completed', 'processing' ) ) ) {
 				continue;
 			}
 
 			$status = $order->get_meta( 'lemonway_transaction_payment_status' );
 
-			if ( $status === 'completed' || $status === 'canceled' ) {
+			if ( in_array( $status, array( Helper::STATUS_COMPLETED, Helper::STATUS_CANCELLED, Helper::STATUS_FAILED ), true ) ) {
 				continue;
 			}
 
@@ -132,7 +134,7 @@ class BackgroundProcess {
 				continue;
 			}
 
-			$transaction         = new Transaction();
+			$transaction         = new Transaction( Helper::get_order_payment_mode( $order ) );
 			$transaction_details = $transaction->retrieve( $lemonway_transaction_id );
 
 			if ( is_wp_error( $transaction_details ) ) {
@@ -175,7 +177,7 @@ class BackgroundProcess {
 				'payment-status-checking'
 			);
 
-			( new Handler() )->lemonway_payment_handle( $order );
+			$handler->lemonway_payment_handle( $order );
 		}
 
 		return true;

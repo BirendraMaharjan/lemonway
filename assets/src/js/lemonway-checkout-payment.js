@@ -1,5 +1,5 @@
 /**
- * Lemonway Payment Gateway Handler for WooCommerce yml
+ * Lemonway Payment Gateway Handler for WooCommerce
  *
  * Handles all frontend payment processing for Lemonway gateway including:
  * - Credit card payments via Hosted Fields
@@ -14,7 +14,8 @@
  * - Async payment processing with loading states
  * - Standard Apple Pay merchant validation flow
  *
- * @since 1.0.0
+ * @package Lemonway
+ * @since   1.0.0
  * @requires jQuery, WooCommerce checkout, Lemonway Hosted Fields SDK, PayPal SDK, Apple Pay API
  */
 
@@ -51,7 +52,6 @@ jQuery( function ( $ ) {
 		paymentType: 'card', //'card' | 'paypal' | 'paybybank' | applepay
 		paymentMethod: '',
 		orderSuccessRedirectUrl: '',
-		orderCancelRedirectUrl: '',
 		orderKey: '',
 		hostedFields: null,
 		isPaypalInitialized: false,
@@ -61,8 +61,6 @@ jQuery( function ( $ ) {
 		lemonwayWebkitToken: null,
 		applePaySession: null,
 		applePaymentRequest: null,
-		appleSession: null,
-		isPrefetching: false,
 
 		// -------------------------------------------------------------------------
 		// INIT
@@ -75,6 +73,8 @@ jQuery( function ( $ ) {
 			$( () => {
 				this.showLoadingState();
 				this.selectPaymentMethod();
+				this.onSubmit();
+				this.setupPaymentMethodListeners();
 
 				// Initialize immediately and on updates
 				const doInitialize = async () => {
@@ -113,11 +113,7 @@ jQuery( function ( $ ) {
 
 				await Promise.allSettled( initializers );
 
-
-				this.onSubmit();
-				this.updatePaymentUI();
-				this.setupPaymentMethodListeners();
-
+				this.selectPaymentMethod();
 			} catch ( error ) {
 				this.handleError( `${wc_checkout_params.i18n_checkout_error}` );
 				// eslint-disable-next-line no-console
@@ -207,16 +203,85 @@ jQuery( function ( $ ) {
 		 */
 		resetOrderData() {
 			this.orderSuccessRedirectUrl = '';
-			this.orderCancelRedirectUrl = '';
 			this.currentOrderId = '';
 			this.orderKey = '';
 			this.isProcessing = false;
 		},
 
 		/**
+		 * Convert an error message into a safe DOM fragment.
+		 *
+		 * @param {string} message - Error message (plain text or WooCommerce notice HTML).
+		 * @return {DocumentFragment} Sanitized nodes.
+		 */
+		sanitizeErrorMessage( message ) {
+			const template = document.createElement( 'template' );
+			template.innerHTML = message == null ? '' : String( message );
+			const allowedTags = new Set( [
+				'UL',
+				'LI',
+				'DIV',
+				'P',
+				'BR',
+				'STRONG',
+				'B',
+				'EM',
+				'SPAN',
+			] );
+			const allowedAttributes = new Set( [ 'class', 'role' ] );
+			const blockedTags = new Set( [
+				'SCRIPT',
+				'STYLE',
+				'IFRAME',
+				'OBJECT',
+				'EMBED',
+				'TEMPLATE',
+			] );
+
+			const clean = ( parent ) => {
+				Array.from( parent.childNodes ).forEach( ( node ) => {
+					if ( node.nodeType === Node.TEXT_NODE ) {
+						return;
+					}
+
+					if ( node.nodeType !== Node.ELEMENT_NODE ) {
+						node.remove();
+						return;
+					}
+
+					if ( ! allowedTags.has( node.tagName ) ) {
+						if ( blockedTags.has( node.tagName ) ) {
+							node.remove();
+							return;
+						}
+
+						clean( node );
+						while ( node.firstChild ) {
+							node.parentNode.insertBefore( node.firstChild, node );
+						}
+						node.remove();
+						return;
+					}
+
+					Array.from( node.attributes ).forEach( ( attribute ) => {
+						if ( ! allowedAttributes.has( attribute.name.toLowerCase() ) ) {
+							node.removeAttribute( attribute.name );
+						}
+					} );
+
+					clean( node );
+				} );
+			};
+
+			clean( template.content );
+
+			return template.content;
+		},
+
+		/**
 		 * Display an error notice at the top of the checkout form.
 		 *
-		 * @param {string} message - Error message (may contain HTML).
+		 * @param {string} message - Error message (plain text or WooCommerce notice HTML).
 		 */
 		handleError( message ) {
 			if ( this.isProcessing ) {
@@ -231,24 +296,20 @@ jQuery( function ( $ ) {
 
 			// Safely add new error message.
 			if ( $( this.checkoutForm ).length ) {
-				let content = message;
+				const content = this.sanitizeErrorMessage( message );
+				const $group = $(
+					'<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout"></div>'
+				);
 
-				// Create a temporary wrapper to parse the message as HTML
-				const temp = $( '<div>' ).html( message );
-
-				// Check for woocommerce-error class
-				if (
-					temp.find( '.woocommerce-error' ).length === 0 &&
-					! temp.is( '.woocommerce-error' )
-				) {
-					content = `<div class="woocommerce-error">${message}</div>`;
+				if ( content.querySelector( '.woocommerce-error' ) ) {
+					$group.append( content );
+				} else {
+					$group.append(
+						$( '<div class="woocommerce-error"></div>' ).append( content )
+					);
 				}
 
-				$( this.checkoutForm ).prepend( `
-					<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout">
-						${content}
-					</div>
-				` );
+				$( this.checkoutForm ).prepend( $group );
 
 				// Trigger validation.
 				$( this.checkoutForm )
@@ -259,7 +320,7 @@ jQuery( function ( $ ) {
 				this.scrollToError();
 			}
 
-			$( document.body ).trigger( 'checkout_error', [message] );
+			$( document.body ).trigger( 'checkout_error', [ message ] );
 		},
 
 		/**
@@ -346,21 +407,45 @@ jQuery( function ( $ ) {
 					this.selectPaymentMethod();
 				}
 			);
-
-			// Add country change listener
-			$( this.checkoutForm ).on( 'change', 'select#billing_country', () => {
-				//this.handleCountryChange();
-			} );
-		},
-
-		async handleCountryChange() {
-			this.showLoadingState();
-			await this.initialize();
-			this.hideLoadingState();
 		},
 		// -------------------------------------------------------------------------
 		// CARD (HOSTED FIELDS)
 		// -------------------------------------------------------------------------
+
+		/**
+		 * Wait for an SDK global to become available.
+		 *
+		 * @param {Function} isReady   Returns true when the SDK is ready.
+		 * @param {string}   message   Error message after the final attempt.
+		 * @param {Function} onTimeout Optional callback before rejecting.
+		 * @return {Promise<void>}
+		 */
+		waitFor( isReady, message, onTimeout ) {
+			return new Promise( ( resolve, reject ) => {
+				let retries = 0;
+				const maxRetries = 10;
+				const retryInterval = 500;
+
+				const check = () => {
+					if ( isReady() ) {
+						resolve();
+						return;
+					}
+
+					retries += 1;
+					if ( retries >= maxRetries ) {
+						if ( onTimeout ) {
+							onTimeout();
+						}
+						reject( new Error( message ) );
+					} else {
+						setTimeout( check, retryInterval );
+					}
+				};
+
+				check();
+			} );
+		},
 
 		/**
 		 * Initialize Lemonway Hosted Fields for card payments.
@@ -368,71 +453,50 @@ jQuery( function ( $ ) {
 		 * @return {Promise<void>}
 		 */
 		initializeCardFields() {
-			return new Promise( ( resolve, reject ) => {
-				let retries = 0;
-				const maxRetries = 10;
-				const retryInterval = 500; // milliseconds
+			return this.waitFor(
+				() =>
+					window.LwHostedFields &&
+					typeof window.LwHostedFields.findLabelFor === 'function',
+				'LwHostedFields not available.'
+			).then( () => {
+				this.isCardInitialized = true;
 
-				const checkCardFieldsReady = () => {
-					if (
-						window.LwHostedFields &&
-						typeof window.LwHostedFields.findLabelFor === 'function'
-					) {
-						this.isCardInitialized = true;
+				const style = `
+					#text { color: black; }
+					#text.invalid { color: red; }
+					#text.valid { font-weight: bolder; }
+				`;
 
-						const style = `
-                            #text { color: black; }
-                            #text.invalid { color: red; }
-                            #text.valid { font-weight: bolder; }
-                        `;
-
-						const config = {
-							server: {
-								webkitToken:
-									'Initialize via MoneyInWebInit API',
-							},
-							client: {
-								holderName: {
-									containerId: 'lemonway-card-holder-name',
-									placeHolder: 'Hans Müller',
-									style,
-								},
-								cardNumber: {
-									containerId: 'lemonway-card-number',
-									placeHolder: '4111 1111 1111 1111',
-									style,
-								},
-								expirationDate: {
-									containerId:
-										'lemonway-card-expiration-date',
-									placeHolder: 'MM/YY',
-									style,
-								},
-								cvv: {
-									containerId: 'lemonway-card-cvv',
-									placeHolder: '123',
-									style,
-								},
-							},
-						};
-
-						this.hostedFields = new LwHostedFields( config );
-						this.hostedFields.mount();
-
-						resolve();
-					} else {
-						retries ++;
-						if ( retries >= maxRetries ) {
-							/*$('.lemonway-payment-method-card').hide(); // disable the input
-							$('#lemonway-payment-type-paypal').trigger('click');*/
-							reject( new Error( 'LwHostedFields not available.' ) );
-						} else {
-							setTimeout( checkCardFieldsReady, retryInterval );
-						}
-					}
+				const config = {
+					server: {
+						webkitToken: 'Initialize via MoneyInWebInit API',
+					},
+					client: {
+						holderName: {
+							containerId: 'lemonway-card-holder-name',
+							placeHolder: 'Hans Müller',
+							style,
+						},
+						cardNumber: {
+							containerId: 'lemonway-card-number',
+							placeHolder: '4111 1111 1111 1111',
+							style,
+						},
+						expirationDate: {
+							containerId: 'lemonway-card-expiration-date',
+							placeHolder: 'MM/YY',
+							style,
+						},
+						cvv: {
+							containerId: 'lemonway-card-cvv',
+							placeHolder: '123',
+							style,
+						},
+					},
 				};
 
-				checkCardFieldsReady();
+				this.hostedFields = new LwHostedFields( config );
+				this.hostedFields.mount();
 			} );
 		},
 
@@ -519,48 +583,33 @@ jQuery( function ( $ ) {
 		 * @return {Promise<void>}
 		 */
 		initializePaypalButton() {
-			return new Promise( ( resolve, reject ) => {
-				let retries = 0;
-				const maxRetries = 10;
-				const retryInterval = 500;
-				const checkPaypalReady = () => {
-					if ( window.paypal && window.paypal.Buttons ) {
-						this.isPaypalInitialized = true;
+			return this.waitFor(
+				() => window.paypal && window.paypal.Buttons,
+				__( 'PayPal SDK not available.', 'lemonway' ),
+				() => $( this.paypalContainerSelector ).hide()
+			).then( () => {
+				this.isPaypalInitialized = true;
 
-						window.paypal
-						      .Buttons( {
-							      fundingSource: window.paypal.FUNDING.PAYPAL,
-							      createOrder: () => this.createPaypalOrder(),
-							      onApprove: ( data, actions ) => {
-								      this.isProcessing = true;
-								      this.approvePaypalPayment( actions );
-							      },
-							      onCancel: () => this.cancelPaypalPayment(),
-							      onError: ( error ) =>
-								      this.handlePaypalError( error )
-						      } )
-						      .render( this.paypalContainerSelector )
-						      .catch( ( error ) => {
-							      // eslint-disable-next-line no-console
-							      console.error(
-								      __( 'PayPal button render failed:', 'lemonw' ),
-								      error
-							      );
-						      } );
-
-						resolve();
-					} else {
-						retries ++;
-						if ( retries >= maxRetries ) {
-							$( this.paypalContainerSelector ).hide();
-							reject( new Error( __( 'PayPal SDK not available.', 'lemonway' ) ) );
-						} else {
-							setTimeout( checkPaypalReady, retryInterval );
-						}
-					}
-				};
-
-				checkPaypalReady();
+				window.paypal
+				      .Buttons( {
+					      fundingSource: window.paypal.FUNDING.PAYPAL,
+					      createOrder: () => this.createPaypalOrder(),
+					      onApprove: ( data, actions ) => {
+						      this.isProcessing = true;
+						      this.approvePaypalPayment( actions );
+					      },
+					      onCancel: () => this.cancelPaypalPayment(),
+					      onError: ( error ) =>
+						      this.handlePaypalError( error )
+				      } )
+				      .render( this.paypalContainerSelector )
+				      .catch( ( error ) => {
+					      // eslint-disable-next-line no-console
+					      console.error(
+						      __( 'PayPal button render failed:', 'lemonway' ),
+						      error
+					      );
+				      } );
 			} );
 		},
 
@@ -591,19 +640,16 @@ jQuery( function ( $ ) {
 		 * @param {Object} actions - PayPal actions (may include restart).
 		 * @return {Promise<void>}
 		 */
-		approvePaypalPayment( actions ) {
-			return new Promise( ( resolve ) => {
-				this.capturePayment(
+		async approvePaypalPayment( actions ) {
+			try {
+				await this.capturePayment(
 					this.currentOrderId,
 					this.orderSuccessRedirectUrl,
 					actions
-				)
-				    .then( resolve )
-				    .catch( ( error ) => {
-					    this.handleError( `${error.message}` );
-					    resolve();
-				    } );
-			} );
+				);
+			} catch ( error ) {
+				this.handleError( `${error.message}` );
+			}
 		},
 
 		/**
@@ -646,6 +692,11 @@ jQuery( function ( $ ) {
 		//
 		// -------------------------------------------------------------------------
 
+		/**
+		 * Fetch the Apple Pay payment request for the current cart.
+		 *
+		 * @return {Promise<Object>} Apple Pay payment request data.
+		 */
 		async getOrderPaymentRequestDate() {
 			const response = await $.ajax( {
 				url: lemonway_payment.ajaxurl,
@@ -682,22 +733,26 @@ jQuery( function ( $ ) {
 			this.applePaymentRequest = await this.getOrderPaymentRequestDate();
 
 			// Update payment request when checkout updates
-			$( 'body' ).on( 'updated_checkout', async () => {
-				this.applePaymentRequest = await this.getOrderPaymentRequestDate();
-			} );
+			$( 'body' )
+				.off( 'updated_checkout.lemonwayApplePay' )
+				.on( 'updated_checkout.lemonwayApplePay', async () => {
+					this.applePaymentRequest = await this.getOrderPaymentRequestDate();
+				} );
 
 			// Click handler
-			button.addEventListener( 'click', async () => {
-				if ( this.applePaySession ) {
-					console.warn( __( 'Apple Pay already active', 'lemonway' ) );
-					return;
-				}
+			$( button )
+				.off( 'click.lemonwayApplePay' )
+				.on( 'click.lemonwayApplePay', async () => {
+					if ( this.applePaySession ) {
+						console.warn( __( 'Apple Pay already active', 'lemonway' ) );
+						return;
+					}
 
-				this.isProcessing = true;
-				this.showLoadingState( true );
+					this.isProcessing = true;
+					this.showLoadingState( true );
 
-				this.startApplePaySession();
-			} );
+					this.startApplePaySession();
+				} );
 		},
 		/**
 		 * Start Apple Pay session
@@ -730,7 +785,7 @@ jQuery( function ( $ ) {
 
 						session.completeMerchantValidation( result.apple_session );
 					} else {
-						throw new Error( __( 'Failed to initialize Apple Pay', 'lemwonway' ) );
+						throw new Error( __( 'Failed to initialize Apple Pay', 'lemonway' ) );
 					}
 				} catch ( error ) {
 					session.abort();
@@ -782,11 +837,16 @@ jQuery( function ( $ ) {
 
 			session.oncancel = () => {
 				this.resetApplePayState();
-				this.handleError( __( 'Your payment has been cancelled.', 'lemwonay' ) );
+				this.handleError( __( 'Your payment has been cancelled.', 'lemonway' ) );
 			};
 
 			session.begin();
 		},
+		/**
+		 * Reset the active Apple Pay session reference.
+		 *
+		 * @return {void}
+		 */
 		resetApplePayState() {
 			this.applePaySession = null;
 		},
@@ -844,7 +904,6 @@ jQuery( function ( $ ) {
 
 			if ( response.result === 'success' ) {
 				this.orderSuccessRedirectUrl = response.success_redirect;
-				this.orderCancelRedirectUrl = response.cancel_redirect;
 				this.currentOrderId = response.order_id;
 				this.orderKey =
 					response.order_key ||
