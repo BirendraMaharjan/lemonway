@@ -34,7 +34,8 @@ class Settings {
 	 */
 	public function init() {
 		add_action( 'add_meta_boxes', array( $this, 'meta_box' ) );
-		Helper::ensure_webhook_secret();
+		Helper::ensure_webhook_secret( Helper::MODE_LIVE );
+		Helper::ensure_webhook_secret( Helper::MODE_SANDBOX );
 	}
 
 	/**
@@ -200,12 +201,10 @@ class Settings {
 	 * @since 1.0.0
 	 */
 	public function fields( $payments ) {
-		$webhook_url    = Helper::get_webhook_url();
-		$webhook_secret = Helper::get_webhook_secret();
-
-		if ( '' !== $webhook_secret ) {
-			$webhook_url = add_query_arg( 'token', $webhook_secret, $webhook_url );
-		}
+		$live_webhook_secret    = Helper::get_webhook_secret( Helper::MODE_LIVE );
+		$sandbox_webhook_secret = Helper::get_webhook_secret( Helper::MODE_SANDBOX );
+		$live_webhook_url       = $this->get_webhook_url_with_token( Helper::MODE_LIVE );
+		$sandbox_webhook_url    = $this->get_webhook_url_with_token( Helper::MODE_SANDBOX );
 
 		$fields = array(
 			'enabled'      => array(
@@ -243,9 +242,11 @@ class Settings {
 				'options'     => $payments,
 			),
 			'test_mode'    => array(
-				'title' => __( 'Sandbox', 'lemonway' ),
-				'label' => __( 'Enable/Disable', 'lemonway' ),
-				'type'  => 'checkbox',
+				'title'       => __( 'Sandbox Mode', 'lemonway' ),
+				'label'       => __( 'Enable Sandbox Mode', 'lemonway' ),
+				'type'        => 'checkbox',
+				'description' => __( 'Enable to use the test/sandbox credentials and Lemonway sandbox environment. Disable to use the live/production credentials and environment.', 'lemonway' ),
+				'desc_tip'    => false,
 			),
 		);
 
@@ -261,24 +262,50 @@ class Settings {
 		);
 		$fields               = array_merge( $fields, $this->mode_fields( 'test_' ) );
 
-		$fields['webhook_title']  = array(
+		$fields['webhook_title']       = array(
 			'title'       => __( 'Webhooks', 'lemonway' ),
 			'type'        => 'title',
 			'description' => sprintf(
-				/* translators: %s: Lemonway webhook URL (with token when configured). */
-				__( 'Add this URL in Lemonway Dashboard → Developers → Notifications, then enable payment notifications: %s.', 'lemonway' ),
-				'<code>' . esc_html( $webhook_url ) . '</code>'
+				/* translators: %1$s: Live webhook URL, %2$s: Sandbox webhook URL. */
+				__( 'Add the matching URL in Lemonway Dashboard → Developers → Notifications, then enable payment notifications.<br><strong>Live/Production:</strong> %1$s<br><strong>Test/Sandbox:</strong> %2$s', 'lemonway' ),
+				'<code>' . esc_html( $live_webhook_url ) . '</code>',
+				'<code>' . esc_html( $sandbox_webhook_url ) . '</code>'
 			),
 		);
-		$fields['webhook_secret'] = array(
-			'title'       => __( 'Webhook Secret', 'lemonway' ),
+		$fields['webhook_secret']      = array(
+			'title'       => __( 'Live Webhook Secret', 'lemonway' ),
 			'type'        => 'password',
-			'description' => __( 'Required shared secret. It is added to the URL above as ?token=... A strong secret is generated automatically when empty. You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended).', 'lemonway' ),
-			'default'     => $webhook_secret,
+			'description' => __( 'Required shared secret for the live webhook URL. It is added to the URL above as ?token=... A strong secret is generated automatically when empty. You can also define LEMONWAY_WEBHOOK_SECRET in wp-config.php (recommended).', 'lemonway' ),
+			'default'     => $live_webhook_secret,
+			'desc_tip'    => true,
+		);
+		$fields['test_webhook_secret'] = array(
+			'title'       => __( 'Sandbox Webhook Secret', 'lemonway' ),
+			'type'        => 'password',
+			'description' => __( 'Required shared secret for the sandbox webhook URL. It is added to the URL above as ?token=... A strong secret is generated automatically when empty. You can also define LEMONWAY_SANDBOX_WEBHOOK_SECRET in wp-config.php (recommended).', 'lemonway' ),
+			'default'     => $sandbox_webhook_secret,
 			'desc_tip'    => true,
 		);
 
 		return $fields;
+	}
+
+	/**
+	 * Build the webhook URL for a mode with its token query argument.
+	 *
+	 * @param string $mode Payment mode.
+	 *
+	 * @return string Webhook URL including token when configured.
+	 */
+	private function get_webhook_url_with_token( $mode ) {
+		$webhook_url    = Helper::get_webhook_url( $mode );
+		$webhook_secret = Helper::get_webhook_secret( $mode );
+
+		if ( '' !== $webhook_secret ) {
+			$webhook_url = add_query_arg( 'token', $webhook_secret, $webhook_url );
+		}
+
+		return $webhook_url;
 	}
 
 	/**
@@ -303,13 +330,20 @@ class Settings {
 				'type'  => 'password',
 			),
 			$prefix . 'technical_account_id' => array(
-				'title'   => __( 'Technical Account Id', 'lemonway' ),
-				'type'    => 'safe_text',
-				'default' => 'MKP',
+				'title' => __( 'Technical Account Id', 'lemonway' ),
+				'type'  => 'safe_text',
 			),
 			$prefix . 'paypal_client_id'     => array(
-				'title' => __( 'Paypal client Id', 'lemonway' ),
-				'type'  => 'textarea',
+				'title'       => __( 'PayPal Client ID', 'lemonway' ),
+				'type'        => 'safe_text',
+				'description' => __( 'PayPal Client ID supplied for this mode.', 'lemonway' ),
+				'desc_tip'    => true,
+			),
+			$prefix . 'paypal_merchant_id'   => array(
+				'title'       => __( 'PayPal Merchant ID', 'lemonway' ),
+				'type'        => 'safe_text',
+				'description' => __( 'PayPal Merchant ID supplied for this mode. Leave empty to omit merchant-id from the PayPal SDK URL.', 'lemonway' ),
+				'desc_tip'    => true,
 			),
 			$prefix . 'site_title'           => array(
 				'title' => __( 'Site Name for Apple Pay', 'lemonway' ),

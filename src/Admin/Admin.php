@@ -60,17 +60,105 @@ final class Admin {
 		}
 
 		wp_enqueue_script( 'jquery-ui-sortable' );
-		wp_add_inline_script(
-			'jquery-ui-sortable',
-			'jQuery(function($){$(".lemonway-sortable-payments").sortable({items:"> li",handle:".lemonway-sortable-handle",axis:"y",tolerance:"pointer"});});'
-		);
+		wp_add_inline_script( 'jquery-ui-sortable', $this->get_settings_inline_script() );
 
 		wp_register_style( 'lemonway-admin-settings', false, array(), '1.0.0' );
 		wp_enqueue_style( 'lemonway-admin-settings' );
-		wp_add_inline_style(
-			'lemonway-admin-settings',
-			'.lemonway-sortable-payments{list-style:none;margin:0;padding:0;max-width:420px}.lemonway-sortable-payments li{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:0 0 6px;background:#fff;border:1px solid #dcdcde;border-radius:4px}.lemonway-sortable-payments label{display:flex;align-items:center;gap:6px;flex:1;margin:0;cursor:pointer}.lemonway-sortable-handle{color:#787c82;cursor:move}.lemonway-sortable-payments .ui-sortable-helper{box-shadow:0 2px 8px rgba(0,0,0,.15)}'
-		);
+		wp_add_inline_style( 'lemonway-admin-settings', $this->get_settings_inline_style() );
+	}
+
+	/**
+	 * Build inline JavaScript for the gateway settings screen.
+	 *
+	 * Enables payment-method sorting and shows only the credential fields
+	 * belonging to the currently selected mode.
+	 *
+	 * @return string Inline JavaScript.
+	 */
+	private function get_settings_inline_script(): string {
+		$script = <<<'JS'
+jQuery( function ( $ ) {
+	var fieldPrefix = 'woocommerce_lemonway-gateway_';
+	var liveFields = [
+		'live_title',
+		'psu_ip_address',
+		'api_endpoint',
+		'api_key',
+		'technical_account_id',
+		'paypal_client_id',
+		'paypal_merchant_id',
+		'site_title',
+		'site_url'
+	];
+	var sandboxFields = [
+		'test_title',
+		'test_psu_ip_address',
+		'test_api_endpoint',
+		'test_api_key',
+		'test_technical_account_id',
+		'test_paypal_client_id',
+		'test_paypal_merchant_id',
+		'test_site_title',
+		'test_site_url'
+	];
+
+	$( '.lemonway-sortable-payments' ).sortable( {
+		items: '> li',
+		handle: '.lemonway-sortable-handle',
+		axis: 'y',
+		tolerance: 'pointer'
+	} );
+
+	var $sandboxToggle = $( '#' + fieldPrefix + 'test_mode' );
+
+	if ( $sandboxToggle.length ) {
+		var toggleField = function ( fieldKey, visible ) {
+			var $field = $( '#' + fieldPrefix + fieldKey );
+
+			if ( ! $field.length ) {
+				return;
+			}
+
+			if ( 'H3' === $field.prop( 'tagName' ) ) {
+				$field.toggleClass( 'lemonway-mode-hidden', ! visible );
+			} else {
+				$field.closest( 'tr' ).toggleClass( 'lemonway-mode-hidden', ! visible );
+			}
+		};
+
+		var updateModeFields = function () {
+			var sandboxEnabled = $sandboxToggle.is( ':checked' );
+
+			liveFields.forEach( function ( fieldKey ) {
+				toggleField( fieldKey, ! sandboxEnabled );
+			} );
+
+			sandboxFields.forEach( function ( fieldKey ) {
+				toggleField( fieldKey, sandboxEnabled );
+			} );
+		};
+
+		$sandboxToggle.on( 'change', updateModeFields );
+		updateModeFields();
+	}
+} );
+JS;
+
+		return $script;
+	}
+
+	/**
+	 * Build inline CSS for the gateway settings screen.
+	 *
+	 * @return string Inline CSS.
+	 */
+	private function get_settings_inline_style(): string {
+		return '.lemonway-mode-hidden{display:none!important}'
+			. '.lemonway-sortable-payments{list-style:none;margin:0;padding:0;max-width:420px}'
+			. '.lemonway-sortable-payments li{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:0 0 6px;background:#fff;border:1px solid #dcdcde;border-radius:4px}'
+			. '.lemonway-sortable-payments label{display:flex;align-items:center;gap:6px;flex:1;margin:0;cursor:pointer}'
+			. '.lemonway-sortable-handle{color:#787c82;cursor:move}'
+			. '.lemonway-sortable-payments .ui-sortable-helper{box-shadow:0 2px 8px rgba(0,0,0,.15)}';
 	}
 
 	/**

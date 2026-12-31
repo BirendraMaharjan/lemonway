@@ -43,16 +43,16 @@ class Webhook {
 	 * @since 1.0.0
 	 */
 	public function init() {
-		add_action( 'rest_api_init', array( $this, 'register_route' ) );
-		add_action( 'lemonway_process_webhook', array( $this, 'process' ) );
+		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		add_action( 'lemonway_process_webhook', array( $this, 'process' ), 10, 2 );
 	}
 
 	/**
-	 * Register the public REST endpoint used by Lemonway.
+	 * Register the public REST endpoints used by Lemonway for each mode.
 	 *
 	 * @since 1.0.0
 	 */
-	public function register_route() {
+	public function register_routes() {
 		register_rest_route(
 			'lemonway/v1',
 			'/webhook',
@@ -62,10 +62,20 @@ class Webhook {
 				'permission_callback' => '__return_true',
 			)
 		);
+
+		register_rest_route(
+			'lemonway/v1',
+			'/webhook/sandbox',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'receive_sandbox' ),
+				'permission_callback' => '__return_true',
+			)
+		);
 	}
 
 	/**
-	 * Receive a webhook, validate it and queue the real work.
+	 * Receive a live webhook, validate it and queue the real work.
 	 *
 	 * @param WP_REST_Request $request Incoming request.
 	 *
@@ -74,11 +84,41 @@ class Webhook {
 	 * @since 1.0.0
 	 */
 	public function receive( WP_REST_Request $request ) {
-		$secret = Helper::ensure_webhook_secret();
+		return $this->receive_for_mode( $request, Helper::MODE_LIVE );
+	}
+
+	/**
+	 * Receive a sandbox webhook, validate it and queue the real work.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 *
+	 * @return WP_REST_Response
+	 *
+	 * @since 1.0.0
+	 */
+	public function receive_sandbox( WP_REST_Request $request ) {
+		return $this->receive_for_mode( $request, Helper::MODE_SANDBOX );
+	}
+
+	/**
+	 * Receive a webhook for a specific mode, validate it and queue the real work.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @param string          $mode    Payment mode for the endpoint.
+	 *
+	 * @return WP_REST_Response
+	 *
+	 * @since 1.0.0
+	 */
+	private function receive_for_mode( WP_REST_Request $request, $mode ) {
+		$secret = Helper::ensure_webhook_secret( $mode );
 
 		if ( '' === $secret ) {
 			Helper::log(
-				array( 'Message' => 'Webhook secret is not configured; request rejected.' ),
+				array(
+					'Message' => 'Webhook secret is not configured; request rejected.',
+					'Mode'    => $mode,
+				),
 				'Webhook',
 				'warning',
 				'webhook'
@@ -89,7 +129,10 @@ class Webhook {
 
 		if ( ! $this->is_authorized( $request, $secret ) ) {
 			Helper::log(
-				array( 'Message' => 'Rejected webhook with an invalid token.' ),
+				array(
+					'Message' => 'Rejected webhook with an invalid token.',
+					'Mode'    => $mode,
+				),
 				'Webhook',
 				'warning',
 				'webhook'
@@ -120,13 +163,14 @@ class Webhook {
 			array(
 				'Payload' => $payload,
 				'IP'      => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+				'Mode'    => $mode,
 			),
 			'Webhook',
 			'info',
 			'webhook'
 		);
 
-		$key = 'lemonway_webhook_' . md5( (string) wp_json_encode( $payload ) );
+		$key = 'lemonway_webhook_' . md5( $mode . '|' . (string) wp_json_encode( $payload ) );
 
 		if ( get_transient( $key ) ) {
 			return new WP_REST_Response(
@@ -140,7 +184,7 @@ class Webhook {
 
 		set_transient( $key, 1, 5 * MINUTE_IN_SECONDS );
 
-		wp_schedule_single_event( time() + 1, 'lemonway_process_webhook', array( $payload ) );
+		wp_schedule_single_event( time() + 1, 'lemonway_process_webhook', array( $payload, $mode ) );
 
 		return new WP_REST_Response( array( 'success' => true ), 200 );
 	}
@@ -148,21 +192,23 @@ class Webhook {
 	/**
 	 * Process a queued webhook payload.
 	 *
-	 * @param array $payload Decoded webhook payload.
+	 * @param array  $payload Decoded webhook payload.
+	 * @param string $mode    Payment mode for the webhook.
 	 *
 	 * @since 1.0.0
 	 */
-	public function process( $payload ) {
+	public function process( $payload, $mode = Helper::MODE_LIVE ) {
 		if ( ! is_array( $payload ) ) {
 			return;
 		}
 
+		$mode     = Helper::normalize_mode( $mode );
 		$category = isset( $payload['NotifCategory'] )
 			? sanitize_text_field( (string) $payload['NotifCategory'] )
 			: '';
 
 		if ( in_array( $category, self::PAYMENT_CATEGORIES, true ) ) {
-			$this->refresh_payment( $payload );
+			$this->refresh_payment( $payload, $mode );
 
 			return;
 		}
@@ -171,6 +217,7 @@ class Webhook {
 			array(
 				'Message'  => 'Ignoring unknown webhook category.',
 				'Category' => $category,
+				'Mode'     => $mode,
 			),
 			'Webhook',
 			'info',
@@ -181,11 +228,12 @@ class Webhook {
 	/**
 	 * Refresh an order's payment state from the API.
 	 *
-	 * @param array $payload Webhook payload.
+	 * @param array  $payload Webhook payload.
+	 * @param string $mode    Payment mode for the webhook.
 	 *
 	 * @since 1.0.0
 	 */
-	private function refresh_payment( $payload ) {
+	private function refresh_payment( $payload, $mode ) {
 		if ( ! function_exists( 'wc_get_orders' ) ) {
 			return;
 		}
@@ -194,13 +242,13 @@ class Webhook {
 		$order_ids  = array();
 
 		foreach ( $candidates as $transaction_id ) {
-			foreach ( $this->find_orders_by_transaction_id( $transaction_id ) as $order_id ) {
+			foreach ( $this->find_orders_by_transaction_id( $transaction_id, $mode ) as $order_id ) {
 				$order_ids[ (int) $order_id ] = (int) $order_id;
 			}
 		}
 
 		if ( empty( $order_ids ) ) {
-			$order_id = $this->find_order_from_reference( $payload );
+			$order_id = $this->find_order_from_reference( $payload, $mode );
 
 			if ( $order_id ) {
 				$order_ids[ $order_id ] = $order_id;
@@ -213,6 +261,7 @@ class Webhook {
 					'Message'    => 'No order found for payment webhook.',
 					'Category'   => isset( $payload['NotifCategory'] ) ? sanitize_text_field( (string) $payload['NotifCategory'] ) : '',
 					'Candidates' => $candidates,
+					'Mode'       => $mode,
 				),
 				'Webhook',
 				'info',
@@ -228,28 +277,27 @@ class Webhook {
 	}
 
 	/**
-	 * Find orders linked to a Lemonway transaction ID.
+	 * Find orders linked to a Lemonway transaction ID for a mode.
 	 *
 	 * @param string $transaction_id Lemonway transaction ID.
+	 * @param string $mode           Payment mode.
 	 *
 	 * @return array Order IDs.
 	 *
 	 * @since 1.0.0
 	 */
-	private function find_orders_by_transaction_id( $transaction_id ) {
+	private function find_orders_by_transaction_id( $transaction_id, $mode ) {
 		if ( '' === $transaction_id || ! function_exists( 'wc_get_orders' ) ) {
 			return array();
 		}
 
-		$meta_query = array( 'relation' => 'OR' );
-
-		foreach ( array( true, false ) as $test_mode ) {
-			$meta_query[] = array(
-				'key'     => Helper::get_order_transaction_id_key( $test_mode ),
+		$meta_query = array(
+			array(
+				'key'     => Helper::get_order_transaction_id_key( $mode ),
 				'value'   => $transaction_id,
 				'compare' => '=',
-			);
-		}
+			),
+		);
 
 		$orders = wc_get_orders(
 			array(
@@ -263,15 +311,16 @@ class Webhook {
 	}
 
 	/**
-	 * Try to resolve an order from a payment reference / external ID.
+	 * Try to resolve an order from a payment reference / external ID for a mode.
 	 *
-	 * @param array $payload Webhook payload.
+	 * @param array  $payload Webhook payload.
+	 * @param string $mode    Payment mode.
 	 *
 	 * @return int Order ID, or 0 when not found.
 	 *
 	 * @since 1.0.0
 	 */
-	private function find_order_from_reference( $payload ) {
+	private function find_order_from_reference( $payload, $mode ) {
 		if ( ! function_exists( 'wc_get_order' ) ) {
 			return 0;
 		}
@@ -286,7 +335,7 @@ class Webhook {
 			if ( preg_match( '/^(\d+)(?:-|$)/', $reference, $matches ) ) {
 				$order = wc_get_order( (int) $matches[1] );
 
-				if ( $order ) {
+				if ( $order && Helper::get_order_payment_mode( $order ) === $mode ) {
 					return (int) $order->get_id();
 				}
 			}

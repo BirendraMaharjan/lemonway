@@ -659,17 +659,19 @@ class Handler {
 	 * @since 1.0.0
 	 */
 	public static function get_paypal_sdk_url() {
-		$config = Helper::get_mode_config();
-
-		$paypal_js_sdk_url = add_query_arg(
-			array(
-				'client-id'   => Helper::get_paypal_client_id(),
-				'merchant-id' => $config['paypal_merchant_id'],
-				'currency'    => get_woocommerce_currency(),
-				'intent'      => 'capture',
-			),
-			$config['paypal_sdk_url']
+		$config      = Helper::get_mode_config();
+		$args        = array(
+			'client-id' => Helper::get_paypal_client_id(),
+			'currency'  => get_woocommerce_currency(),
+			'intent'    => 'capture',
 		);
+		$merchant_id = Helper::get_paypal_merchant_id();
+
+		if ( '' !== $merchant_id ) {
+			$args['merchant-id'] = $merchant_id;
+		}
+
+		$paypal_js_sdk_url = add_query_arg( $args, $config['paypal_sdk_url'] );
 
 		return esc_url_raw( $paypal_js_sdk_url );
 	}

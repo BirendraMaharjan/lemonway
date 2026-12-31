@@ -101,21 +101,19 @@ class Helper {
 
 		if ( self::MODE_SANDBOX === $mode ) {
 			$config = array(
-				'mode'               => self::MODE_SANDBOX,
-				'auth_url'           => 'https://sandbox-api.lemonway.fr/oauth/api/v1/oauth/token',
-				'webkit_url'         => 'https://sandbox-webkit.lemonway.fr',
-				'dashboard_url'      => 'https://sb-bo.lemonway.com',
-				'paypal_sdk_url'     => 'https://www.sandbox.paypal.com/sdk/js',
-				'paypal_merchant_id' => 'LR8FJ9ETQ5YC6',
+				'mode'           => self::MODE_SANDBOX,
+				'auth_url'       => 'https://sandbox-api.lemonway.fr/oauth/api/v1/oauth/token',
+				'webkit_url'     => 'https://sandbox-webkit.lemonway.fr',
+				'dashboard_url'  => 'https://sb-bo.lemonway.com',
+				'paypal_sdk_url' => 'https://www.sandbox.paypal.com/sdk/js',
 			);
 		} else {
 			$config = array(
-				'mode'               => self::MODE_LIVE,
-				'auth_url'           => 'https://auth.lemonway.com/oauth/api/v1/oauth/token',
-				'webkit_url'         => 'https://webkit.lemonway.fr',
-				'dashboard_url'      => 'https://dashboard.lemonway.com',
-				'paypal_sdk_url'     => 'https://www.paypal.com/sdk/js',
-				'paypal_merchant_id' => 'KCTDS29WU63AG',
+				'mode'           => self::MODE_LIVE,
+				'auth_url'       => 'https://auth.lemonway.com/oauth/api/v1/oauth/token',
+				'webkit_url'     => 'https://webkit.lemonway.fr',
+				'dashboard_url'  => 'https://dashboard.lemonway.com',
+				'paypal_sdk_url' => 'https://www.paypal.com/sdk/js',
 			);
 		}
 
@@ -333,13 +331,27 @@ class Helper {
 	}
 
 	/**
-	 * Get the shared secret used to authenticate Lemonway webhooks.
+	 * Get the shared secret used to authenticate Lemonway webhooks for a mode.
+	 *
+	 * @param string|null $mode Optional mode. Defaults to live.
 	 *
 	 * @return string Webhook secret, or an empty string when not configured.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function get_webhook_secret() {
+	public static function get_webhook_secret( $mode = self::MODE_LIVE ) {
+		$mode = self::normalize_mode( $mode );
+
+		if ( self::MODE_SANDBOX === $mode ) {
+			if ( defined( 'LEMONWAY_SANDBOX_WEBHOOK_SECRET' ) && LEMONWAY_SANDBOX_WEBHOOK_SECRET ) {
+				return (string) LEMONWAY_SANDBOX_WEBHOOK_SECRET;
+			}
+
+			$settings = static::get_settings();
+
+			return ! empty( $settings['test_webhook_secret'] ) ? (string) $settings['test_webhook_secret'] : '';
+		}
+
 		if ( defined( 'LEMONWAY_WEBHOOK_SECRET' ) && LEMONWAY_WEBHOOK_SECRET ) {
 			return (string) LEMONWAY_WEBHOOK_SECRET;
 		}
@@ -350,14 +362,17 @@ class Helper {
 	}
 
 	/**
-	 * Return the webhook secret, generating and storing one when necessary.
+	 * Return the webhook secret for a mode, generating and storing one when necessary.
+	 *
+	 * @param string|null $mode Optional mode. Defaults to live.
 	 *
 	 * @return string Webhook secret.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function ensure_webhook_secret() {
-		$secret = self::get_webhook_secret();
+	public static function ensure_webhook_secret( $mode = self::MODE_LIVE ) {
+		$mode   = self::normalize_mode( $mode );
+		$secret = self::get_webhook_secret( $mode );
 
 		if ( '' !== $secret ) {
 			return $secret;
@@ -369,8 +384,13 @@ class Helper {
 			$settings = array();
 		}
 
-		$secret                     = wp_generate_password( 48, false, false );
-		$settings['webhook_secret'] = $secret;
+		$secret = wp_generate_password( 48, false, false );
+
+		if ( self::MODE_SANDBOX === $mode ) {
+			$settings['test_webhook_secret'] = $secret;
+		} else {
+			$settings['webhook_secret'] = $secret;
+		}
 
 		update_option( 'woocommerce_' . self::get_gateway_id() . '_settings', $settings, false );
 
@@ -380,12 +400,17 @@ class Helper {
 	/**
 	 * Get the public URL Lemonway should call for webhook notifications.
 	 *
+	 * @param string|null $mode Optional mode. Defaults to live.
+	 *
 	 * @return string Webhook endpoint URL.
 	 *
 	 * @since 1.0.0
 	 */
-	public static function get_webhook_url() {
-		return rest_url( 'lemonway/v1/webhook' );
+	public static function get_webhook_url( $mode = self::MODE_LIVE ) {
+		$mode  = self::normalize_mode( $mode );
+		$route = self::MODE_SANDBOX === $mode ? 'lemonway/v1/webhook/sandbox' : 'lemonway/v1/webhook';
+
+		return rest_url( $route );
 	}
 
 	/**
@@ -534,6 +559,17 @@ class Helper {
 	 */
 	public static function get_paypal_client_id( $mode = null ) {
 		return (string) self::get_mode_setting( 'paypal_client_id', $mode );
+	}
+
+	/**
+	 * Get PayPal merchant ID based on mode.
+	 *
+	 * @param string|null $mode Optional mode.
+	 *
+	 * @return string PayPal merchant ID.
+	 */
+	public static function get_paypal_merchant_id( $mode = null ) {
+		return (string) self::get_mode_setting( 'paypal_merchant_id', $mode );
 	}
 
 	/**
