@@ -81,6 +81,7 @@ jQuery( function ( $ ) {
 	var fieldPrefix = 'woocommerce_lemonway-gateway_';
 	var liveFields = [
 		'live_title',
+		'dashboard_url',
 		'psu_ip_address',
 		'api_endpoint',
 		'api_key',
@@ -92,6 +93,7 @@ jQuery( function ( $ ) {
 	];
 	var sandboxFields = [
 		'test_title',
+		'test_dashboard_url',
 		'test_psu_ip_address',
 		'test_api_endpoint',
 		'test_api_key',
