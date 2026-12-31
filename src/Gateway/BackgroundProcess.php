@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Lemonway\Gateway;
 
-use Lemonway\Api\Transaction;
 use WC_Order;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -74,16 +73,6 @@ class BackgroundProcess {
 			$order  = wc_get_order( absint( $order_id ) );
 			$orders = $order instanceof WC_Order ? array( $order ) : array();
 		} else {
-			Helper::log(
-				array(
-					'Message'  => 'Started Lemonway payment status synchronization',
-					'Order ID' => $order_id ?? 'Cron Batch',
-				),
-				'Payment Status',
-				'info',
-				'payment-status-checking'
-			);
-
 			$orders = wc_get_orders(
 				array(
 					'limit'      => -1,
@@ -102,14 +91,26 @@ class BackgroundProcess {
 		if ( ! $orders ) {
 			Helper::log(
 				array(
-					'Message' => 'Orders not found for pending payment status',
+					'Message' => 'No pending Lemonway payments found for synchronization.',
 				),
 				'Payment Status',
-				'info',
-				'payment-status-checking'
+				'debug',
+				'payment'
 			);
 
 			return false;
+		}
+
+		if ( ! $order_id ) {
+			Helper::log(
+				array(
+					'Message' => 'Starting Lemonway payment status synchronization.',
+					'Orders'  => count( $orders ),
+				),
+				'Payment Status',
+				'info',
+				'payment'
+			);
 		}
 
 		$handler = new Handler();
@@ -133,49 +134,6 @@ class BackgroundProcess {
 			if ( empty( $lemonway_transaction_id ) ) {
 				continue;
 			}
-
-			$transaction         = new Transaction( Helper::get_order_payment_mode( $order ) );
-			$transaction_details = $transaction->retrieve( $lemonway_transaction_id );
-
-			if ( is_wp_error( $transaction_details ) ) {
-				Helper::log(
-					array(
-						'Order ID'                => $order->get_id(),
-						'Lemonway transaction ID' => $lemonway_transaction_id,
-						'Message'                 => 'Failed to retrieve transaction details',
-						'Status'                  => $status,
-						'API Response'            => $transaction_details,
-					),
-					'Lemonway Transaction',
-					'debug',
-					'payment-status-checking'
-				);
-
-				continue;
-			}
-
-			Helper::log(
-				array(
-					'Order ID'                     => $order->get_id(),
-					'Lemonway order transition ID' => $lemonway_transaction_id,
-					'Message'                      => 'Lemonway transaction status retrieved successfully',
-					'Status'                       => $status,
-					'API Response'                 => $transaction_details,
-				),
-				'Lemonway Transaction',
-				'debug',
-				'payment-status-checking'
-			);
-
-			Helper::log(
-				array(
-					'Message'  => 'Handling Lemonway payment after transaction status check',
-					'Order ID' => $order->get_id(),
-				),
-				'Payment Status',
-				'info',
-				'payment-status-checking'
-			);
 
 			$handler->lemonway_payment_handle( $order );
 		}

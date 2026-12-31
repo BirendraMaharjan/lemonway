@@ -142,6 +142,16 @@ class Webhook {
 		}
 
 		if ( $this->is_rate_limited() ) {
+			Helper::log(
+				array(
+					'Message' => 'Webhook rejected: rate limit exceeded.',
+					'Mode'    => $mode,
+				),
+				'Webhook',
+				'warning',
+				'webhook'
+			);
+
 			return new WP_REST_Response( array( 'success' => false ), 429 );
 		}
 
@@ -156,6 +166,16 @@ class Webhook {
 		}
 
 		if ( ! is_array( $payload ) || empty( $payload ) ) {
+			Helper::log(
+				array(
+					'Message' => 'Webhook rejected: empty or invalid payload.',
+					'Mode'    => $mode,
+				),
+				'Webhook',
+				'warning',
+				'webhook'
+			);
+
 			return new WP_REST_Response( array( 'success' => false ), 400 );
 		}
 

@@ -350,6 +350,7 @@ class Api {
 			'AMOUNT NOT ALLOWED'                      => __( 'Amount not allowed', 'lemonway' ),
 			'Incorrect URL address format '           => __( 'Invalid Website URL', 'lemonway' ),
 			'Amount higher than your account balance' => __( 'Amount higher than your account balance', 'lemonway' ),
+			'The transaction status does not allow this operation.' => __( 'This transaction cannot be refunded in its current status.', 'lemonway' ),
 		);
 
 		if ( ! is_scalar( $key ) ) {

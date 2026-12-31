@@ -483,14 +483,123 @@ class Helper {
 	/**
 	 * Get the Lemonway dashboard URL for a mode.
 	 *
+	 * Uses the configured dashboard URL (including any account path) when set,
+	 * otherwise falls back to the default Lemonway dashboard host for the mode.
+	 *
 	 * @param string|null $mode Optional mode.
 	 *
 	 * @return string Dashboard URL.
 	 */
 	public static function get_dashboard_url( $mode = null ) {
-		$config = self::get_mode_config( $mode );
+		$mode          = self::normalize_mode( $mode );
+		$config        = self::get_mode_config( $mode );
+		$default       = untrailingslashit( $config['dashboard_url'] );
+		$configured    = self::get_mode_setting( 'dashboard_url', $mode );
+		$configured    = is_scalar( $configured ) ? trim( (string) $configured ) : '';
+		$dashboard_url = $default;
 
-		return $config['dashboard_url'];
+		if ( '' !== $configured ) {
+			if ( preg_match( '#^https?://#i', $configured ) ) {
+				$configured_url = untrailingslashit( esc_url_raw( $configured, array( 'http', 'https' ) ) );
+			} else {
+				$configured_url = untrailingslashit( esc_url_raw( trailingslashit( $default ) . ltrim( $configured, '/' ), array( 'http', 'https' ) ) );
+			}
+
+			if ( '' !== $configured_url ) {
+				$dashboard_url = $configured_url;
+			}
+		}
+
+		/**
+		 * Filter the Lemonway dashboard base URL for a mode.
+		 *
+		 * @param string $dashboard_url Dashboard base URL.
+		 * @param string $mode          Lemonway mode.
+		 *
+		 * @since 1.0.0
+		 */
+		return (string) apply_filters( 'lemonway_dashboard_url', $dashboard_url, $mode );
+	}
+
+	/**
+	 * Build the Lemonway dashboard URL for a transaction or refund.
+	 *
+	 * @param string|int    $transaction_id Lemonway transaction or refund ID.
+	 * @param string|null   $mode          Optional payment mode.
+	 * @param WC_Order|null $order       Optional order for dashboard URL filters.
+	 * @param bool          $is_refund      Whether the ID is a refund transaction.
+	 *
+	 * @return string Transaction details URL, or an empty string when unavailable.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function get_transaction_details_url( $transaction_id, $mode = null, $order = null, $is_refund = false ) {
+		if ( ! is_scalar( $transaction_id ) || '' === trim( (string) $transaction_id ) ) {
+			return '';
+		}
+
+		$transaction_id  = trim( (string) $transaction_id );
+		$transaction_url = sprintf(
+			'%s/transactions/%s/details',
+			untrailingslashit( self::get_dashboard_url( $mode ) ),
+			rawurlencode( $transaction_id )
+		);
+
+		if ( $is_refund ) {
+			/**
+			 * Filter the Lemonway dashboard refund transaction details URL.
+			 *
+			 * @param string        $transaction_url Refund details URL.
+			 * @param WC_Order|null $order           Order object when available.
+			 * @param string        $transaction_id  Lemonway refund transaction ID.
+			 *
+			 * @since 1.0.0
+			 */
+			return (string) apply_filters( 'lemonway_refund_dashboard_url', $transaction_url, $order, $transaction_id );
+		}
+
+		/**
+		 * Filter the Lemonway dashboard transaction details URL.
+		 *
+		 * @param string        $transaction_url Transaction details URL.
+		 * @param WC_Order|null $order           Order object when available.
+		 * @param string        $transaction_id  Lemonway transaction ID.
+		 *
+		 * @since 1.0.0
+		 */
+		return (string) apply_filters( 'lemonway_transaction_dashboard_url', $transaction_url, $order, $transaction_id );
+	}
+
+	/**
+	 * Build a safe HTML link to a Lemonway transaction or refund.
+	 *
+	 * @param string|int    $transaction_id Lemonway transaction or refund ID.
+	 * @param string|null   $mode          Optional payment mode.
+	 * @param WC_Order|null $order       Optional order for dashboard URL filters.
+	 * @param bool          $is_refund      Whether the ID is a refund transaction.
+	 *
+	 * @return string HTML link, or the escaped ID when no URL is available.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function get_transaction_link( $transaction_id, $mode = null, $order = null, $is_refund = false ) {
+		$transaction_id = is_scalar( $transaction_id ) ? trim( (string) $transaction_id ) : '';
+
+		if ( '' === $transaction_id ) {
+			return '';
+		}
+
+		$url = self::get_transaction_details_url( $transaction_id, $mode, $order, $is_refund );
+
+		if ( '' === $url ) {
+			return esc_html( $transaction_id );
+		}
+
+		return sprintf(
+			'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+			esc_url( $url ),
+			esc_html( $transaction_id )
+		);
 	}
 
 	/**
@@ -548,6 +657,155 @@ class Helper {
 		}
 
 		return '';
+	}
+
+	/**
+	 * Get the meta key for Lemonway refund transaction IDs based on mode.
+	 *
+	 * @param bool|string|null $test_mode Optional mode or legacy test flag.
+	 *
+	 * @return string The refund ID meta key.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function get_order_refund_ids_key( $test_mode = null ) {
+		return self::MODE_SANDBOX === self::normalize_mode( $test_mode )
+			? 'lemonway_test_order_refund_id'
+			: 'lemonway_order_refund_id';
+	}
+
+	/**
+	 * Get Lemonway refund transaction IDs stored for an order.
+	 *
+	 * @param int|WC_Order $order Order ID or order object.
+	 * @param string|null  $mode  Optional mode.
+	 *
+	 * @return string[] Refund transaction IDs.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function get_order_refund_ids( $order, $mode = null ) {
+		if ( ! $order instanceof WC_Order ) {
+			$order = wc_get_order( $order );
+		}
+
+		if ( ! $order instanceof WC_Order ) {
+			return array();
+		}
+
+		$refund_ids = array();
+		$keys       = array( self::get_order_refund_ids_key( self::MODE_SANDBOX ), self::get_order_refund_ids_key( self::MODE_LIVE ) );
+
+		if ( null !== $mode ) {
+			$keys = array( self::get_order_refund_ids_key( $mode ) );
+		}
+
+		foreach ( $keys as $key ) {
+			$stored_ids = $order->get_meta( $key, true );
+
+			if ( is_scalar( $stored_ids ) && '' !== trim( (string) $stored_ids ) ) {
+				$stored_ids = array( $stored_ids );
+			}
+
+			if ( ! is_array( $stored_ids ) ) {
+				continue;
+			}
+
+			foreach ( $stored_ids as $stored_id ) {
+				if ( is_scalar( $stored_id ) && '' !== trim( (string) $stored_id ) ) {
+					$refund_ids[] = trim( (string) $stored_id );
+				}
+			}
+		}
+
+		$history = $order->get_meta( 'lemonway_payment_refund_details', true );
+		if ( is_array( $history ) ) {
+			foreach ( $history as $entry ) {
+				if ( ! is_array( $entry ) ) {
+					continue;
+				}
+
+				$candidates = array();
+				if ( isset( $entry['refund_id'] ) ) {
+					$candidates[] = $entry['refund_id'];
+				}
+				if ( isset( $entry['transaction']['id'] ) ) {
+					$candidates[] = $entry['transaction']['id'];
+				}
+				if ( isset( $entry['data'] ) && is_array( $entry['data'] ) ) {
+					if ( isset( $entry['data']['refund_id'] ) ) {
+						$candidates[] = $entry['data']['refund_id'];
+					}
+					if ( isset( $entry['data']['transaction']['id'] ) ) {
+						$candidates[] = $entry['data']['transaction']['id'];
+					}
+					if ( isset( $entry['data']['api_response']['transaction']['id'] ) ) {
+						$candidates[] = $entry['data']['api_response']['transaction']['id'];
+					}
+				}
+
+				foreach ( $candidates as $candidate ) {
+					if ( is_scalar( $candidate ) && '' !== trim( (string) $candidate ) ) {
+						$refund_ids[] = trim( (string) $candidate );
+					}
+				}
+			}
+		}
+
+		return array_values( array_unique( $refund_ids ) );
+	}
+
+	/**
+	 * Add a Lemonway refund transaction ID to an order.
+	 *
+	 * The order must be saved by the caller after updating the metadata.
+	 *
+	 * @param int|WC_Order $order     Order ID or order object.
+	 * @param string|int   $refund_id Lemonway refund transaction ID.
+	 * @param string|null  $mode      Optional mode.
+	 *
+	 * @return string[] Refund transaction IDs for the selected mode.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function add_order_refund_id( $order, $refund_id, $mode = null ) {
+		if ( ! $order instanceof WC_Order ) {
+			$order = wc_get_order( $order );
+		}
+
+		if ( ! $order instanceof WC_Order || ! is_scalar( $refund_id ) || '' === trim( (string) $refund_id ) ) {
+			return array();
+		}
+
+		if ( null === $mode ) {
+			$mode = self::get_order_payment_mode( $order );
+		}
+
+		$key        = self::get_order_refund_ids_key( $mode );
+		$stored_ids = $order->get_meta( $key, true );
+
+		if ( is_scalar( $stored_ids ) && '' !== trim( (string) $stored_ids ) ) {
+			$stored_ids = array( $stored_ids );
+		}
+
+		if ( ! is_array( $stored_ids ) ) {
+			$stored_ids = array();
+		}
+
+		$normalized_ids = array();
+		foreach ( $stored_ids as $stored_id ) {
+			if ( is_scalar( $stored_id ) && '' !== trim( (string) $stored_id ) ) {
+				$normalized_ids[] = trim( (string) $stored_id );
+			}
+		}
+
+		$refund_id = trim( (string) $refund_id );
+		if ( ! in_array( $refund_id, $normalized_ids, true ) ) {
+			$normalized_ids[] = $refund_id;
+			$order->update_meta_data( $key, $normalized_ids );
+		}
+
+		return $normalized_ids;
 	}
 
 	/**
@@ -684,6 +942,80 @@ class Helper {
 	}
 
 	/**
+	 * Check whether Lemonway logging is enabled.
+	 *
+	 * Logging is disabled by default unless the admin enables it or a filter turns it on.
+	 *
+	 * @return bool Whether logging is enabled.
+	 *
+	 * @since 1.0.0
+	 */
+	public static function is_logging_enabled() {
+		$setting = self::get_settings( 'enable_logging' );
+		$enabled = 'yes' === $setting;
+
+		/**
+		 * Filter whether Lemonway logging is enabled.
+		 *
+		 * @param bool $enabled Whether logging is enabled.
+		 *
+		 * @since 1.0.0
+		 */
+		return (bool) apply_filters( 'lemonway_logging_enabled', $enabled );
+	}
+
+	/**
+	 * Normalize a value for safe, readable JSON logging.
+	 *
+	 * @param mixed $value Value to normalize.
+	 * @param int   $depth Current recursion depth.
+	 *
+	 * @return mixed Normalized value.
+	 *
+	 * @since 1.0.0
+	 */
+	private static function normalize_log_data( $value, $depth = 0 ) {
+		if ( is_wp_error( $value ) ) {
+			return array(
+				'code'    => $value->get_error_code(),
+				'message' => $value->get_error_message(),
+				'data'    => self::normalize_log_data( $value->get_error_data(), $depth + 1 ),
+			);
+		}
+
+		if ( is_array( $value ) ) {
+			if ( $depth > 6 ) {
+				return '[max depth reached]';
+			}
+
+			$normalized = array();
+			foreach ( $value as $key => $item ) {
+				$normalized[ $key ] = self::normalize_log_data( $item, $depth + 1 );
+			}
+
+			return $normalized;
+		}
+
+		if ( is_object( $value ) ) {
+			if ( $value instanceof \JsonSerializable ) {
+				return self::normalize_log_data( $value->jsonSerialize(), $depth + 1 );
+			}
+
+			if ( method_exists( $value, '__toString' ) ) {
+				return (string) $value;
+			}
+
+			return self::normalize_log_data( get_object_vars( $value ), $depth + 1 );
+		}
+
+		if ( is_scalar( $value ) || null === $value ) {
+			return $value;
+		}
+
+		return (string) $value;
+	}
+
+	/**
 	 * Log messages for Lemonway integration.
 	 *
 	 * @param mixed  $message  The message or data to log.
@@ -694,15 +1026,17 @@ class Helper {
 	 * @since 1.0.0
 	 */
 	public static function log( $message, $category = '', $level = 'debug', $source = '' ) {
-		if ( ! function_exists( 'wc_get_logger' ) ) {
+		if ( ! self::is_logging_enabled() || ! function_exists( 'wc_get_logger' ) ) {
 			return;
 		}
 
-		$logger  = wc_get_logger();
-		$context = array(
+		$logger     = wc_get_logger();
+		$context    = array(
 			'source' => 'lemonway' . ( ! empty( $source ) ? '-' . $source : '' ),
 		);
-		$entry   = is_scalar( $message ) ? (string) $message : wp_json_encode( $message );
+		$normalized = is_scalar( $message ) ? (string) $message : self::normalize_log_data( $message );
+		$entry      = is_scalar( $normalized ) ? (string) $normalized : wp_json_encode( $normalized, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+
 		if ( $category ) {
 			$entry = '[' . $category . '] ' . $entry;
 		}

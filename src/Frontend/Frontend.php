@@ -51,14 +51,6 @@ final class Frontend {
 	 * @return void
 	 */
 	public function enqueue_scripts(): void {
-		// Enqueue CSS.
-		wp_enqueue_style(
-			'lemonway-frontend-css',
-			plugins_url( '/assets/public/css/frontend.css', LEMONWAY_FILE ),
-			array(),
-			Plugin::get_instance()->version()
-		);
-
 		// Register JS scripts used on the checkout page.
 		$scripts = array(
 			array(
@@ -160,6 +152,13 @@ final class Frontend {
 					wp_enqueue_script( $script_handle );
 				}
 			}
+
+			wp_enqueue_style(
+				'lemonway-frontend-css',
+				plugins_url( '/assets/public/css/frontend.css', LEMONWAY_FILE ),
+				array(),
+				Plugin::get_instance()->version()
+			);
 
 			wp_enqueue_script( 'lemonway-checkout-payment' );
 

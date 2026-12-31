@@ -388,7 +388,7 @@ class Handler {
 					'Message'               => $message,
 					'API Response'          => $processor,
 				);
-				$this->log( $log_message, 'Payment Transaction Paypal Resume' );
+				$this->log( $log_message, 'Payment Transaction Paypal Resume', 'warning' );
 
 				return array(
 					'type'    => 'lemonwy_payment_paypal_resume',
@@ -412,7 +412,7 @@ class Handler {
 				'Message'               => $message,
 				'API Response'          => $transaction_details,
 			);
-			$this->log( $log_message, 'Payment Transaction Retrieve' );
+			$this->log( $log_message, 'Payment Transaction Retrieve', 'warning' );
 
 			return array(
 				'type'    => 'lemonwy_payment_transaction_retrieve',
@@ -437,7 +437,8 @@ class Handler {
 					'Message'        => 'Unexpected transaction response structure.',
 					'API Response'   => $transaction_details,
 				),
-				'Payment Transaction Retrieve'
+				'Payment Transaction Retrieve',
+				'warning'
 			);
 
 			return array(
@@ -465,7 +466,8 @@ class Handler {
 			? esc_html( $payment->error_message( $psp_message ) )
 			: esc_html( $status_info['message'] );
 
-		$order_is_paid = $order->is_paid() || $order->has_status( array( 'processing', 'completed' ) );
+		$order_is_paid           = $order->is_paid() || $order->has_status( array( 'processing', 'completed' ) );
+		$previous_payment_status = (string) $order->get_meta( 'lemonway_transaction_payment_status', true );
 
 		if ( ! $transaction_amount ) {
 			$status  = Helper::STATUS_FAILED;
@@ -496,6 +498,10 @@ class Handler {
 		$order->update_meta_data( 'lemonway_transaction_lemonway_payment_status', trim( $order->get_meta( 'lemonway_transaction_lemonway_payment_status', true ) . ', ' . sanitize_text_field( (string) $transaction_status ), ', ' ) );
 		$order->save();
 
+		if ( $previous_payment_status !== $status && ! ( '' === $previous_payment_status && Helper::STATUS_PENDING === $status ) ) {
+			$this->add_payment_status_note( $order, $transaction_id, $payment_mode, $transaction_status, $status, $message );
+		}
+
 		do_action( 'lemonway_payment_status_updated', $order, $status, $transaction_id );
 
 		$log_message = array(
@@ -517,6 +523,49 @@ class Handler {
 			'message' => $message,
 			'data'    => $transaction_details,
 		);
+	}
+
+	/**
+	 * Add a Lemonway payment status note with transaction ID and dashboard link.
+	 *
+	 * @param WC_Order $order              Order object.
+	 * @param string   $transaction_id     Lemonway transaction ID.
+	 * @param string   $mode               Lemonway mode.
+	 * @param int      $transaction_status Lemonway transaction status code.
+	 * @param string   $status             Normalized payment status.
+	 * @param string   $message            Payment status message.
+	 *
+	 * @return void
+	 *
+	 * @since 1.0.0
+	 */
+	protected function add_payment_status_note( $order, $transaction_id, $mode, $transaction_status, $status, $message ) {
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+
+		$labels = array(
+			Helper::STATUS_COMPLETED => __( 'Successful', 'lemonway' ),
+			Helper::STATUS_PENDING   => __( 'Pending', 'lemonway' ),
+			Helper::STATUS_FAILED    => __( 'Failed', 'lemonway' ),
+			Helper::STATUS_CANCELLED => __( 'Cancelled', 'lemonway' ),
+		);
+
+		$status_label = isset( $labels[ $status ] ) ? $labels[ $status ] : ucfirst( (string) $status );
+		$mode_label   = Helper::MODE_SANDBOX === Helper::normalize_mode( $mode ) ? __( 'Sandbox', 'lemonway' ) : __( 'Live', 'lemonway' );
+		$link         = Helper::get_transaction_link( $transaction_id, $mode, $order );
+
+		$note = sprintf(
+			/* translators: 1: payment status label, 2: status code, 3: mode label, 4: transaction ID link, 5: status message */
+			__( 'Lemonway payment status: %1$s (%2$d, %3$s). Transaction ID: %4$s. %5$s', 'lemonway' ),
+			esc_html( (string) $status_label ),
+			(int) $transaction_status,
+			esc_html( $mode_label ),
+			$link,
+			$message
+		);
+
+		$order->add_order_note( $note, false );
 	}
 
 	/**
@@ -635,7 +684,7 @@ class Handler {
 	 * @since 1.0.0
 	 */
 	private function log( $log_message, $category = 'Payment Handler', $level = 'debug' ) {
-		Helper::log( $log_message, $category, $level, 'payment-handler' );
+		Helper::log( $log_message, $category, $level, 'payment' );
 	}
 
 	/**

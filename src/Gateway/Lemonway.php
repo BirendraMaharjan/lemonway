@@ -11,6 +11,7 @@ namespace Lemonway\Gateway;
 
 use Lemonway\Api\Payment;
 use Lemonway\Api\Refund;
+use Lemonway\Api\Transaction;
 use Lemonway\Config\Plugin;
 use WC_Logger;
 use WC_Order;
@@ -79,7 +80,7 @@ class Lemonway extends WC_Payment_Gateway {
 		$this->id                 = 'lemonway-gateway';
 		$this->icon               = '';
 		$this->has_fields         = true;
-		$this->method_title       = $plugin->name();
+		$this->method_title       = __( 'Lemonway', 'lemonway' );
 		$this->method_description = $plugin->description();
 
 		$this->supports = array(
@@ -329,12 +330,7 @@ class Lemonway extends WC_Payment_Gateway {
 	 * @since 1.0.0
 	 */
 	public static function log( $message ) {
-		if ( self::$log_enabled ) {
-			if ( empty( self::$log ) ) {
-				self::$log = new WC_Logger();
-			}
-			self::$log->add( esc_html__( 'Lemonway', 'lemonway' ), $message );
-		}
+		Helper::log( $message, 'Payment', 'debug', 'payment' );
 	}
 
 	/**
@@ -454,6 +450,15 @@ class Lemonway extends WC_Payment_Gateway {
 		$order = wc_get_order( $order_id );
 
 		if ( ! $order instanceof WC_Order ) {
+			Helper::log(
+				array(
+					'Order ID' => absint( $order_id ),
+					'Message'  => 'Payment failed: invalid order.',
+				),
+				'Payment',
+				'warning',
+				'payment'
+			);
 			wc_add_notice( __( 'Payment error: No valid order found.', 'lemonway' ), 'error' );
 
 			return array(
@@ -463,6 +468,15 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 
 		if ( ! $order->needs_payment() || $order->is_paid() || ( '' !== $order->get_payment_method() && Helper::get_gateway_id() !== $order->get_payment_method() ) ) {
+			Helper::log(
+				array(
+					'Order ID' => $order->get_id(),
+					'Message'  => 'Payment failed: order cannot be paid.',
+				),
+				'Payment',
+				'warning',
+				'payment'
+			);
 			wc_add_notice( __( 'Payment error: This order cannot be paid.', 'lemonway' ), 'error' );
 
 			return array(
@@ -481,6 +495,16 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 
 		if ( ! in_array( $payment_type, Helper::get_checkout_payment_methods(), true ) ) {
+			Helper::log(
+				array(
+					'Order ID'     => $order->get_id(),
+					'Payment Type' => $payment_type,
+					'Message'      => 'Payment failed: invalid payment method.',
+				),
+				'Payment',
+				'warning',
+				'payment'
+			);
 			wc_add_notice( __( 'Payment error: Please select a valid payment method.', 'lemonway' ), 'error' );
 
 			return array(
@@ -502,6 +526,20 @@ class Lemonway extends WC_Payment_Gateway {
 		if ( is_wp_error( $process_result ) || ! is_array( $process_result ) || empty( $process_result['id'] ) ) {
 			$error_message = $process_result instanceof \WP_Error ? $process_result->get_error_message() : __( 'An unexpected error occurred.', 'lemonway' );
 
+			Helper::log(
+				array(
+					'Order ID'     => $order->get_id(),
+					'Payment Type' => $payment_type,
+					'Mode'         => Helper::get_order_payment_mode( $order ),
+					'Message'      => 'Payment failed while initializing the Lemonway payment.',
+					'Error'        => $error_message,
+					'API Error'    => $process_result instanceof \WP_Error ? $process_result : null,
+				),
+				'Payment',
+				'warning',
+				'payment'
+			);
+
 			wc_add_notice( $error_message, 'error' );
 
 			return array(
@@ -521,6 +559,20 @@ class Lemonway extends WC_Payment_Gateway {
 		foreach ( isset( $required_response_fields[ $payment_type ] ) ? $required_response_fields[ $payment_type ] : array() as $response_field ) {
 			if ( empty( $process_result[ $response_field ] ) && '0' !== (string) ( $process_result[ $response_field ] ?? '' ) ) {
 				$error_message = __( 'An unexpected error occurred.', 'lemonway' );
+
+				Helper::log(
+					array(
+						'Order ID'      => $order->get_id(),
+						'Payment Type'  => $payment_type,
+						'Mode'          => Helper::get_order_payment_mode( $order ),
+						'Missing Field' => $response_field,
+						'Message'       => 'Payment failed: Lemonway response is missing a required field.',
+					),
+					'Payment',
+					'warning',
+					'payment'
+				);
+
 				wc_add_notice( $error_message, 'error' );
 
 				return array(
@@ -531,14 +583,13 @@ class Lemonway extends WC_Payment_Gateway {
 			}
 		}
 
-		$order->update_status( 'pending', sprintf( /* translators: %s: Order ID */ __( 'Lemonway %1$s payment pending: Order #%2$s.', 'lemonway' ), esc_attr( $payment_type ), absint( $order_id ) ) );
-
 		$transaction_id = sanitize_text_field( $process_result['id'] );
 		$payment_mode   = Helper::get_order_payment_mode( $order );
 
+		$order->update_status( 'pending', false );
 		$order->update_meta_data( 'lemonway_payment_return_data', $process_result );
 		$order->update_meta_data( Helper::get_order_transaction_id_key( $payment_mode ), $transaction_id );
-		$this->add_lemonway_transaction_note( $order, $transaction_id );
+		$this->add_lemonway_transaction_note( $order, $transaction_id, $payment_type );
 		$order->update_meta_data( 'lemonway_payment_type', $payment_type );
 		$order->update_meta_data( 'lemonway_payment_mode', $payment_mode );
 
@@ -550,6 +601,19 @@ class Lemonway extends WC_Payment_Gateway {
 		}
 
 		$order->save();
+
+		Helper::log(
+			array(
+				'Order ID'       => $order_id,
+				'Transaction ID' => $transaction_id,
+				'Payment Type'   => $payment_type,
+				'Mode'           => $payment_mode,
+				'Message'        => 'Lemonway payment initiated.',
+			),
+			'Payment',
+			'info',
+			'payment'
+		);
 
 		do_action( 'lemonway_before_payment_return', $order, $payment_type, $transaction_id );
 
@@ -853,53 +917,437 @@ class Lemonway extends WC_Payment_Gateway {
 		$order = wc_get_order( $order_id );
 
 		if ( ! $order instanceof WC_Order ) {
+			Helper::log(
+				array(
+					'Order ID' => absint( $order_id ),
+					'Message'  => 'Refund failed: invalid order.',
+				),
+				'Refund',
+				'warning',
+				'refund'
+			);
+
 			return new \WP_Error( 'invalid_order', __( 'Invalid order.', 'lemonway' ) );
 		}
 
 		if ( ! $this->can_refund_order( $order ) ) {
+			Helper::log(
+				array(
+					'Order ID' => $order->get_id(),
+					'Message'  => 'Refund failed: order is not eligible for a Lemonway refund.',
+				),
+				'Refund',
+				'warning',
+				'refund'
+			);
+
 			return new \WP_Error( 'error', __( 'Refund failed.', 'lemonway' ) );
 		}
 
 		$transaction_id = Helper::get_order_transaction_id_key_value( $order );
 
 		if ( empty( $transaction_id ) ) {
+			Helper::log(
+				array(
+					'Order ID' => $order->get_id(),
+					'Message'  => 'Refund failed: no Lemonway transaction found for this order.',
+				),
+				'Refund',
+				'warning',
+				'refund'
+			);
+
 			return new \WP_Error( 'error', __( 'No Lemonway transaction found for this order.', 'lemonway' ) );
 		}
 
 		$refund_amount = null !== $amount ? Helper::to_cents( $amount ) : Helper::to_cents( $order->get_total() );
 
-		$refund_data = array(
-			'totalAmount' => $refund_amount,
-			'comment'     => sprintf(
-				/* translators: %s: Order ID */
-				esc_html__( 'Refund for order #%s', 'lemonway' ),
-				$order_id
-			),
+		if ( $refund_amount <= 0 ) {
+			Helper::log(
+				array(
+					'Order ID'       => $order->get_id(),
+					'Transaction ID' => (string) $transaction_id,
+					'Amount'         => $amount,
+					'Message'        => 'Refund failed: refund amount must be greater than zero.',
+				),
+				'Refund',
+				'warning',
+				'refund'
+			);
+
+			return new \WP_Error( 'error', __( 'Refund amount must be greater than zero.', 'lemonway' ) );
+		}
+
+		$comment = sprintf(
+			/* translators: %s: Order ID */
+			__( 'Refund for order #%s', 'lemonway' ),
+			$order_id
 		);
 
 		if ( ! empty( $reason ) ) {
-			$refund_data['comment'] .= ' - ' . sanitize_text_field( $reason );
+			$comment .= ' - ' . sanitize_text_field( $reason );
 		}
 
-		$refund = new Refund( Helper::get_order_payment_mode( $order ) );
-		$result = $refund->refund( $transaction_id, $refund_data );
+		$comment = mb_substr( $comment, 0, 140 );
+		$mode    = Helper::get_order_payment_mode( $order );
+		$totals  = $this->get_lemonway_refund_totals( $transaction_id, $mode );
 
-		if ( is_wp_error( $result ) ) {
-			return new \WP_Error( 'error', $result->get_error_message() );
-		}
-
-		$order->add_order_note(
-			sprintf(
-				/* translators: %s: refund amount */
-				__( 'Lemonway refund of %s processed.', 'lemonway' ),
-				wc_price( $amount ?? $order->get_total() )
+		Helper::log(
+			array(
+				'Order ID'                  => $order_id,
+				'Transaction ID'            => (string) $transaction_id,
+				'Amount'                    => null !== $amount ? $amount : $order->get_total(),
+				'Amount (cents)'            => $refund_amount,
+				'Reason'                    => sanitize_text_field( (string) $reason ),
+				'Mode'                      => $mode,
+				'Lemonway Paid (cents)'     => $totals['paid'],
+				'Lemonway Refunded (cents)' => $totals['refunded'],
+				'Message'                   => 'Starting Lemonway refund.',
 			),
-			false
+			'Refund',
+			'info',
+			'refund'
 		);
+
+		$remaining_cents = null;
+		if ( $totals['paid'] > 0 ) {
+			$remaining_cents = max( 0, $totals['paid'] - $totals['refunded'] );
+		}
+
+		$wc_total_cents = abs( Helper::to_cents( $order->get_total_refunded() ) );
+		$wc_prior_cents = max( 0, $wc_total_cents - $refund_amount );
+
+		// Lemonway may have already processed a refund that WooCommerce did not record after an earlier failed request.
+		$already_refunded = false;
+		if ( null !== $remaining_cents && $refund_amount > $remaining_cents ) {
+			if ( $totals['refunded'] > 0 && ( $wc_prior_cents + $refund_amount ) <= $totals['refunded'] ) {
+				$already_refunded = true;
+			} elseif ( $remaining_cents <= 0 ) {
+				Helper::log(
+					array(
+						'Order ID'       => $order_id,
+						'Transaction ID' => (string) $transaction_id,
+						'Mode'           => $mode,
+						'Message'        => 'Refund rejected: transaction already fully refunded in Lemonway.',
+					),
+					'Refund',
+					'warning',
+					'refund'
+				);
+
+				return new \WP_Error( 'error', __( 'This transaction has already been fully refunded in Lemonway.', 'lemonway' ) );
+			} else {
+				Helper::log(
+					array(
+						'Order ID'                 => $order_id,
+						'Transaction ID'           => (string) $transaction_id,
+						'Requested Amount (cents)' => $refund_amount,
+						'Remaining (cents)'        => $remaining_cents,
+						'Mode'                     => $mode,
+						'Message'                  => 'Refund rejected: requested amount exceeds remaining Lemonway refundable amount.',
+					),
+					'Refund',
+					'warning',
+					'refund'
+				);
+
+				return new \WP_Error(
+					'error',
+					sprintf(
+						/* translators: 1: remaining amount, 2: currency code */
+						__( 'The refund amount exceeds the remaining refundable amount (%1$s %2$s remaining).', 'lemonway' ),
+						wc_format_decimal( $remaining_cents / 100, 2 ),
+						$order->get_currency()
+					)
+				);
+			}
+		}
+
+		$refund_result   = null;
+		$async_confirmed = false;
+
+		if ( ! $already_refunded ) {
+			$refund_data = array(
+				'amountToRefund' => $refund_amount,
+				'comment'        => $comment,
+			);
+
+			$refund        = new Refund( $mode );
+			$refund_result = $refund->refund( $transaction_id, $refund_data );
+
+			if ( is_wp_error( $refund_result ) ) {
+				Helper::log(
+					array(
+						'Order ID'       => $order_id,
+						'Transaction ID' => (string) $transaction_id,
+						'Amount (cents)' => $refund_amount,
+						'Mode'           => $mode,
+						'Message'        => 'Lemonway refund API returned an error; checking whether the refund was processed asynchronously.',
+						'Error'          => $refund_result,
+					),
+					'Refund',
+					'warning',
+					'refund'
+				);
+
+				// Some Lemonway environments process the refund asynchronously even when the API initially returns an error.
+				$refunded_after = $totals['refunded'];
+				foreach ( array( 1000000, 700000 ) as $delay ) {
+					usleep( $delay );
+					$after_totals   = $this->get_lemonway_refund_totals( $transaction_id, $mode );
+					$refunded_after = $after_totals['refunded'];
+
+					if ( $refunded_after >= ( $totals['refunded'] + $refund_amount ) ) {
+						break;
+					}
+				}
+
+				if ( $refunded_after < ( $totals['refunded'] + $refund_amount ) ) {
+					Helper::log(
+						array(
+							'Order ID'                 => $order_id,
+							'Transaction ID'           => (string) $transaction_id,
+							'Amount (cents)'           => $refund_amount,
+							'Lemonway Refunded Before' => $totals['refunded'],
+							'Lemonway Refunded After'  => $refunded_after,
+							'Mode'                     => $mode,
+							'Message'                  => 'Lemonway refund failed.',
+							'Error'                    => $refund_result,
+						),
+						'Refund',
+						'error',
+						'refund'
+					);
+
+					return new \WP_Error( 'error', $refund_result->get_error_message() );
+				}
+
+				$async_confirmed = true;
+			}
+		}
+
+		$refund_id      = $this->get_lemonway_refund_id_from_response( $refund_result );
+		$refund_details = $this->get_lemonway_refund_details_from_response( $refund_result );
+
+		if ( '' === $refund_id || empty( $refund_details ) ) {
+			$refund_transaction = $this->find_lemonway_refund_transaction( $transaction_id, $comment, $mode, $order );
+
+			if ( ! empty( $refund_transaction ) ) {
+				if ( '' === $refund_id && isset( $refund_transaction['id'] ) && is_scalar( $refund_transaction['id'] ) ) {
+					$refund_id = trim( (string) $refund_transaction['id'] );
+				}
+				if ( empty( $refund_details ) ) {
+					$refund_details = array( 'transaction' => $refund_transaction );
+				}
+			}
+		}
+
+		if ( '' !== $refund_id ) {
+			Helper::add_order_refund_id( $order, $refund_id, $mode );
+		}
+
+		if ( ! empty( $refund_details ) ) {
+			Helper::order_log( $order, 'lemonway_payment_refund_details', $refund_details );
+		}
+
+		if ( $already_refunded ) {
+			$refund_log_message = 'Refund already present in Lemonway; reconciled with WooCommerce.';
+		} elseif ( $async_confirmed ) {
+			$refund_log_message = 'Lemonway refund confirmed asynchronously after an API error.';
+		} else {
+			$refund_log_message = 'Lemonway refund processed successfully.';
+		}
+
+		Helper::log(
+			array(
+				'Order ID'       => $order_id,
+				'Transaction ID' => (string) $transaction_id,
+				'Refund ID'      => $refund_id,
+				'Amount (cents)' => $refund_amount,
+				'Mode'           => $mode,
+				'Status'         => $already_refunded ? 'reconciled' : 'processed',
+				'Message'        => $refund_log_message,
+				'Refund Data'    => $refund_details,
+			),
+			'Refund',
+			'info',
+			'refund'
+		);
+
+		$refund_note_amount = wc_price( $amount ?? $order->get_total() );
+		$refund_note_link   = '' !== $refund_id
+			? Helper::get_transaction_link( $refund_id, $mode, $order, true )
+			: __( 'N/A', 'lemonway' );
+		$transaction_link   = Helper::get_transaction_link( $transaction_id, $mode, $order );
+		$mode_label         = Helper::MODE_SANDBOX === $mode ? __( 'Sandbox', 'lemonway' ) : __( 'Live', 'lemonway' );
+
+		if ( $already_refunded ) {
+			$refund_note = sprintf(
+				/* translators: 1: refund amount, 2: refund ID link, 3: original transaction link, 4: mode label */
+				__( 'Lemonway refund of %1$s reconciled with an existing Lemonway refund. Refund ID: %2$s. Original transaction: %3$s. Mode: %4$s.', 'lemonway' ),
+				$refund_note_amount,
+				$refund_note_link,
+				$transaction_link,
+				esc_html( $mode_label )
+			);
+		} elseif ( $async_confirmed ) {
+			$refund_note = sprintf(
+				/* translators: 1: refund amount, 2: refund ID link, 3: original transaction link, 4: mode label */
+				__( 'Lemonway refund of %1$s confirmed after asynchronous processing. Refund ID: %2$s. Original transaction: %3$s. Mode: %4$s.', 'lemonway' ),
+				$refund_note_amount,
+				$refund_note_link,
+				$transaction_link,
+				esc_html( $mode_label )
+			);
+		} else {
+			$refund_note = sprintf(
+				/* translators: 1: refund amount, 2: refund ID link, 3: original transaction link, 4: mode label */
+				__( 'Lemonway refund of %1$s processed. Refund ID: %2$s. Original transaction: %3$s. Mode: %4$s.', 'lemonway' ),
+				$refund_note_amount,
+				$refund_note_link,
+				$transaction_link,
+				esc_html( $mode_label )
+			);
+		}
+
+		$order->add_order_note( $refund_note, false );
 
 		do_action( 'lemonway_refund_processed', $order, $amount, $transaction_id );
 
 		return true;
+	}
+
+	/**
+	 * Extract a Lemonway refund transaction ID from a refund API response.
+	 *
+	 * @param array|\WP_Error|null $result Refund API result.
+	 *
+	 * @return string Refund transaction ID, or an empty string when unavailable.
+	 *
+	 * @since 1.0.0
+	 */
+	protected function get_lemonway_refund_id_from_response( $result ) {
+		if ( is_array( $result ) && isset( $result['transaction']['id'] ) && is_scalar( $result['transaction']['id'] ) ) {
+			return trim( (string) $result['transaction']['id'] );
+		}
+
+		return '';
+	}
+
+	/**
+	 * Extract the Lemonway refund API response data from a refund result.
+	 *
+	 * @param array|\WP_Error|null $result Refund API result.
+	 *
+	 * @return array Lemonway refund response data, or an empty array.
+	 *
+	 * @since 1.0.0
+	 */
+	protected function get_lemonway_refund_details_from_response( $result ) {
+		if ( is_array( $result ) && isset( $result['transaction'] ) && is_array( $result['transaction'] ) ) {
+			return $result;
+		}
+
+		return array();
+	}
+
+	/**
+	 * Find a recent Lemonway refund transaction in the account transaction history.
+	 *
+	 * @param string   $transaction_id Original Lemonway transaction ID.
+	 * @param string   $comment        Refund comment sent to Lemonway.
+	 * @param string   $mode           Lemonway mode.
+	 * @param WC_Order $order          WooCommerce order.
+	 *
+	 * @return array Lemonway refund transaction data, or an empty array when not found.
+	 *
+	 * @since 1.0.0
+	 */
+	protected function find_lemonway_refund_transaction( $transaction_id, $comment, $mode, $order ) {
+		$account_id = Helper::get_technical_account_id( $mode );
+
+		if ( '' === (string) $account_id ) {
+			return array();
+		}
+
+		$response = ( new Transaction( $mode ) )->get_account_transactions( $account_id, time() - HOUR_IN_SECONDS, 100 );
+
+		if ( is_wp_error( $response ) || ! is_array( $response ) ) {
+			return array();
+		}
+
+		$entries        = isset( $response['transactions']['value'] ) && is_array( $response['transactions']['value'] ) ? $response['transactions']['value'] : array();
+		$existing_ids   = Helper::get_order_refund_ids( $order, $mode );
+		$refund_id      = '';
+		$refund_details = array();
+
+		foreach ( $entries as $entry ) {
+			if ( ! is_array( $entry ) || ! isset( $entry['transactionOut'] ) || ! is_array( $entry['transactionOut'] ) ) {
+				continue;
+			}
+
+			$refund = $entry['transactionOut'];
+			if ( ! isset( $refund['id'], $refund['originId'] ) || ! is_scalar( $refund['id'] ) || ! is_scalar( $refund['originId'] ) ) {
+				continue;
+			}
+
+			$candidate_id = trim( (string) $refund['id'] );
+			if ( '' === $candidate_id || in_array( $candidate_id, $existing_ids, true ) ) {
+				continue;
+			}
+
+			if ( (string) $refund['originId'] !== (string) $transaction_id ) {
+				continue;
+			}
+
+			$refund_comment = isset( $refund['comment'] ) && is_scalar( $refund['comment'] ) ? (string) $refund['comment'] : '';
+			if ( '' !== $comment && false === strpos( $refund_comment, $comment ) ) {
+				continue;
+			}
+
+			if ( '' === $refund_id || (int) $candidate_id > (int) $refund_id ) {
+				$refund_id      = $candidate_id;
+				$refund_details = $refund;
+			}
+		}
+
+		return $refund_details;
+	}
+
+	/**
+	 * Retrieve the paid and refunded totals (in cents) for a Lemonway transaction.
+	 *
+	 * @param string $transaction_id Lemonway transaction ID.
+	 * @param string $mode           Lemonway mode.
+	 *
+	 * @return array{paid:int,refunded:int}
+	 *
+	 * @since 1.0.0
+	 */
+	protected function get_lemonway_refund_totals( $transaction_id, $mode ) {
+		$totals = array(
+			'paid'     => 0,
+			'refunded' => 0,
+		);
+
+		$response = ( new Transaction( $mode ) )->retrieve( $transaction_id );
+
+		if ( is_wp_error( $response ) || ! is_array( $response ) ) {
+			return $totals;
+		}
+
+		$transactions = isset( $response['transactions']['value'] ) && is_array( $response['transactions']['value'] ) ? $response['transactions']['value'] : array();
+		$transaction  = isset( $transactions[0] ) && is_array( $transactions[0] ) ? $transactions[0] : array();
+
+		if ( isset( $transaction['creditAmount'] ) ) {
+			$totals['paid'] = (int) $transaction['creditAmount'];
+		}
+
+		if ( isset( $transaction['refundAmount'] ) ) {
+			$totals['refunded'] = (int) round( (float) $transaction['refundAmount'] );
+		}
+
+		return $totals;
 	}
 
 	/**
@@ -936,18 +1384,35 @@ class Lemonway extends WC_Payment_Gateway {
 	 *
 	 * @since 1.0.0
 	 */
-	protected function add_lemonway_transaction_note( $order, $transaction_id ) {
+	protected function add_lemonway_transaction_note( $order, $transaction_id, $payment_type = '' ) {
 		if ( ! $order instanceof WC_Order ) {
 			return;
 		}
 
-		$order->add_order_note(
-			sprintf(
-				/* Translators: %s: Transaction ID */
-				__( 'Lemonway transaction ID: %s', 'lemonway' ),
-				esc_html( $transaction_id )
-			),
-			false
-		);
+		$mode         = Helper::get_order_payment_mode( $order );
+		$mode_label   = Helper::MODE_SANDBOX === $mode ? __( 'Sandbox', 'lemonway' ) : __( 'Live', 'lemonway' );
+		$link         = Helper::get_transaction_link( $transaction_id, $mode, $order );
+		$payment_type = sanitize_key( (string) $payment_type );
+		$options      = Helper::get_payment_method_options();
+		$payment_name = isset( $options[ $payment_type ] ) ? $options[ $payment_type ] : ucfirst( str_replace( '_', ' ', $payment_type ) );
+
+		if ( '' !== $payment_type ) {
+			$note = sprintf(
+				/* translators: 1: payment method name, 2: mode label, 3: transaction ID link */
+				__( 'Lemonway %1$s payment pending (%2$s). Transaction ID: %3$s.', 'lemonway' ),
+				esc_html( (string) $payment_name ),
+				esc_html( $mode_label ),
+				$link
+			);
+		} else {
+			$note = sprintf(
+				/* translators: 1: transaction ID link, 2: mode label */
+				__( 'Lemonway transaction ID: %1$s (%2$s).', 'lemonway' ),
+				$link,
+				esc_html( $mode_label )
+			);
+		}
+
+		$order->add_order_note( $note, false );
 	}
 }
